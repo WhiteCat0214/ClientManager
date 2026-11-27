@@ -39,6 +39,12 @@
 using std::min;   // gdiplus.h 內部使用不含 std:: 的 min / max (這裡定義了 NOMINMAX)
 using std::max;
 #include <gdiplus.h>
+#include <mmsystem.h>   // MCI (mp3 / wav 播放)
+#include <sapi.h>        // SAPI 語音朗讀 (只用 COM 介面，不需要額外的 lib)
+#include <mmdeviceapi.h>   // 聲音除錯 (SoundDebug)：用 WASAPI 偵測有沒有聲音播出
+#include <audiopolicy.h>
+#include <endpointvolume.h>
+#include <cstdarg>
 #include "version.h"
 
 #pragma comment(lib, "user32.lib")
@@ -81,12 +87,17 @@ enum {
     ID_LANG_BASE = 1400,       // + 語言 0..5 (自動 / 繁中 / 簡中 / 英文 / 日文 / 韓文)
     ID_OV_ENABLE = 1500,       // 效能監控：啟用 / 鎖定位置
     ID_OV_LOCK,
+    ID_OV_SETTINGS,
     ID_OV_LAST = 1599,
     ID_IMG_MASTER = 1600,      // 圖片置頂：總開關 / 全域鎖定 / 設定 / 各組啟用
     ID_IMG_LOCKALL,
     ID_IMG_SETTINGS,
     ID_IMG_GROUP_BASE = 1610,  // + 組別 0..9
-    ID_IMG_LAST = 1699
+    ID_IMG_LAST = 1699,
+    ID_TMR_MASTER = 1700,      // 倒數/計時器：總開關 / 設定 / 恢復互動
+    ID_TMR_SETTINGS,
+    ID_TMR_RESTORE,
+    ID_TMR_LAST = 1799
 };
 
 static const int kRatios[] = { 30, 50, 70, 80, 90, 95, 98 };
@@ -164,6 +175,7 @@ static std::atomic<bool> g_ovGpu(true);
 static std::atomic<bool> g_ovVram(true), g_ovVramPct(true), g_ovVramMb(false);
 static std::atomic<bool> g_ovFps(true);
 static std::atomic<int> g_ovLayout(0);              // 0 = 直列 (每行一項)，1 = 橫列
+static std::atomic<int> g_ovLimitStyle(0);          // CPU 限制中的標示：0 = 以文字顯示 (限制中)，1 = 實心圖示，2 = 空心圖示
 static std::atomic<bool> g_ovFgOnly(false);         // 只在遊戲前景時顯示 (開啟監控設定視窗期間不受影響)
 static std::atomic<bool> g_ovLocked(false);         // 鎖定位置 (滑鼠穿透)
 static std::atomic<bool> g_ovLockNoBg(true);        // 鎖定時無背景
@@ -190,6 +202,9 @@ static void ImgLoadSettings();
 static void ImgSaveMissing();
 static bool g_imgMaster = false;       // 圖片置頂總開關 (不改變各組的啟用設定)
 static bool g_imgLockAll = false;      // 圖片置頂全域鎖定
+static void TmrSaveMissing();
+static bool g_tmrMaster = false;       // 倒數/計時器總開關 (不改變各組的啟用設定)
+static std::wstring g_tmrPresets = L"1:00,5:00,10:00,30:00,1:00:00";   // 預設時間按鈕 (逗號分隔，最多 5 個)
 static std::atomic<bool> g_ovLatency(true);         // 顯示網路延遲
 static std::atomic<int> g_ovCpuMethod(0);           // CPU 使用率算法：0 = PDH 效能計數器 (預設)，1 = CPU 週期數，2 = 行程 CPU 時間
 static std::atomic<int> g_ovLatMethod(0);           // Latency 取樣方式：0 = 最近一次樣本值 (預設)，1 = 平滑往返時間
@@ -356,6 +371,10 @@ enum StrId {
     S_MON_HORZ,
     S_MON_LOCK,
     S_MON_INTERVAL,
+    S_MON_LIMITSTYLE,
+    S_MON_LS_TEXT,
+    S_MON_LS_SOLID,
+    S_MON_LS_HOLLOW,
     S_MON_STYLE,
     S_MON_FONTSIZE,
     S_MON_OPACITY,
@@ -457,6 +476,110 @@ enum StrId {
     S_IMG_NOTSET,
     S_IMG_LOADFAIL,
     S_IMG_FILTER,
+    S_MON_SETTINGS,
+    S_M_TMR,
+    S_TMR_MASTER,
+    S_TMR_SETTINGS,
+    S_TMR_RESTORE,
+    S_TMR_SEL,
+    S_TMR_GROUPN,
+    S_TMR_ENABLE,
+    S_TMR_LOCK,
+    S_TMR_NAME,
+    S_TMR_MODE,
+    S_TMR_MODE_CD,
+    S_TMR_MODE_SW,
+    S_TMR_TAG_CD,
+    S_TMR_TAG_SW,
+    S_TMR_DUR,
+    S_TMR_H,
+    S_TMR_MIN,
+    S_TMR_SEC,
+    S_TMR_PRESET,
+    S_TMR_RUNMODE,
+    S_TMR_RUN_ONCE,
+    S_TMR_RUN_LOOP,
+    S_TMR_REPEAT,
+    S_TMR_NOTIFYEACH,
+    S_TMR_PRESEC,
+    S_TMR_FONT,
+    S_TMR_MINI,
+    S_TMR_MININOTE,
+    S_TMR_TAB_BASIC,
+    S_TMR_TAB_MSG,
+    S_TMR_TAB_SND,
+    S_TMR_MSG_TEXT,
+    S_TMR_MSG_POS,
+    S_TMR_POS_FOLLOW,
+    S_TMR_POS_CUSTOM,
+    S_TMR_POS_RESET,
+    S_TMR_M_FACE,
+    S_TMR_M_SIZE,
+    S_TMR_M_TEXTC,
+    S_TMR_M_OUTLINE,
+    S_TMR_OL_NONE,
+    S_TMR_OL_THIN,
+    S_TMR_OL_THICK,
+    S_TMR_M_BG,
+    S_TMR_M_OPACITY,
+    S_TMR_M_DUR,
+    S_TMR_M_TEST,
+    S_TMR_M_NOTE,
+    S_TMR_SND_FILE,
+    S_TMR_SND_FILTER,
+    S_TMR_SND_TTS,
+    S_TMR_VOICE,
+    S_TMR_VOICE_DEF,
+    S_TMR_RATE,
+    S_TMR_VOL,
+    S_TMR_LOOP,
+    S_TMR_SND_TEST,
+    S_TMR_SND_STOP,
+    S_TMR_SND_NOTE,
+    S_TMR_SND_FALLBACK,
+    S_TMR_DEFAULT_MSG,
+    S_TMR_LAP,
+    S_TMR_TAB_PRE,
+    S_TMR_PRE_MSG,
+    S_TMR_PRE_NOTE,
+    S_TMR_PRE_DEFAULT_MSG,
+    S_TMR_TTS_TEXT,
+    S_TMR_TEST_MSG,
+    S_TMR_LAP_FINAL,
+    S_TMR_LAP_COPIED,
+    S_TMR_LAP_COPY,
+    S_TMR_RATE_N2,
+    S_TMR_RATE_N1,
+    S_TMR_RATE_0,
+    S_TMR_RATE_1,
+    S_TMR_RATE_2,
+    S_TMR_RATE_3,
+    S_TMR_RATE_4,
+    S_TMR_RATE_5,
+    S_TMR_LAP_SHORT,
+    S_TMR_LAP_LONG,
+    S_TMR_PREFLASH,
+    S_GRP_ADD,
+    S_GRP_DEL,
+    S_GRP_DEL_CONFIRM,
+    S_TMR_MODE_AL,
+    S_TMR_TAG_AL,
+    S_TMR_ALARM_LEFT,
+    S_TMR_ALARM_TIME,
+    S_TMR_ALARM_REP,
+    S_TMR_ALARM_ONCE,
+    S_TMR_ALARM_WEEK,
+    S_TMR_DAY0,
+    S_TMR_DAY1,
+    S_TMR_DAY2,
+    S_TMR_DAY3,
+    S_TMR_DAY4,
+    S_TMR_DAY5,
+    S_TMR_DAY6,
+    S_TMR_PREMIN,
+    S_TMR_ALARM_24H,
+    S_TMR_BGOP,
+    S_TMR_POS_RIGHT,
     S__COUNT
 };
 
@@ -534,6 +657,10 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"橫式 (以文字分隔)", L"横式 (以文字分隔)", L"Horizontal (separated by text)", L"横 (文字で区切る)", L"가로 (문자로 구분)" },   // MON_HORZ
     { L"鎖定位置 (滑鼠穿透)", L"锁定位置 (鼠标穿透)", L"Lock position (click-through)", L"位置を固定 (クリックを透過)", L"위치 고정 (클릭 통과)" },   // MON_LOCK
     { L"更新頻率", L"更新频率", L"Update interval", L"更新間隔", L"갱신 주기" },   // MON_INTERVAL
+    { L"CPU 限制樣式", L"CPU 限制样式", L"CPU limit style", L"CPU 制限の表示", L"CPU 제한 표시" },   // MON_LIMITSTYLE
+    { L"以文字顯示", L"以文字显示", L"Text", L"文字で表示", L"텍스트로 표시" },   // MON_LS_TEXT
+    { L"實心圖示", L"实心图标", L"Solid icon", L"塗りつぶしアイコン", L"채운 아이콘" },   // MON_LS_SOLID
+    { L"空心圖示", L"空心图标", L"Outline icon", L"輪郭アイコン", L"윤곽 아이콘" },   // MON_LS_HOLLOW
     { L"外觀", L"外观", L"Appearance", L"外観", L"모양" },   // MON_STYLE
     { L"字體大小", L"字体大小", L"Font size", L"フォントサイズ", L"글꼴 크기" },   // MON_FONTSIZE
     { L"不透明度", L"不透明度", L"Opacity", L"不透明度", L"불투명도" },   // MON_OPACITY
@@ -572,10 +699,10 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"設定...", L"设置...", L"Settings...", L"設定...", L"설정..." },   // M_SETTINGS
     { L"關於", L"关于", L"About", L"バージョン情報", L"정보" },   // ABOUT_TITLE
     { L"程式說明", L"程序说明", L"Description", L"プログラムの説明", L"프로그램 설명" },   // ABOUT_GROUP
-    { L"瑪奇 (Mabinogi) Client.exe 的常駐管理工具 (顯示於通知區域)\n\n【主要功能說明】\n  ．視窗無邊框 / 鎖定大小位置 / 還原 (類似 Kisara 的偽全屏)\n  ．限制CPU使用率 (類似 BES, Battle Encoder Shirase 的CPU限制軟體)\n  ．優先權與親和性設定 (類似 Process Lasso 的程式優先權及CPU親和性的調整)\n  ．效能監控 (類似 XBOX Gamebar 的效能監控，另外加上資源監視器的網路TCP連線延遲資訊)",
-      L"玛奇 (Mabinogi) Client.exe 的常驻管理工具 (显示于通知区域)\n\n【主要功能说明】\n  ．窗口无边框 / 锁定大小位置 / 还原 (类似 Kisara 的伪全屏)\n  ．限制CPU使用率 (类似 BES, Battle Encoder Shirase 的CPU限制软件)\n  ．优先级与亲和性设置 (类似 Process Lasso 的程序优先级及CPU亲和性的调整)\n  ．性能监控 (类似 XBOX Game Bar 的性能监控，另外加上资源监视器的网络TCP连接延迟信息)",
-      L"A resident manager for Mabinogi's Client.exe (shown in the notification area)\n\n[Main features]\n  - Borderless window / lock size and position / restore (like Kisara's pseudo fullscreen)\n  - CPU usage limiting (like BES, Battle Encoder Shirase)\n  - Priority and affinity settings (like Process Lasso)\n  - Performance monitor (like the Xbox Game Bar, plus the TCP connection latency from Resource Monitor)",
-      L"マビノギ (Mabinogi) Client.exe の常駐管理ツール (通知領域に表示)\n\n【主な機能】\n  ・ウィンドウのボーダーレス化 / サイズと位置のロック / 元に戻す (Kisara の疑似フルスクリーンに類似)\n  ・CPU 使用率の制限 (BES, Battle Encoder Shirase に類似)\n  ・優先度とアフィニティの設定 (Process Lasso に類似)\n  ・パフォーマンス モニター (Xbox Game Bar に類似、リソース モニターの TCP 接続遅延情報も追加)", L"마비노기 (Mabinogi) Client.exe 상주 관리 도구 (알림 영역에 표시)\n\n[주요 기능]\n  - 창 테두리 없애기 / 크기·위치 고정 / 복원 (Kisara의 의사 전체 화면과 유사)\n  - CPU 사용률 제한 (BES, Battle Encoder Shirase와 유사)\n  - 우선순위 및 선호도 설정 (Process Lasso와 유사)\n  - 성능 모니터 (Xbox Game Bar와 유사하며, 리소스 모니터의 TCP 연결 지연 정보를 추가)" },   // ABOUT_TEXT
+    { L"瑪奇 (Mabinogi) Client.exe 的常駐管理工具 (顯示於通知區域)\n\n【主要功能說明】\n  ．視窗無邊框 / 鎖定大小位置 / 還原 (類似 Kisara 的偽全屏)\n  ．限制CPU使用率 (類似 BES, Battle Encoder Shirase 的CPU限制軟體)\n  ．優先權與親和性設定 (類似 Process Lasso 的程式優先權及CPU親和性的調整)\n  ．效能監控 (類似 XBOX Gamebar 的效能監控，另外加上資源監視器的網路TCP連線延遲資訊)\n  ．圖片置頂 (類似 gifcot 的圖片置頂，把圖片固定顯示在畫面最上層，常用來當料理尺)\n  ．計時工具 (倒計時 / 正計時 / 鬧鐘，快結束與結束時以文字 / 聲音 / 語音提醒)",
+      L"玛奇 (Mabinogi) Client.exe 的常驻管理工具 (显示于通知区域)\n\n【主要功能说明】\n  ．窗口无边框 / 锁定大小位置 / 还原 (类似 Kisara 的伪全屏)\n  ．限制CPU使用率 (类似 BES, Battle Encoder Shirase 的CPU限制软件)\n  ．优先级与亲和性设置 (类似 Process Lasso 的程序优先级及CPU亲和性的调整)\n  ．性能监控 (类似 XBOX Game Bar 的性能监控，另外加上资源监视器的网络TCP连接延迟信息)\n  ．图片置顶 (类似 gifcot 的图片置顶，把图片固定显示在画面最上层，常用来当料理尺)\n  ．计时工具 (倒计时 / 正计时 / 闹钟，快结束与结束时以文字 / 声音 / 语音提醒)",
+      L"A resident manager for Mabinogi's Client.exe (shown in the notification area)\n\n[Main features]\n  - Borderless window / lock size and position / restore (like Kisara's pseudo fullscreen)\n  - CPU usage limiting (like BES, Battle Encoder Shirase)\n  - Priority and affinity settings (like Process Lasso)\n  - Performance monitor (like the Xbox Game Bar, plus the TCP connection latency from Resource Monitor)\n  - Always-on-top images (like gifcot; pins an image above all windows, often used as a cooking ruler)\n  - Timer tools (countdown / stopwatch / alarm clock, with text / sound / voice reminders near the end and at the end)",
+      L"マビノギ (Mabinogi) Client.exe の常駐管理ツール (通知領域に表示)\n\n【主な機能】\n  ・ウィンドウのボーダーレス化 / サイズと位置のロック / 元に戻す (Kisara の疑似フルスクリーンに類似)\n  ・CPU 使用率の制限 (BES, Battle Encoder Shirase に類似)\n  ・優先度とアフィニティの設定 (Process Lasso に類似)\n  ・パフォーマンス モニター (Xbox Game Bar に類似、リソース モニターの TCP 接続遅延情報も追加)\n  ・画像の最前面表示 (gifcot に類似、画像を常に最前面に固定表示。料理ゲージとしてよく使用)\n  ・タイマー ツール (カウントダウン / ストップウォッチ / アラーム、終了間際と終了時に文字 / 音声 / 読み上げで通知)", L"마비노기 (Mabinogi) Client.exe 상주 관리 도구 (알림 영역에 표시)\n\n[주요 기능]\n  - 창 테두리 없애기 / 크기·위치 고정 / 복원 (Kisara의 의사 전체 화면과 유사)\n  - CPU 사용률 제한 (BES, Battle Encoder Shirase와 유사)\n  - 우선순위 및 선호도 설정 (Process Lasso와 유사)\n  - 성능 모니터 (Xbox Game Bar와 유사하며, 리소스 모니터의 TCP 연결 지연 정보를 추가)\n  - 이미지 항상 위에 표시 (gifcot과 유사, 이미지를 화면 최상단에 고정 표시하며 요리 자로 자주 사용)\n  - 타이머 도구 (카운트다운 / 스톱워치 / 알람, 종료 직전과 종료 시 텍스트 / 소리 / 음성으로 알림)" },   // ABOUT_TEXT
     { L"停止更新", L"停止更新", L"Stop updating", L"更新を停止", L"갱신 중지" },   // DLG_STOP_UPDATE
     { L"自動更新", L"自动更新", L"Auto update", L"自動更新", L"자동 갱신" },   // DLG_AUTO_UPDATE
     { L"隱藏遊戲工作列", L"隐藏游戏任务栏", L"Hide game taskbar button", L"ゲームのタスクバー ボタンを隠す", L"게임 작업 표시줄 버튼 숨기기" },   // M_HIDE_TASKBAR
@@ -638,6 +765,110 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"尚未選擇圖片", L"尚未选择图片", L"No image selected", L"画像が未選択です", L"이미지가 선택되지 않음" },   // IMG_NOTSET
     { L"第 %d 組的圖片無法載入：\n%s\n請到「設定」的「圖片置頂」頁重新指定圖片。", L"第 %d 组的图片无法加载：\n%s\n请到「设置」的「图片置顶」页重新指定图片。", L"The image of group %d could not be loaded:\n%s\nPlease choose it again on the Pinned images page in Settings.", L"グループ %d の画像を読み込めませんでした：\n%s\n「設定」の「画像の最前面表示」ページで指定し直してください。", L"그룹 %d의 이미지를 불러올 수 없습니다:\n%s\n'설정'의 '이미지 항상 위에' 페이지에서 다시 지정하세요." },   // IMG_LOADFAIL
     { L"圖片檔 (jpg / png / gif)", L"图片文件 (jpg / png / gif)", L"Image files (jpg / png / gif)", L"画像ファイル (jpg / png / gif)", L"이미지 파일 (jpg / png / gif)" },   // IMG_FILTER
+    { L"效能監控設定...", L"效能监控设置...", L"Performance monitor settings...", L"パフォーマンスモニターの設定...", L"성능 모니터 설정..." },   // MON_SETTINGS
+    { L"計時工具", L"计时工具", L"Timer tools", L"タイマーツール", L"타이머 도구" },   // M_TMR
+    { L"啟用計時工具", L"启用计时工具", L"Enable timer tools", L"タイマーツールを有効にする", L"타이머 도구 사용" },   // TMR_MASTER
+    { L"計時工具設定...", L"计时工具设置...", L"Timer tools settings...", L"タイマーツールの設定...", L"타이머 도구 설정..." },   // TMR_SETTINGS
+    { L"恢復計時器互動 (結束微型化)", L"恢复计时器交互 (结束微型化)", L"Restore timer interaction (leave mini mode)", L"タイマーの操作を戻す (ミニ表示を解除)", L"타이머 조작 복원 (미니 모드 해제)" },   // TMR_RESTORE
+    { L"選擇計時器", L"选择计时器", L"Timer", L"タイマー選択", L"타이머 선택" },   // TMR_SEL
+    { L"計時器 %d", L"计时器 %d", L"Timer %d", L"タイマー %d", L"타이머 %d" },   // TMR_GROUPN
+    { L"啟用此計時器", L"启用此计时器", L"Enable this timer", L"このタイマーを有効にする", L"이 타이머 사용" },   // TMR_ENABLE
+    { L"鎖定位置 (點擊穿透)", L"锁定位置 (点击穿透)", L"Lock position (click-through)", L"位置を固定 (クリック透過)", L"위치 고정 (클릭 통과)" },   // TMR_LOCK
+    { L"名稱", L"名称", L"Name", L"名前", L"이름" },   // TMR_NAME
+    { L"模式", L"模式", L"Mode", L"モード", L"모드" },   // TMR_MODE
+    { L"倒計時 (計時器)", L"倒计时 (计时器)", L"Countdown (timer)", L"カウントダウン (タイマー)", L"카운트다운 (타이머)" },   // TMR_MODE_CD
+    { L"正計時 (碼錶)", L"正计时 (秒表)", L"Count up (stopwatch)", L"カウントアップ (ストップウォッチ)", L"카운트업 (스톱워치)" },   // TMR_MODE_SW
+    { L"[-]", L"[-]", L"[-]", L"[-]", L"[-]" },   // TMR_TAG_CD
+    { L"[+]", L"[+]", L"[+]", L"[+]", L"[+]" },   // TMR_TAG_SW
+    { L"倒數時間", L"倒数时间", L"Duration", L"時間", L"시간" },   // TMR_DUR
+    { L"時", L"时", L"h", L"時間", L"시간" },   // TMR_H
+    { L"分", L"分", L"m", L"分", L"분" },   // TMR_MIN
+    { L"秒", L"秒", L"s", L"秒", L"초" },   // TMR_SEC
+    { L"預設時間", L"预设时间", L"Presets", L"プリセット", L"프리셋" },   // TMR_PRESET
+    { L"執行方式", L"运行方式", L"Run mode", L"実行方法", L"실행 방식" },   // TMR_RUNMODE
+    { L"一次性", L"一次性", L"Once", L"1 回のみ", L"한 번만" },   // TMR_RUN_ONCE
+    { L"週期性 (自動重複)", L"周期性 (自动重复)", L"Periodic (repeat automatically)", L"周期 (自動で繰り返し)", L"주기 (자동 반복)" },   // TMR_RUN_LOOP
+    { L"重複次數 (0 = 無限)", L"重复次数 (0 = 无限)", L"Repeat count (0 = infinite)", L"繰り返し回数 (0 = 無制限)", L"반복 횟수 (0 = 무한)" },   // TMR_REPEAT
+    { L"每次結束都通知", L"每次结束都通知", L"Notify at the end of every cycle", L"毎回の終了時に通知", L"매 주기 종료 시 알림" },   // TMR_NOTIFYEACH
+    { L"預先提醒：剩餘幾秒時提示 (0 = 關閉)", L"预先提醒：剩余几秒时提示 (0 = 关闭)", L"Pre-alert: when this many seconds are left (0 = off)", L"事前通知：残り何秒で通知 (0 = オフ)", L"사전 알림: 남은 초 (0 = 끔)" },   // TMR_PRESEC
+    { L"字體大小", L"字体大小", L"Font size", L"文字サイズ", L"글꼴 크기" },   // TMR_FONT
+    { L"計時開始後微型化 (只顯示時間) 並滑鼠穿透", L"开始计时后微型化 (只显示时间) 并鼠标穿透", L"Shrink to time only and click-through while running", L"計測開始後は時間のみ表示し、マウスを透過", L"시작 후 시간만 표시하고 마우스 통과" },   // TMR_MINI
+    { L"微型化期間，可從選單「恢復計時器互動」，或按住 Ctrl 暫時恢復操作。", L"微型化期间，可从菜单「恢复计时器交互」，或按住 Ctrl 暂时恢复操作。", L"While in mini mode, use the menu item \"Restore timer interaction\", or hold Ctrl to interact temporarily.", L"ミニ表示中は、メニューの「タイマーの操作を戻す」を使うか、Ctrl キーを押している間だけ操作できます。", L"미니 모드 중에는 메뉴의 '타이머 조작 복원'을 사용하거나 Ctrl 키를 누르는 동안 조작할 수 있습니다." },   // TMR_MININOTE
+    { L"基本", L"基本", L"Basic", L"基本", L"기본" },   // TMR_TAB_BASIC
+    { L"結束通知", L"结束通知", L"Message", L"終了通知", L"종료 알림" },   // TMR_TAB_MSG
+    { L"結束音效", L"结束音效", L"End sound", L"終了サウンド", L"종료 소리" },   // TMR_TAB_SND
+    { L"提示訊息", L"提示消息", L"Message", L"メッセージ", L"메시지" },   // TMR_MSG_TEXT
+    { L"顯示位置", L"显示位置", L"Position", L"表示位置", L"표시 위치" },   // TMR_MSG_POS
+    { L"跟隨計時器視窗下方", L"跟随计时器窗口下方", L"Below the timer window", L"タイマーの下に表示", L"타이머 창 아래" },   // TMR_POS_FOLLOW
+    { L"自訂螢幕位置", L"自定义屏幕位置", L"Custom screen position", L"画面上の任意の位置", L"화면의 지정 위치" },   // TMR_POS_CUSTOM
+    { L"重置位置", L"重置位置", L"Reset position", L"位置をリセット", L"위치 초기화" },   // TMR_POS_RESET
+    { L"字型", L"字体", L"Font", L"フォント", L"글꼴" },   // TMR_M_FACE
+    { L"字體大小", L"字体大小", L"Font size", L"文字サイズ", L"글꼴 크기" },   // TMR_M_SIZE
+    { L"文字顏色", L"文字颜色", L"Text color", L"文字色", L"글자 색" },   // TMR_M_TEXTC
+    { L"文字外框", L"文字外框", L"Outline", L"縁取り", L"글자 테두리" },   // TMR_M_OUTLINE
+    { L"無", L"无", L"None", L"なし", L"없음" },   // TMR_OL_NONE
+    { L"細", L"细", L"Thin", L"細", L"얇게" },   // TMR_OL_THIN
+    { L"粗", L"粗", L"Thick", L"太", L"굵게" },   // TMR_OL_THICK
+    { L"背景底色", L"背景底色", L"Background", L"背景色", L"배경색" },   // TMR_M_BG
+    { L"不透明度", L"不透明度", L"Opacity", L"不透明度", L"불투명도" },   // TMR_M_OPACITY
+    { L"顯示時間 (秒，0 = 手動關閉)", L"显示时间 (秒，0 = 手动关闭)", L"Display time (seconds, 0 = until dismissed)", L"表示時間 (秒、0 = 手動で閉じる)", L"표시 시간 (초, 0 = 수동으로 닫기)" },   // TMR_M_DUR
+    { L"測試", L"测试", L"Test", L"テスト", L"테스트" },   // TMR_M_TEST
+    { L"自訂位置：按「測試」顯示訊息後，直接拖曳訊息視窗即可調整位置。在訊息上按滑鼠右鍵可立即關閉。", L"自定义位置：点「测试」显示消息后，直接拖动消息窗口即可调整位置。在消息上单击鼠标右键可立即关闭。", L"Custom position: click Test, then drag the message window to move it. Right-click the message to dismiss it.", L"任意の位置：「テスト」でメッセージを表示し、ウィンドウをドラッグして移動します。右クリックで閉じます。", L"지정 위치: '테스트'로 메시지를 표시한 뒤 창을 끌어 옮깁니다. 메시지를 오른쪽 클릭하면 닫힙니다." },   // TMR_M_NOTE
+    { L"播放音效檔 (路徑留空 = 系統提示音)", L"播放音效文件 (路径留空 = 系统提示音)", L"Play a sound file (empty path = system beep)", L"サウンドファイルを再生 (空欄 = システム音)", L"소리 파일 재생 (비우면 시스템 알림음)" },   // TMR_SND_FILE
+    { L"音訊檔 (mp3 / wav / ogg / flac)", L"音频文件 (mp3 / wav / ogg / flac)", L"Audio files (mp3 / wav / ogg / flac)", L"音声ファイル (mp3 / wav / ogg / flac)", L"오디오 파일 (mp3 / wav / ogg / flac)" },   // TMR_SND_FILTER
+    { L"朗讀 (SAPI 語音)", L"朗读 (SAPI 语音)", L"Read aloud (SAPI voice)", L"読み上げ (SAPI 音声)", L"읽어 주기 (SAPI 음성)" },   // TMR_SND_TTS
+    { L"發音人", L"发音人", L"Voice", L"音声", L"음성" },   // TMR_VOICE
+    { L"(系統預設)", L"(系统默认)", L"(system default)", L"(システム既定)", L"(시스템 기본값)" },   // TMR_VOICE_DEF
+    { L"語速", L"语速", L"Speed", L"速度", L"속도" },   // TMR_RATE
+    { L"音量", L"音量", L"Volume", L"音量", L"음량" },   // TMR_VOL
+    { L"循環播放 (直到訊息消失或被關閉)", L"循环播放 (直到消息消失或被关闭)", L"Loop (until the message disappears or is dismissed)", L"繰り返し再生 (メッセージが消えるまで)", L"반복 재생 (메시지가 사라질 때까지)" },   // TMR_LOOP
+    { L"測試播放", L"测试播放", L"Test sound", L"テスト再生", L"재생 테스트" },   // TMR_SND_TEST
+    { L"停止", L"停止", L"Stop", L"停止", L"정지" },   // TMR_SND_STOP
+    { L"音效檔遺失或無法讀取時，會改用系統提示音。ogg / flac 需要系統有對應的解碼器，不一定能播放。", L"音效文件丢失或无法读取时，会改用系统提示音。ogg / flac 需要系统有对应的解码器，不一定能播放。", L"If the sound file is missing or unreadable, the system beep is used instead. ogg / flac need a matching decoder on the system and may not play.", L"ファイルが見つからない・読み込めない場合はシステム音を使用します。ogg / flac はデコーダーが必要で、再生できないことがあります。", L"파일이 없거나 읽을 수 없으면 시스템 알림음을 사용합니다. ogg / flac은 디코더가 필요하여 재생되지 않을 수 있습니다." },   // TMR_SND_NOTE
+    { L"音效檔遺失或無法讀取，已改用系統提示音。", L"音效文件丢失或无法读取，已改用系统提示音。", L"The sound file is missing or unreadable; the system beep was used instead.", L"サウンドファイルが見つからない、または読み込めないため、システム音を使用しました。", L"소리 파일이 없거나 읽을 수 없어 시스템 알림음을 사용했습니다." },   // TMR_SND_FALLBACK
+    { L"時間到！", L"时间到！", L"Time's up!", L"時間です！", L"시간이 되었습니다!" },   // TMR_DEFAULT_MSG
+    { L"分段", L"分段", L"Lap", L"ラップ", L"랩" },   // TMR_LAP
+    { L"預先提醒", L"预先提醒", L"Pre-alert", L"事前通知", L"사전 알림" },   // TMR_TAB_PRE
+    { L"提醒訊息", L"提醒消息", L"Message", L"メッセージ", L"메시지" },   // TMR_PRE_MSG
+    { L"預先提醒的訊息，使用「結束通知」頁設定的字型、顏色、位置與顯示時間。時間文字會變成橘色，並在最後幾秒閃爍。只適用於倒數與鬧鐘模式。", L"预先提醒的消息，使用「结束通知」页设置的字体、颜色、位置与显示时间。时间文字会变成橙色，并在最后几秒闪烁。只适用于倒数与闹钟模式。", L"The pre-alert message uses the font, colors, position and display time set on the Message tab. The time text turns orange and blinks during the last seconds. Countdown and alarm modes only.", L"事前通知のメッセージは「終了通知」タブのフォント・色・位置・表示時間を使います。時間の文字はオレンジになり、最後の数秒は点滅します。カウントダウンとアラームのモード専用です。", L"사전 알림 메시지는 '종료 알림' 탭의 글꼴, 색, 위치, 표시 시간을 사용합니다. 시간 글자는 주황색이 되고 마지막 몇 초 동안 깜박입니다. 카운트다운과 알람 모드 전용입니다." },   // TMR_PRE_NOTE
+    { L"即將結束！", L"即将结束！", L"Almost done!", L"まもなく終了です！", L"곧 끝납니다!" },   // TMR_PRE_DEFAULT_MSG
+    { L"朗讀內容", L"朗读内容", L"Text to read", L"読み上げる内容", L"읽을 내용" },   // TMR_TTS_TEXT
+    { L"測試訊息", L"测试消息", L"Test message", L"メッセージをテスト", L"메시지 테스트" },   // TMR_TEST_MSG
+    { L"最終", L"最终", L"Final", L"最終", L"최종" },   // TMR_LAP_FINAL
+    { L"已複製", L"已复制", L"Copied", L"コピーしました", L"복사됨" },   // TMR_LAP_COPIED
+    { L"複製全部分段記錄", L"复制全部分段记录", L"Copy all laps", L"すべてのラップをコピー", L"모든 랩 복사" },   // TMR_LAP_COPY
+    { L"緩慢 (-2)", L"缓慢 (-2)", L"Slow (-2)", L"遅い (-2)", L"느림 (-2)" },   // TMR_RATE_N2
+    { L"稍慢 (-1)", L"稍慢 (-1)", L"Slightly slow (-1)", L"やや遅い (-1)", L"약간 느림 (-1)" },   // TMR_RATE_N1
+    { L"正常 (0)", L"正常 (0)", L"Normal (0)", L"標準 (0)", L"보통 (0)" },   // TMR_RATE_0
+    { L"稍快 (1)", L"稍快 (1)", L"Slightly fast (1)", L"やや速い (1)", L"약간 빠름 (1)" },   // TMR_RATE_1
+    { L"流利 (2)", L"流利 (2)", L"Fast (2)", L"速い (2)", L"빠름 (2)" },   // TMR_RATE_2
+    { L"急促 (3)", L"急促 (3)", L"Very fast (3)", L"かなり速い (3)", L"매우 빠름 (3)" },   // TMR_RATE_3
+    { L"極快 (4)", L"极快 (4)", L"Extremely fast (4)", L"非常に速い (4)", L"아주 빠름 (4)" },   // TMR_RATE_4
+    { L"飛快 (5)", L"飞快 (5)", L"Fastest (5)", L"最速 (5)", L"최고 빠름 (5)" },   // TMR_RATE_5
+    { L"最短", L"最短", L"Shortest", L"最短", L"최단" },   // TMR_LAP_SHORT
+    { L"最長", L"最长", L"Longest", L"最長", L"최장" },   // TMR_LAP_LONG
+    { L"最後幾秒閃爍 (0 = 不閃爍)", L"最后几秒闪烁 (0 = 不闪烁)", L"Blink during the last seconds (0 = no blinking)", L"最後の何秒間点滅 (0 = 点滅しない)", L"마지막 몇 초 동안 깜박임 (0 = 안 함)" },   // TMR_PREFLASH
+    { L"新增", L"新增", L"Add", L"追加", L"추가" },   // GRP_ADD
+    { L"刪除", L"删除", L"Delete", L"削除", L"삭제" },   // GRP_DEL
+    { L"確定要刪除「%s」嗎？\n這一組的設定會被移除，後面的組別會往前遞補。", L"确定要删除「%s」吗？\n这一组的设置会被移除，后面的组别会往前递补。", L"Delete \"%s\"?\nThe settings of this group are removed and the groups after it move up.", L"「%s」を削除しますか？\nこのグループの設定は削除され、後ろのグループが繰り上がります。", L"\"%s\"을(를) 삭제할까요?\n이 그룹의 설정이 제거되고 뒤의 그룹이 앞으로 당겨집니다." },   // GRP_DEL_CONFIRM
+    { L"鬧鐘", L"闹钟", L"Alarm", L"アラーム", L"알람" },   // TMR_MODE_AL
+    { L"[=]", L"[=]", L"[=]", L"[=]", L"[=]" },   // TMR_TAG_AL
+    { L"剩", L"剩", L"in", L"あと", L"남음" },   // TMR_ALARM_LEFT
+    { L"鬧鐘時間", L"闹钟时间", L"Alarm time", L"アラーム時刻", L"알람 시간" },   // TMR_ALARM_TIME
+    { L"重複", L"重复", L"Repeat", L"繰り返し", L"반복" },   // TMR_ALARM_REP
+    { L"一次性 (下一次到達的時間)", L"一次性 (下一次到达的时间)", L"Once (next time it is reached)", L"1 回のみ (次にその時刻になったとき)", L"한 번만 (다음에 그 시각이 될 때)" },   // TMR_ALARM_ONCE
+    { L"指定星期 (全選代表每天)", L"指定星期 (全选代表每天)", L"Selected days (all = every day)", L"曜日を指定 (すべて選択 = 毎日)", L"요일 지정 (모두 선택 = 매일)" },   // TMR_ALARM_WEEK
+    { L"日", L"日", L"Sun", L"日", L"일" },   // TMR_DAY0
+    { L"一", L"一", L"Mon", L"月", L"월" },   // TMR_DAY1
+    { L"二", L"二", L"Tue", L"火", L"화" },   // TMR_DAY2
+    { L"三", L"三", L"Wed", L"水", L"수" },   // TMR_DAY3
+    { L"四", L"四", L"Thu", L"木", L"목" },   // TMR_DAY4
+    { L"五", L"五", L"Fri", L"金", L"금" },   // TMR_DAY5
+    { L"六", L"六", L"Sat", L"土", L"토" },   // TMR_DAY6
+    { L"預先提醒：提前幾分鐘 (0 = 關閉)", L"预先提醒：提前几分钟 (0 = 关闭)", L"Pre-alert: minutes before (0 = off)", L"事前通知：何分前 (0 = オフ)", L"사전 알림: 몇 분 전 (0 = 끔)" },   // TMR_PREMIN
+    { L"(24小時制)", L"(24小时制)", L"(24-hour clock)", L"(24時間制)", L"(24시간제)" },   // TMR_ALARM_24H
+    { L"背景透明度", L"背景透明度", L"Background transparency", L"背景の透明度", L"배경 투명도" },   // TMR_BGOP
+    { L"跟隨計時器視窗右方", L"跟随计时器窗口右方", L"Right of the timer window", L"タイマーの右に表示", L"타이머 창 오른쪽" },   // TMR_POS_RIGHT
 };
 
 static inline const wchar_t* T(int id) { return kStr[id][g_lang - 1]; }
@@ -709,10 +940,212 @@ static int LangFromName(const wchar_t* n) {
     return UL_AUTO;
 }
 
+// ---------------------------------------------------------------------------
+//  聲音除錯 (只在設定檔 [Settings] 有 SoundDebug=1 時啟用，預設關閉；用來找「沒有在計時卻不定時聽到系統提示音」的來源)
+//   1) 把所有可能發出聲音的地方 (MessageBeep、提示對話框、計時器提示、MCI 播放、SAPI 朗讀、背景預熱...) 寫進
+//      ClientManager_SoundDebug.log (與 ClientManager.exe 同一個資料夾，每行都有時間)
+//   2) 另開一個執行緒，用 Windows 的音訊工作階段 (WASAPI) 監看「誰在發出聲音」：系統提示音會記成 SYSTEM SOUNDS，
+//      本程式自己播放的聲音 (MCI / SAPI) 會記成本程式的 pid；記下開始與結束時間。
+//      聽到叮一聲時，對照 log 的時間，就能知道是不是本程式造成的，以及當下程式正在做什麼
+// ---------------------------------------------------------------------------
+static bool g_sndDbg = false;
+static HANDLE g_sndDbgFile = INVALID_HANDLE_VALUE;
+static HANDLE g_sndDbgThread = NULL;
+static volatile LONG g_sndDbgStop = 0;
+static CRITICAL_SECTION g_sndDbgCs;
+
+static void SndDbgLog(const wchar_t* fmt, ...) {
+    if (!g_sndDbg || g_sndDbgFile == INVALID_HANDLE_VALUE) return;
+    wchar_t msg[1000];
+    va_list ap;
+    va_start(ap, fmt);
+    _vsnwprintf_s(msg, 1000, _TRUNCATE, fmt, ap);
+    va_end(ap);
+    SYSTEMTIME st;
+    GetLocalTime(&st);
+    wchar_t line[1100];
+    _snwprintf_s(line, 1100, _TRUNCATE, L"[%04d-%02d-%02d %02d:%02d:%02d.%03d] [T%lu] %ls\r\n", (int)st.wYear, (int)st.wMonth, (int)st.wDay,
+                 (int)st.wHour, (int)st.wMinute, (int)st.wSecond, (int)st.wMilliseconds, (unsigned long)GetCurrentThreadId(), msg);
+    int n = WideCharToMultiByte(CP_UTF8, 0, line, -1, NULL, 0, NULL, NULL);
+    if (n <= 1) return;
+    std::vector<char> u((size_t)n);
+    WideCharToMultiByte(CP_UTF8, 0, line, -1, u.data(), n, NULL, NULL);
+    EnterCriticalSection(&g_sndDbgCs);
+    DWORD wr = 0;
+    WriteFile(g_sndDbgFile, u.data(), (DWORD)(n - 1), &wr, NULL);
+    LeaveCriticalSection(&g_sndDbgCs);
+}
+
+// 所有 MessageBeep 都經過這裡 (記錄是誰呼叫的)
+static void SndBeep(UINT type, const wchar_t* who) {
+    SndDbgLog(L"MessageBeep(0x%X) 呼叫者=%ls", (unsigned)type, who);
+    MessageBeep(type);
+}
+
+static std::wstring SndDbgProcName(DWORD pid) {
+    if (pid == 0) return L"(system)";
+    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!h) return L"(?)";
+    wchar_t buf[MAX_PATH];
+    DWORD len = MAX_PATH;
+    std::wstring r = L"(?)";
+    if (QueryFullProcessImageNameW(h, 0, buf, &len)) {
+        r = buf;
+        size_t k = r.find_last_of(L'\\');
+        if (k != std::wstring::npos) r = r.substr(k + 1);
+    }
+    CloseHandle(h);
+    return r;
+}
+
+struct SndDbgSess {
+    bool on;
+    DWORD startTick, lastTick;
+    float peak;
+};
+
+// 監看預設播放裝置上所有音訊工作階段的音量峰值：有聲音 = 峰值大於 0
+static DWORD WINAPI SndDbgAudioProc(LPVOID) {
+    HRESULT hrInit = CoInitializeEx(NULL, COINIT_MULTITHREADED);
+    IMMDeviceEnumerator* en = NULL;
+    IMMDevice* dev = NULL;
+    IAudioSessionManager2* mgr = NULL;
+    std::map<std::wstring, SndDbgSess> state;
+    DWORD lastErrLog = 0;
+    SndDbgLog(L"[音訊監看] 開始");
+    while (!g_sndDbgStop) {
+        if (!mgr) {
+            HRESULT hr = CoCreateInstance(__uuidof(MMDeviceEnumerator), NULL, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), (void**)&en);
+            if (SUCCEEDED(hr) && en) hr = en->GetDefaultAudioEndpoint(eRender, eMultimedia, &dev);
+            if (SUCCEEDED(hr) && dev) hr = dev->Activate(__uuidof(IAudioSessionManager2), CLSCTX_ALL, NULL, (void**)&mgr);
+            if (FAILED(hr) || !mgr) {
+                DWORD now = GetTickCount();
+                if (now - lastErrLog > 30000) {
+                    SndDbgLog(L"[音訊監看] 無法取得播放裝置的音訊工作階段 (hr=0x%08X)，稍後重試", (unsigned)hr);
+                    lastErrLog = now;
+                }
+                if (dev) { dev->Release(); dev = NULL; }
+                if (en) { en->Release(); en = NULL; }
+                mgr = NULL;
+                for (int w = 0; w < 20 && !g_sndDbgStop; ++w) Sleep(100);
+                continue;
+            }
+            SndDbgLog(L"[音訊監看] 已連接預設播放裝置");
+        }
+        std::set<std::wstring> playingNow;
+        IAudioSessionEnumerator* se = NULL;
+        int cnt = 0;
+        if (SUCCEEDED(mgr->GetSessionEnumerator(&se)) && se) {
+            se->GetCount(&cnt);
+            for (int i = 0; i < cnt; ++i) {
+                IAudioSessionControl* ctl = NULL;
+                if (FAILED(se->GetSession(i, &ctl)) || !ctl) continue;
+                IAudioSessionControl2* c2 = NULL;
+                IAudioMeterInformation* mt = NULL;
+                ctl->QueryInterface(__uuidof(IAudioSessionControl2), (void**)&c2);
+                ctl->QueryInterface(__uuidof(IAudioMeterInformation), (void**)&mt);
+                float pk = 0.0f;
+                if (mt) mt->GetPeakValue(&pk);
+                DWORD pid = 0;
+                bool sys = false;
+                if (c2) {
+                    c2->GetProcessId(&pid);
+                    sys = (c2->IsSystemSoundsSession() == S_OK);
+                }
+                if (pk > 0.0005f) {
+                    wchar_t kb[64];
+                    wsprintfW(kb, L"%d|%lu", sys ? 1 : 0, (unsigned long)pid);
+                    std::wstring key = kb;
+                    playingNow.insert(key);
+                    SndDbgSess& ss = state[key];
+                    DWORD now = GetTickCount();
+                    if (!ss.on) {
+                        ss.on = true;
+                        ss.startTick = now;
+                        ss.peak = pk;
+                        SndDbgLog(L"[音訊監看] 有聲音開始：%ls pid=%lu (%ls) 峰值=%.3f%ls", sys ? L"SYSTEM SOUNDS (系統提示音)" : L"一般程式", (unsigned long)pid,
+                                  SndDbgProcName(pid).c_str(), pk, pid == GetCurrentProcessId() ? L"  <== 本程式自己" : L"");
+                    }
+                    if (pk > ss.peak) ss.peak = pk;
+                    ss.lastTick = now;
+                }
+                if (mt) mt->Release();
+                if (c2) c2->Release();
+                ctl->Release();
+            }
+            se->Release();
+        } else {
+            // 取不到 (例如播放裝置變更)：重新連接
+            if (mgr) mgr->Release();
+            if (dev) dev->Release();
+            if (en) en->Release();
+            mgr = NULL;
+            dev = NULL;
+            en = NULL;
+            Sleep(500);
+            continue;
+        }
+        DWORD now = GetTickCount();
+        for (std::map<std::wstring, SndDbgSess>::iterator it = state.begin(); it != state.end(); ++it) {
+            SndDbgSess& ss = it->second;
+            if (ss.on && playingNow.find(it->first) == playingNow.end() && now - ss.lastTick > 600) {
+                ss.on = false;
+                SndDbgLog(L"[音訊監看] 聲音結束：%ls 持續約 %lu 毫秒 (最大峰值 %.3f)", it->first.c_str(), (unsigned long)(ss.lastTick - ss.startTick), ss.peak);
+            }
+        }
+        Sleep(40);
+    }
+    if (mgr) mgr->Release();
+    if (dev) dev->Release();
+    if (en) en->Release();
+    if (SUCCEEDED(hrInit)) CoUninitialize();
+    return 0;
+}
+
+static void SndDbgStart() {
+    if (!g_sndDbg) return;
+    std::wstring path = g_iniPath;
+    size_t k = path.find_last_of(L'\\');
+    path = (k == std::wstring::npos ? std::wstring() : path.substr(0, k + 1)) + L"ClientManager_SoundDebug.log";
+    WIN32_FILE_ATTRIBUTE_DATA fa;
+    if (GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &fa) && (fa.nFileSizeHigh != 0 || fa.nFileSizeLow > 4u * 1024u * 1024u)) DeleteFileW(path.c_str());   // 太大就重新開始
+    InitializeCriticalSection(&g_sndDbgCs);
+    HANDLE h = CreateFileW(path.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) {
+        g_sndDbg = false;
+        return;
+    }
+    if (GetFileSize(h, NULL) == 0) {
+        static const unsigned char bom[3] = { 0xEF, 0xBB, 0xBF };
+        DWORD wr = 0;
+        WriteFile(h, bom, 3, &wr, NULL);
+    }
+    g_sndDbgFile = h;
+    SndDbgLog(L"==== ClientManager v%ls 啟動 (SoundDebug=1) pid=%lu ====", APP_VERSION_WSTR, (unsigned long)GetCurrentProcessId());
+    g_sndDbgThread = CreateThread(NULL, 0, SndDbgAudioProc, NULL, 0, NULL);
+}
+
+static void SndDbgStop() {
+    if (!g_sndDbg) return;
+    SndDbgLog(L"==== 結束 ====");
+    InterlockedExchange(&g_sndDbgStop, 1);
+    if (g_sndDbgThread) {
+        WaitForSingleObject(g_sndDbgThread, 2000);
+        CloseHandle(g_sndDbgThread);
+        g_sndDbgThread = NULL;
+    }
+    g_sndDbg = false;
+    if (g_sndDbgFile != INVALID_HANDLE_VALUE) {
+        CloseHandle(g_sndDbgFile);
+        g_sndDbgFile = INVALID_HANDLE_VALUE;
+    }
+}
+
 static std::atomic<bool> g_msgOpen(false);
 
 // 以獨立執行緒顯示提示對話框：不會卡住通知區域選單，也不會被系統的「通知」設定擋掉
 static void Notify(const std::wstring& text, UINT icon = MB_ICONWARNING) {
+    SndDbgLog(L"Notify() 彈出提示對話框 (對話框的圖示會讓系統播放提示音)：%ls", text.c_str());
     if (g_msgOpen.exchange(true)) return;   // 已有提示視窗開著就不重複彈出
     std::wstring* s = new std::wstring(text);
     std::thread([s, icon]() {
@@ -938,6 +1371,8 @@ static void LoadOverlaySettings() {
     }
     g_dblAction = IniInt(L"DoubleClick", 0, 0, 4);
     g_ovLayout = IniInt(L"OvLayout", 0, 0, 1);
+    g_ovLimitStyle = IniInt(L"OvLimitStyle", 0, 0, 2);
+    g_sndDbg = IniBool(L"SoundDebug", 0);   // 除錯用：記錄聲音相關事件 (見 SndDbgStart)
     g_ovFgOnly = IniBool(L"OvFgOnly", 0);
     g_ovLocked = IniBool(L"OvLocked", 0);
     g_ovLockNoBg = IniBool(L"OvLockNoBg", 1);
@@ -975,6 +1410,7 @@ static void SaveOverlaySettings() {
     SaveString(L"OvOrder", JoinOvOrder(g_ovOrder));
     SaveInt(L"DoubleClick", g_dblAction);
     SaveInt(L"OvLayout", g_ovLayout);
+    SaveInt(L"OvLimitStyle", g_ovLimitStyle);
     SaveInt(L"OvFgOnly", g_ovFgOnly ? 1 : 0);
     SaveInt(L"OvLocked", g_ovLocked ? 1 : 0);
     SaveInt(L"OvLockNoBg", g_ovLockNoBg ? 1 : 0);
@@ -1019,6 +1455,7 @@ static void SaveAllSettings() {
     SaveInt(L"ImgMaster", g_imgMaster ? 1 : 0);
     SaveInt(L"ImgLockAll", g_imgLockAll ? 1 : 0);
     ImgSaveMissing();
+    TmrSaveMissing();
 }
 
 // ini 的 MouseClipMargin：預設 15，範圍 0 ~ 200。每次啟動與每次從選單開啟「限制滑鼠移動範圍」時重新讀取
@@ -3586,6 +4023,45 @@ static std::wstring FmtMb(double mb) {
     return Thousands((unsigned long)(mb + 0.5)) + L" MB";
 }
 
+// 「限制中」的標示：文字裡放這個佔位字元，RenderOverlay 會在這個位置畫出 ⚠ 符號 (大小與文字相同，與文字上下對齊)
+static const wchar_t kOvWarnMark = (wchar_t)0xE000;
+static bool ImgEnsureGdip();
+
+// 在文字遮罩 (白字黑底) 上畫出 ⚠：圓角三角形 + 挖空的驚嘆號，用 GDI+ 抗鋸齒
+static void DrawWarnMask(HDC dc, int x, int y, int w, int h, int type) {
+	  if (type == 0) { // 實心樣式
+        if (!ImgEnsureGdip()) return;
+        Gdiplus::Graphics g(dc);
+        g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+        float pw = std::max(1.2f, h * 0.12f);   // 加粗的線寬，讓三角形的角變圓
+        Gdiplus::PointF tri[3] = { Gdiplus::PointF(x + w * 0.5f, y + pw * 0.5f), Gdiplus::PointF(x + w - pw * 0.5f, y + h - pw * 0.5f), Gdiplus::PointF(x + pw * 0.5f, y + h - pw * 0.5f) };
+        Gdiplus::SolidBrush white(Gdiplus::Color(255, 255, 255, 255));
+        Gdiplus::Pen pen(Gdiplus::Color(255, 255, 255, 255), pw);
+        pen.SetLineJoin(Gdiplus::LineJoinRound);
+        g.FillPolygon(&white, tri, 3);
+        g.DrawPolygon(&pen, tri, 3);
+        Gdiplus::SolidBrush black(Gdiplus::Color(255, 0, 0, 0));
+        float cx = x + w * 0.5f;
+        g.FillRectangle(&black, cx - h * 0.065f, y + h * 0.38f, h * 0.13f, h * 0.28f);
+        g.FillEllipse(&black, cx - h * 0.075f, y + h * 0.72f, h * 0.15f, h * 0.15f);
+        g.Flush(Gdiplus::FlushIntentionSync);
+    } else { // 空心樣式
+        if (!ImgEnsureGdip()) return;
+        Gdiplus::Graphics g(dc);
+        g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+        float pw = std::max(1.2f, h * 0.12f);   // 外框線寬 (原本 0.12，空心後稍微細一點比較清爽)
+        Gdiplus::PointF tri[3] = { Gdiplus::PointF(x + w * 0.5f, y + pw * 0.5f), Gdiplus::PointF(x + w - pw * 0.5f, y + h - pw * 0.5f), Gdiplus::PointF(x + pw * 0.5f, y + h - pw * 0.5f) };
+        Gdiplus::SolidBrush white(Gdiplus::Color(255, 255, 255, 255));
+        Gdiplus::Pen pen(Gdiplus::Color(255, 255, 255, 255), pw);
+        pen.SetLineJoin(Gdiplus::LineJoinRound);
+        g.DrawPolygon(&pen, tri, 3);   // 只畫外框，不再 FillPolygon
+        float cx = x + w * 0.5f;
+        g.FillRectangle(&white, cx - h * 0.055f, y + h * 0.40f, h * 0.11f, h * 0.24f);   // 驚嘆號的桿 (白色)
+        g.FillEllipse(&white, cx - h * 0.065f, y + h * 0.69f, h * 0.13f, h * 0.13f);     // 驚嘆號的點 (白色)
+        g.Flush(Gdiplus::FlushIntentionSync);
+    }
+}
+
 static bool HasAnyOverlayItem() {
     return (g_ovCpu && (g_ovCpuPct || g_ovCpuGhz)) || (g_ovRam && (g_ovRamPct || g_ovRamMb)) || g_ovGpu ||
            (g_ovVram && (g_ovVramPct || g_ovVramMb)) || g_ovFps || g_ovLatency;
@@ -3601,7 +4077,10 @@ static void BuildOverlayLines(const OvSample& s, std::vector<std::wstring>& line
         if (g_ovCpuPct && g_ovCpuGhz) v += L" / ";
         if (g_ovCpuGhz) v += s.ghzOk ? FmtGhz(s.ghz) : none;
         std::wstring it = L"CPU: " + v;
-        if (g_throttleOn) it += L" " + std::wstring(T(S_OV_LIMITING));
+        if (g_throttleOn || g_monPreview) {   // 限制中 (設定視窗預覽時一律顯示，方便挑選樣式)
+            if (g_ovLimitStyle == 0) it += L" " + std::wstring(T(S_OV_LIMITING));   // 以文字顯示：(限制中)
+            else it += L" " + std::wstring(1, kOvWarnMark);                         // 以繪製的 ⚠ 符號顯示 (實心 / 空心)
+        }
         txt[OVI_CPU] = it;
     }
     if (g_ovRam && (g_ovRamPct || g_ovRamMb)) {
@@ -3785,7 +4264,7 @@ static void RenderOverlay(bool force) {
         sig += L"\n";
     }
     wchar_t pb[200];
-    wsprintfW(pb, L"|%d|%d|%d|%d|%u|%u|%u|%d|%d", dpi, fontPt, bgMode, (int)g_ovLayout, textC, outC, bgC, opacity, locked ? 1 : 0);
+    wsprintfW(pb, L"|%d|%d|%d|%d|%u|%u|%u|%d|%d|%d", dpi, fontPt, bgMode, (int)g_ovLayout, textC, outC, bgC, opacity, locked ? 1 : 0, (int)g_ovLimitStyle);
     sig += pb;
     if (!force && !g_ovPosDirty && sig == g_ovLastSig) return;
     g_ovLastSig = sig;
@@ -3803,14 +4282,40 @@ static void RenderOverlay(bool force) {
     ZeroMemory(&tm, sizeof(tm));
     GetTextMetricsW(mem, &tm);
     int lineH = (int)tm.tmHeight + 2;
-    int maxW = 0;
-    for (size_t i = 0; i < lines.size(); ++i) {
-        SIZE sz;
-        sz.cx = 0;
-        sz.cy = 0;
-        GetTextExtentPoint32W(mem, lines[i].c_str(), (int)lines[i].size(), &sz);
-        maxW = std::max(maxW, (int)sz.cx);
+    // ⚠ 符號：上下對齊一般文字 (數字 0 的上緣到基線)，不是對齊 y 之類的下伸部
+    int capUp = (int)(fontPx * 0.7f), capH = (int)(fontPx * 0.7f);
+    {
+        GLYPHMETRICS gm;
+        ZeroMemory(&gm, sizeof(gm));
+        MAT2 mat;
+        ZeroMemory(&mat, sizeof(mat));
+        mat.eM11.value = 1;
+        mat.eM22.value = 1;
+        if (GetGlyphOutlineW(mem, L'0', GGO_METRICS, &gm, 0, NULL, &mat) != GDI_ERROR && gm.gmBlackBoxY > 0) {
+            capUp = (int)gm.gmptGlyphOrigin.y;   // 基線到上緣的距離
+            capH = (int)gm.gmBlackBoxY;           // 上緣到下緣的高度
+        }
     }
+    int symH = std::max(8, capH), symW = (int)(symH * 1.12f);
+    auto lineW = [&](const std::wstring& ln) -> int {   // 一行的寬度：文字 + 每個 ⚠ 符號
+        int wsum = 0;
+        size_t pos = 0;
+        for (;;) {
+            size_t k = ln.find(kOvWarnMark, pos);
+            std::wstring seg = ln.substr(pos, k == std::wstring::npos ? std::wstring::npos : k - pos);
+            SIZE sz;
+            sz.cx = 0;
+            sz.cy = 0;
+            if (!seg.empty()) GetTextExtentPoint32W(mem, seg.c_str(), (int)seg.size(), &sz);
+            wsum += (int)sz.cx;
+            if (k == std::wstring::npos) break;
+            wsum += symW;
+            pos = k + 1;
+        }
+        return wsum;
+    };
+    int maxW = 0;
+    for (size_t i = 0; i < lines.size(); ++i) maxW = std::max(maxW, lineW(lines[i]));
     int w = maxW + pad * 2;
     int h = lineH * (int)lines.size() + pad * 2;
 
@@ -3821,8 +4326,30 @@ static void RenderOverlay(bool force) {
     ZeroMemory(maskBits, (size_t)w * (size_t)h * 4);
     SetBkMode(mem, TRANSPARENT);
     SetTextColor(mem, RGB(255, 255, 255));
-    for (size_t i = 0; i < lines.size(); ++i)
-        TextOutW(mem, pad, pad + (int)i * lineH, lines[i].c_str(), (int)lines[i].size());
+    for (size_t i = 0; i < lines.size(); ++i) {
+        int lx = pad, ly = pad + (int)i * lineH;
+        size_t pos = 0;
+        for (;;) {
+            size_t k = lines[i].find(kOvWarnMark, pos);
+            std::wstring seg = lines[i].substr(pos, k == std::wstring::npos ? std::wstring::npos : k - pos);
+            if (!seg.empty()) {
+                TextOutW(mem, lx, ly, seg.c_str(), (int)seg.size());
+                SIZE sz;
+                sz.cx = 0;
+                sz.cy = 0;
+                GetTextExtentPoint32W(mem, seg.c_str(), (int)seg.size(), &sz);
+                lx += (int)sz.cx;
+            }
+            if (k == std::wstring::npos) break;
+            // ⚠：上緣對齊數字的上緣、下緣對齊基線
+            int baseline = ly + (int)tm.tmAscent;
+            int symTop = baseline - capUp - std::max(1, symH / 10);   // 往上移約 10% 的符號高度，至少 1px
+            GdiFlush();
+            DrawWarnMask(mem, lx, symTop, symW, symH, g_ovLimitStyle == 2 ? 1 : 0);   // 0 = 實心，1 = 空心
+            lx += symW;
+            pos = k + 1;
+        }
+    }
     GdiFlush();
 
     size_t npx = (size_t)w * (size_t)h;
@@ -4128,6 +4655,7 @@ struct ImgGroup {
 };
 
 static ImgGroup g_img[kImgGroups];
+static int g_imgCount = 1;   // 實際有幾組 (1 ~ kImgGroups)，只處理前 g_imgCount 組
 static ULONG_PTR g_gdipToken = 0;
 static bool g_gdipOn = false;
 static bool g_imgClassReg = false;
@@ -4176,8 +4704,8 @@ static std::wstring IniStrS(const std::wstring& sec, const wchar_t* key, DWORD m
 
 // 層級由低到高的組別編號
 static void ImgZOrder(int* order) {
-    for (int k = 0; k < kImgGroups; ++k) order[k] = k;
-    std::sort(order, order + kImgGroups, [](int a, int b) {
+    for (int k = 0; k < g_imgCount; ++k) order[k] = k;
+    std::sort(order, order + g_imgCount, [](int a, int b) {
         if (g_img[a].z != g_img[b].z) return g_img[a].z < g_img[b].z;
         return a < b;
     });
@@ -4230,7 +4758,9 @@ static void ImgSetDefaults(int i) {
 static void ImgLoadSettings() {
     g_imgMaster = IniBool(L"ImgMaster", 0);
     g_imgLockAll = IniBool(L"ImgLockAll", 0);
-    for (int i = 0; i < kImgGroups; ++i) {
+    g_imgCount = std::max(1, std::min(kImgGroups, (int)GetPrivateProfileIntW(L"Settings", L"ImageCount", 1, g_iniPath.c_str())));
+    for (int i = g_imgCount; i < kImgGroups; ++i) ImgSetDefaults(i);   // 沒有用到的組別
+    for (int i = 0; i < g_imgCount; ++i) {
         ImgSetDefaults(i);
         ImgGroup& g = g_img[i];
         std::wstring s = ImgSec(i);
@@ -4250,11 +4780,11 @@ static void ImgLoadSettings() {
         g.rot = ((IniIntS(s, L"Rotate", 0, 0, 359) + 45) / 90 % 4) * 90;
         g.gifPaused = IniIntS(s, L"GifPaused", 0, 0, 1) != 0;
         g.gifSpeed = IniIntS(s, L"GifSpeed", 100, 10, 1000);
-        g.z = IniIntS(s, L"Z", i, 0, kImgGroups - 1);
+        g.z = IniIntS(s, L"Z", i, 0, g_imgCount - 1);
     }
-    int order[kImgGroups];   // 層級必須是 0 ~ 9 的排列：重複或缺少時依目前順序重新編號
+    int order[kImgGroups];   // 層級必須是 0 ~ (組數 - 1) 的排列：重複或缺少時依目前順序重新編號
     ImgZOrder(order);
-    for (int k = 0; k < kImgGroups; ++k) g_img[order[k]].z = k;
+    for (int k = 0; k < g_imgCount; ++k) g_img[order[k]].z = k;
 }
 
 static void ImgSaveAll(int i) {
@@ -4291,7 +4821,8 @@ static void ImgSaveGeom(int i) {
 
 // 設定檔裡還沒有的組別，補上完整的預設值 (已經有的不動，保留使用者加的註解)
 static void ImgSaveMissing() {
-    for (int i = 0; i < kImgGroups; ++i) {
+    if (!IniHasS(L"Settings", L"ImageCount")) SaveInt(L"ImageCount", g_imgCount);
+    for (int i = 0; i < g_imgCount; ++i) {
         if (!IniHasS(ImgSec(i), L"Enabled")) ImgSaveAll(i);
     }
 }
@@ -4760,7 +5291,7 @@ static bool ImgCovered(HWND me) {
 static void ImgRaiseAll() {
     int order[kImgGroups];
     ImgZOrder(order);
-    for (int k = 0; k < kImgGroups; ++k) {
+    for (int k = 0; k < g_imgCount; ++k) {
         ImgGroup& g = g_img[order[k]];
         if (g.hwnd && g.shown) SetWindowPos(g.hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
@@ -4769,7 +5300,7 @@ static void ImgRaiseAll() {
 // 有圖片顯示時，每 100 毫秒檢查一次有沒有被工作列 / 遊戲視窗蓋住，被蓋住才重新置頂；沒有圖片顯示就不需要計時器
 static void ImgCoverTimer() {
     bool any = false;
-    for (int i = 0; i < kImgGroups; ++i) {
+    for (int i = 0; i < g_imgCount; ++i) {
         if (g_img[i].hwnd && g_img[i].shown) any = true;
     }
     if (!g_hWnd) return;
@@ -4778,7 +5309,7 @@ static void ImgCoverTimer() {
 }
 
 static void ImgCheckCovered() {
-    for (int i = 0; i < kImgGroups; ++i) {
+    for (int i = 0; i < g_imgCount; ++i) {
         if (g_img[i].hwnd && g_img[i].shown && ImgCovered(g_img[i].hwnd)) {
             ImgRaiseAll();
             return;
@@ -4829,7 +5360,7 @@ static bool ImgWantShow(int i) {
 }
 
 static void ImgUpdateVisibility() {
-    for (int i = 0; i < kImgGroups; ++i) {
+    for (int i = 0; i < g_imgCount; ++i) {
         ImgGroup& g = g_img[i];
         if (!g.hwnd) continue;
         bool want = ImgWantShow(i);
@@ -5074,7 +5605,7 @@ static void ImgSync(int i, bool notify) {
 }
 
 static void ImgSyncAll() {
-    for (int i = 0; i < kImgGroups; ++i) ImgSync(i, false);
+    for (int i = 0; i < g_imgCount; ++i) ImgSync(i, false);
     ImgUpdateVisibility();
     ImgRaiseAll();
 }
@@ -5090,9 +5621,9 @@ static void ImgShutdown() {
 
 // 層級：把這一組移到指定的層級，原本在那個層級的組別換到這一組原本的層級
 static void ImgSetZ(int i, int newZ) {
-    if (newZ < 0 || newZ >= kImgGroups || g_img[i].z == newZ) return;
+    if (newZ < 0 || newZ >= g_imgCount || g_img[i].z == newZ) return;
     int old = g_img[i].z;
-    for (int j = 0; j < kImgGroups; ++j) {
+    for (int j = 0; j < g_imgCount; ++j) {
         if (j != i && g_img[j].z == newZ) {
             g_img[j].z = old;
             SaveIntS(ImgSec(j), L"Z", old);
@@ -5101,6 +5632,41 @@ static void ImgSetZ(int i, int newZ) {
     g_img[i].z = newZ;
     SaveIntS(ImgSec(i), L"Z", newZ);
     ImgRaiseAll();
+}
+
+// 新增一組 (放在最後、最上層)；回傳新組別的編號，已經達到上限時回傳 -1
+static int ImgAddGroup() {
+    if (g_imgCount >= kImgGroups) return -1;
+    int i = g_imgCount;
+    ImgSetDefaults(i);
+    g_img[i].enabled = true;
+    g_img[i].z = g_imgCount;
+    ++g_imgCount;
+    SaveInt(L"ImageCount", g_imgCount);
+    ImgSaveAll(i);
+    ImgSync(i, true);
+    ImgRaiseAll();
+    return i;
+}
+
+// 刪除第 k 組：後面的組別往前遞補，層級也跟著補齊；至少保留 1 組。
+// 這一組與後面的組別先釋放視窗與圖片 (位移後重新建立)，設定則整組搬移
+static void ImgDeleteGroup(int k) {
+    if (g_imgCount <= 1 || k < 0 || k >= g_imgCount) return;
+    int zk = g_img[k].z;
+    g_imgDrag.mode = 0;
+    for (int j = k; j < g_imgCount; ++j) ImgDestroy(j);
+    for (int j = k; j < g_imgCount - 1; ++j) g_img[j] = g_img[j + 1];
+    int last = g_imgCount - 1;
+    ImgSetDefaults(last);
+    --g_imgCount;
+    for (int j = 0; j < g_imgCount; ++j) {
+        if (g_img[j].z > zk) g_img[j].z--;
+    }
+    WritePrivateProfileStringW(ImgSec(last).c_str(), NULL, NULL, g_iniPath.c_str());   // 刪掉最後一個 [ImageN] 區段
+    for (int j = 0; j < g_imgCount; ++j) ImgSaveAll(j);   // 編號與層級都可能變了
+    SaveInt(L"ImageCount", g_imgCount);
+    ImgSyncAll();
 }
 
 static bool ImgBrowse(HWND owner, std::wstring& path) {
@@ -5125,13 +5691,2663 @@ static bool ImgBrowse(HWND owner, std::wstring& path) {
     return true;
 }
 
+// ===========================================================================
+//  倒數 / 計時器：最多 5 組，每組一個獨立的分層視窗 (WS_EX_LAYERED，每個像素獨立 Alpha) 加上一個結束通知訊息視窗
+//  * 計時使用 QueryPerformanceCounter (單調時鐘)，記錄「開始時間」與「累積時間」，不累加 Timer 間隔，長時間也不會漂移
+//  * 只有在計時中才會有 33 毫秒的更新計時器；停止 / 暫停時完全沒有計時器，不佔 CPU
+//  * 設定會儲存；執行狀態不保留 (重新開啟程式後一律是停止狀態)
+//  * 音效：mp3 / wav (以及選用的 ogg / flac) 用 MCI 播放；朗讀用 SAPI (ISpVoice)
+// ===========================================================================
+static const int kTmrCount = 10;
+static const int kTmrMaxSec = 3599999;   // 999:59:59
+#define WM_TMR_OPENSET (WM_APP + 12)      // 計時器視窗的設定按鈕：開啟設定視窗的倒數/計時器頁 (wp = 計時器編號)
+
+struct TmrSnd {      // 一組音效設定：snd[0] = 結束音效、snd[1] = 預先提醒音效 (兩組各自獨立設定)
+    bool file, tts, loop;
+    std::wstring path, ttsText, voice;
+    int rate, volume;
+};
+
+struct TmrLap {
+    int no;                   // 第幾筆
+    LONGLONG total, delta;    // 到這一筆時的總時間 / 與上一筆的差 (QPC 計數)
+    bool isFinal;             // 正計時停止時列入的「最終」(再按開始繼續時移除)
+};
+
+struct TmrCfg {
+    bool enabled, locked, mini, notifyEach;
+    int mode;          // 0 = 倒數、1 = 正計時 (碼錶)
+    int durSec;        // 倒數總秒數 (1 ~ 3599999)
+    int runMode;       // 0 = 一次性、1 = 週期性 (自動重複)
+    int repeatMax;     // 週期性的重複次數上限，0 = 無限
+    int preSec;        // 預先提醒：剩餘幾秒時提示，0 = 關閉
+    int preFlash;      // 預先提醒期間，最後幾秒閃爍，0 = 不閃爍
+    int fontPt;        // 計時器視窗的字體大小
+    int bgTransp;      // 計時器視窗背景的透明度 (%)，0 = 不透明，100 = 全透明
+    int x, y;          // 視窗位置：相對於所在螢幕左上角
+    std::wstring name, monitor;
+    std::wstring preMsg;   // 預先提醒的訊息 (文字格式與位置沿用結束通知的設定)
+    // 結束通知 (訊息)
+    std::wstring msg, msgFont, msgMonitor;
+    int msgPos;        // 0 = 跟隨計時器視窗下方、1 = 跟隨計時器視窗右方、2 = 自訂螢幕位置
+    int msgX, msgY;
+    int msgSize;       // pt
+    int msgOutline;    // 0 = 無、1 = 細、2 = 粗
+    int msgOpacity;    // %
+    int msgDurSec;     // 0 = 手動關閉
+    unsigned msgText, msgOutlineC, msgBg;
+    TmrSnd snd[2];
+    // 鬧鐘模式 (mode = 2)
+    int alarmH, alarmM, alarmS;   // 響鈴時間 (24 小時制)
+    int alarmRepeat;              // 0 = 一次性、1 = 指定星期
+    int alarmDays;                // 指定星期：bit 0 = 星期日 ... bit 6 = 星期六
+    bool alarmOn;                 // 鬧鐘開關 (會儲存)
+    LONGLONG alarmAt;             // 一次性鬧鐘的響鈴時刻 (本地時間的 FILETIME 數值)，會儲存；0 = 沒有
+    int alarmPreMin;              // 預先提醒：提前幾分鐘，0 = 關閉
+};
+
+struct TmrRun {
+    HWND hwnd, msgHwnd;
+    int state;                 // 0 = 停止、1 = 計時中、2 = 暫停
+    bool done;                 // 倒數結束 (顯示 0，等待重新開始)
+    bool miniSuspended;        // 從選單恢復互動 (到下次開始為止不再微型化)
+    LONGLONG accum, start;     // 累積時間 / 最近一次開始的時間 (QPC 計數)
+    int cycles;                // 週期性：已完成的週期數
+    bool preFired;
+    std::vector<TmrLap> laps;
+    int lapSeq;                // 分段的流水號
+    int lapScroll;             // 分段區第一個顯示的是第幾筆 (滑鼠滾輪捲動)
+    bool lapHover;             // 滑鼠在分段區上 (顯示捲軸)
+    RECT lapRect;              // 分段區的範圍 (視窗座標)，沒有分段時是空的
+    DWORD copiedUntil;         // 顯示「已複製」提示到這個時間 (GetTickCount)，0 = 不顯示
+    bool sbDrag;               // 正在用滑鼠拖曳分段捲軸
+    int sbDragOff;             // 拖曳時，滑鼠位置與捲軸滑塊頂端的距離
+    RECT sbTrack, sbThumb;     // 分段捲軸的軌道 / 滑塊 (視窗座標)，沒有顯示捲軸時是空的
+    int alarmKind;             // 提示中：0 = 無、1 = 預先提醒、2 = 結束
+    int msgKind;               // 訊息視窗顯示的是哪一種 (1 = 預先提醒、2 = 結束)
+    int playSet;               // 播放中的音效組別 (0 = 結束、1 = 預先提醒)
+    bool alarm, msgTest, sndTest, loopNow, msgDrag, posDirty;
+    DWORD alarmEnd;            // 提示結束的時間 (GetTickCount)，0 = 手動關閉
+    int hot, down;             // 滑鼠移到 / 按下的按鈕 (0 = 無，1 = 開始暫停，2 = 停止，3 = Lap，4 = 設定，5 = 複製分段)
+    int nbtn;
+    int btnId[5];
+    RECT btn[5];
+    std::wstring lastSig;
+    bool mciOpenSet[2];        // 音效檔 (結束 / 預先提醒) 是否已經開啟：預先開啟，播放時只要 play，不會卡
+    UINT mciIdSet[2];
+    std::wstring mciPathSet[2];
+    ISpVoice* voice[2];        // 兩組音效各自的語音物件，預先建立
+    std::wstring voiceId[2];   // 目前套用在 voice 物件上的發音人代碼 (空白 = 系統預設)
+    bool ringing;              // 鬧鐘響了 (到使用者按停止為止，時間文字維持紅色)
+    LONGLONG nextFire;         // 鬧鐘下一次響鈴的時刻 (本地時間的 FILETIME 數值)，0 = 尚未計算
+    bool passThrough;          // 鎖定位置時，滑鼠在視窗上但不在圖示 / 分段區上：點擊穿透到下面的視窗
+    TmrRun() : hwnd(NULL), msgHwnd(NULL), state(0), done(false), miniSuspended(false), accum(0), start(0), cycles(0), preFired(false), lapSeq(0), lapScroll(0), lapHover(false), copiedUntil(0), sbDrag(false), sbDragOff(0), ringing(false), nextFire(0), passThrough(false),
+               alarmKind(0), msgKind(2), playSet(0), alarm(false), msgTest(false), sndTest(false), loopNow(false), msgDrag(false), posDirty(true), alarmEnd(0),
+               hot(0), down(0), nbtn(0) {
+        mciOpenSet[0] = mciOpenSet[1] = false;
+        mciIdSet[0] = mciIdSet[1] = 0;
+        voice[0] = voice[1] = NULL;
+        ZeroMemory(btn, sizeof(btn));
+        ZeroMemory(btnId, sizeof(btnId));
+        ZeroMemory(&lapRect, sizeof(lapRect));
+        ZeroMemory(&sbTrack, sizeof(sbTrack));
+        ZeroMemory(&sbThumb, sizeof(sbThumb));
+    }
+};
+
+static TmrCfg g_tmr[kTmrCount];
+static TmrRun g_tmrRun[kTmrCount];
+static int g_tmrCount = 1;   // 實際有幾組 (1 ~ kTmrCount)，只處理前 g_tmrCount 組
+static HHOOK g_tmrHook = NULL;   // 鎖定位置時的全域滑鼠勾點 (見 TmrMouseHook)
+static LRESULT CALLBACK TmrMouseHook(int code, WPARAM wp, LPARAM lp);
+static std::vector<int> g_tmrPresetSec;
+static bool g_tmrClassReg = false;
+static bool g_tmrCtrl = false;     // 目前是否按住 Ctrl (微型化時暫時恢復互動)
+static int g_tmrSelReq = -1;       // 從計時器視窗的設定按鈕開啟設定視窗時，要選取的計時器
+
+static void ShowToast(const std::wstring& text);
+static void TmrNotifyDlg();   // 通知設定視窗重新載入 (定義在設定視窗的程式裡)
+
+static std::wstring TmrSec(int i) {
+    wchar_t b[16];
+    wsprintfW(b, L"Timer%d", i + 1);
+    return b;
+}
+
+static LONGLONG TmrNow() {
+    LARGE_INTEGER q;
+    QueryPerformanceCounter(&q);
+    return q.QuadPart;
+}
+
+static LONGLONG TmrTotal(int i) { return (LONGLONG)((double)g_tmr[i].durSec * g_qpcFreq); }
+
+static LONGLONG TmrElapsed(int i) {
+    const TmrRun& r = g_tmrRun[i];
+    LONGLONG e = r.accum;
+    if (r.state == 1) e += TmrNow() - r.start;
+    return e;
+}
+
+static std::wstring TmrFmtCs(long long cs) {
+    if (cs < 0) cs = 0;
+    int h = (int)(cs / 360000);
+    int m = (int)(cs / 6000 % 60), s = (int)(cs / 100 % 60), c2 = (int)(cs % 100);
+    wchar_t b[48];
+    wsprintfW(b, L"%02d:%02d:%02d.%02d", h, m, s, c2);   // 小時超過 99 時自動變成三位數以上
+    return b;
+}
+
+static long long TmrQpcToCs(LONGLONG q) { return (long long)((double)q * 100.0 / g_qpcFreq); }
+
+// 目前要顯示的時間 (百分之一秒)：倒數 = 剩餘時間 (無條件進位，開始時顯示完整的設定時間)，正計時 = 已經過的時間
+static long long TmrCs(int i) {
+    const TmrCfg& c = g_tmr[i];
+    const TmrRun& r = g_tmrRun[i];
+    LONGLONG el = TmrElapsed(i);
+    if (c.mode == 1) return TmrQpcToCs(el);
+    if (r.done) return 0;
+    if (r.state == 0) return (long long)c.durSec * 100;
+    LONGLONG rem = TmrTotal(i) - el;
+    if (rem < 0) rem = 0;
+    return (long long)ceil((double)rem * 100.0 / g_qpcFreq);
+}
+
+// "m:ss" / "h:mm:ss" / "ss" -> 秒；格式不對回傳 -1
+static int TmrParseDur(const std::wstring& s) {
+    long long parts[3] = { 0, 0, 0 };
+    int n = 0;
+    long long cur = 0;
+    bool have = false;
+    for (size_t k = 0; k < s.size(); ++k) {
+        wchar_t ch = s[k];
+        if (ch == L' ') continue;
+        if (ch >= L'0' && ch <= L'9') {
+            cur = cur * 10 + (ch - L'0');
+            have = true;
+            if (cur > 100000000LL) return -1;
+        } else if (ch == L':') {
+            if (!have || n >= 2) return -1;
+            parts[n++] = cur;
+            cur = 0;
+            have = false;
+        } else {
+            return -1;
+        }
+    }
+    if (!have) return -1;
+    parts[n++] = cur;
+    long long total = 0;
+    for (int k = 0; k < n; ++k) total = total * 60 + parts[k];
+    if (total < 1 || total > kTmrMaxSec) return -1;
+    return (int)total;
+}
+
+static std::wstring TmrFmtPreset(int sec) {
+    wchar_t b[32];
+    if (sec >= 3600) wsprintfW(b, L"%d:%02d:%02d", sec / 3600, sec / 60 % 60, sec % 60);
+    else wsprintfW(b, L"%d:%02d", sec / 60, sec % 60);
+    return b;
+}
+
+static void TmrLoadPresets() {
+    g_tmrPresetSec.clear();
+    std::wstring s = g_tmrPresets;
+    size_t pos = 0;
+    while (pos <= s.size() && g_tmrPresetSec.size() < 5) {
+        size_t e = s.find(L',', pos);
+        if (e == std::wstring::npos) e = s.size();
+        int v = TmrParseDur(s.substr(pos, e - pos));
+        if (v > 0) g_tmrPresetSec.push_back(v);
+        pos = e + 1;
+    }
+    if (g_tmrPresetSec.empty()) {
+        g_tmrPresetSec.push_back(60);
+        g_tmrPresetSec.push_back(300);
+        g_tmrPresetSec.push_back(600);
+        g_tmrPresetSec.push_back(1800);
+        g_tmrPresetSec.push_back(3600);
+    }
+}
+
+// ---------------------------------------------------------------------------
+//  鬧鐘用的時間：本地時間 (GetLocalTime) 轉成 FILETIME 數值 (100 奈秒) 來做加減，不受時區的影響
+// ---------------------------------------------------------------------------
+static LONGLONG TmrFt(const SYSTEMTIME& st) {
+    FILETIME ft;
+    if (!SystemTimeToFileTime(&st, &ft)) return 0;
+    return ((LONGLONG)ft.dwHighDateTime << 32) | (LONGLONG)ft.dwLowDateTime;
+}
+
+static void TmrFtSt(LONGLONG v, SYSTEMTIME& st) {
+    FILETIME ft;
+    ft.dwLowDateTime = (DWORD)(v & 0xFFFFFFFFLL);
+    ft.dwHighDateTime = (DWORD)(v >> 32);
+    ZeroMemory(&st, sizeof(st));
+    FileTimeToSystemTime(&ft, &st);
+}
+
+static LONGLONG TmrLocalNow() {
+    SYSTEMTIME st;
+    GetLocalTime(&st);
+    return TmrFt(st);
+}
+
+static std::wstring TmrFtToStr(LONGLONG v) {
+    if (v <= 0) return L"";
+    SYSTEMTIME st;
+    TmrFtSt(v, st);
+    wchar_t b[40];
+    wsprintfW(b, L"%04d-%02d-%02d %02d:%02d:%02d", (int)st.wYear, (int)st.wMonth, (int)st.wDay, (int)st.wHour, (int)st.wMinute, (int)st.wSecond);
+    return b;
+}
+
+// 依序取出字串裡的整數 (以非數字字元分隔)，最多 n 個；回傳取到幾個
+static int TmrParseInts(const std::wstring& s, int* out, int n) {
+    int got = 0;
+    long cur = 0;
+    bool have = false;
+    for (size_t k = 0; k <= s.size() && got < n; ++k) {
+        wchar_t ch = (k < s.size()) ? s[k] : L' ';
+        if (ch >= L'0' && ch <= L'9') {
+            cur = cur * 10 + (ch - L'0');
+            have = true;
+            if (cur > 100000) cur = 100000;
+        } else if (have) {
+            out[got++] = (int)cur;
+            cur = 0;
+            have = false;
+        }
+    }
+    return got;
+}
+
+static LONGLONG TmrStrToFt(const std::wstring& s) {
+    int v[6] = { 0, 0, 0, 0, 0, 0 };
+    if (TmrParseInts(s, v, 6) < 6) return 0;
+    SYSTEMTIME st;
+    ZeroMemory(&st, sizeof(st));
+    st.wYear = (WORD)v[0];
+    st.wMonth = (WORD)v[1];
+    st.wDay = (WORD)v[2];
+    st.wHour = (WORD)v[3];
+    st.wMinute = (WORD)v[4];
+    st.wSecond = (WORD)v[5];
+    return TmrFt(st);
+}
+
+// 下一個響鈴時刻 (晚於 now 的第一個符合的時間)；一次性 = 今天或明天，指定星期 = 往後 8 天內符合星期的那天。沒有符合的 (沒勾任何星期) 回傳 0
+static LONGLONG TmrAlarmNext(const TmrCfg& c, LONGLONG now) {
+    SYSTEMTIME st;
+    TmrFtSt(now, st);
+    st.wHour = 0;
+    st.wMinute = 0;
+    st.wSecond = 0;
+    st.wMilliseconds = 0;
+    LONGLONG day0 = TmrFt(st);
+    LONGLONG tod = ((LONGLONG)c.alarmH * 3600 + (LONGLONG)c.alarmM * 60 + (LONGLONG)c.alarmS) * 10000000LL;
+    for (int d = 0; d < 8; ++d) {
+        LONGLONG cand = day0 + (LONGLONG)d * 864000000000LL + tod;
+        if (cand <= now) continue;
+        if (c.alarmRepeat == 1) {
+            SYSTEMTIME cs;
+            TmrFtSt(cand, cs);
+            if (!((c.alarmDays >> cs.wDayOfWeek) & 1)) continue;
+        }
+        return cand;
+    }
+    return 0;
+}
+
+// ---------------------------------------------------------------------------
+//  設定 (ClientManager.ini 的 [Timer1] ~ [TimerN])
+// ---------------------------------------------------------------------------
+static void TmrSetDefaults(int i) {
+    TmrCfg& c = g_tmr[i];
+    c.enabled = (i == 0);
+    c.locked = false;
+    c.mini = false;
+    c.notifyEach = true;
+    c.mode = 0;
+    c.durSec = 300;
+    c.runMode = 0;
+    c.repeatMax = 0;
+    c.preSec = 0;
+    c.preFlash = 3;
+    c.fontPt = 14;
+    c.bgTransp = 20;
+    c.x = 20;
+    c.y = 120 + i * 56;
+    c.name.clear();
+    c.monitor.clear();
+    c.preMsg.clear();
+    c.msg = T(S_TMR_DEFAULT_MSG);
+    c.msgFont = L"Segoe UI";
+    c.msgMonitor.clear();
+    c.msgPos = 0;
+    c.msgX = 400;
+    c.msgY = 200;
+    c.msgSize = 14;
+    c.msgOutline = 1;
+    c.msgOpacity = 100;
+    c.msgDurSec = 5;
+    c.msgText = 0xFFFFFFu;
+    c.msgOutlineC = 0x000000u;
+    c.msgBg = 0x1E1E1Eu;
+    c.alarmH = 8;
+    c.alarmM = 0;
+    c.alarmS = 0;
+    c.alarmRepeat = 0;
+    c.alarmDays = 0x7F;
+    c.alarmOn = false;
+    c.alarmAt = 0;
+    c.alarmPreMin = 0;
+    for (int k = 0; k < 2; ++k) {
+        TmrSnd& s = c.snd[k];
+        s.file = true;     // 路徑留空 = 系統提示音
+        s.tts = false;
+        s.loop = false;
+        s.path.clear();
+        s.voice.clear();
+        s.rate = 0;
+        s.volume = 100;
+        s.ttsText = T(k == 0 ? S_TMR_DEFAULT_MSG : S_TMR_PRE_DEFAULT_MSG);
+    }
+}
+
+// 即使值是空白也算「有設定」(訊息文字可以刻意留空)
+static bool TmrIniHasRaw(const std::wstring& sec, const wchar_t* key) {
+    wchar_t b[4];
+    b[0] = 0;
+    GetPrivateProfileStringW(sec.c_str(), key, L"\x01", b, 4, g_iniPath.c_str());
+    return !(b[0] == 1 && b[1] == 0);
+}
+
+static void TmrLoadSettings() {
+    g_tmrMaster = IniBool(L"TimerMaster", 0);
+    {
+        wchar_t pb[200];
+        pb[0] = 0;
+        GetPrivateProfileStringW(L"Settings", L"TimerPresets", L"1:00,5:00,10:00,30:00,1:00:00", pb, 200, g_iniPath.c_str());
+        g_tmrPresets = pb;
+        TmrLoadPresets();
+    }
+    g_tmrCount = std::max(1, std::min(kTmrCount, (int)GetPrivateProfileIntW(L"Settings", L"TimerCount", 1, g_iniPath.c_str())));
+    for (int i = g_tmrCount; i < kTmrCount; ++i) TmrSetDefaults(i);   // 沒有用到的組別
+    for (int i = 0; i < g_tmrCount; ++i) {
+        TmrSetDefaults(i);
+        TmrCfg& c = g_tmr[i];
+        std::wstring s = TmrSec(i);
+        c.enabled = IniIntS(s, L"Enabled", c.enabled ? 1 : 0, 0, 1) != 0;
+        c.locked = IniIntS(s, L"Locked", 0, 0, 1) != 0;
+        c.name = IniStrS(s, L"Name", 40);
+        c.mode = IniIntS(s, L"Mode", 0, 0, 2);
+        c.durSec = IniIntS(s, L"Duration", 300, 1, kTmrMaxSec);
+        c.runMode = IniIntS(s, L"RunMode", 0, 0, 1);
+        c.repeatMax = IniIntS(s, L"RepeatMax", 0, 0, 9999);
+        c.notifyEach = IniIntS(s, L"NotifyEach", 1, 0, 1) != 0;
+        c.preSec = IniIntS(s, L"PreAlert", 0, 0, 3600);
+        c.preFlash = IniIntS(s, L"PreFlash", 3, 0, 3600);
+        c.preMsg = IniStrS(s, L"PreMessage", 200);
+        c.fontPt = IniIntS(s, L"FontSize", 14, 8, 48);
+        c.bgTransp = IniIntS(s, L"BgTransparency", 20, 0, 100);
+        c.mini = IniIntS(s, L"Mini", 0, 0, 1) != 0;
+        c.monitor = IniStrS(s, L"Monitor", 60);
+        c.x = IniIntS(s, L"X", c.x, -100000, 100000);
+        c.y = IniIntS(s, L"Y", c.y, -100000, 100000);
+        if (TmrIniHasRaw(s, L"Message")) c.msg = IniStrS(s, L"Message", 200);
+        c.msgPos = IniIntS(s, L"MsgPos", 0, 0, 2);
+        c.msgMonitor = IniStrS(s, L"MsgMonitor", 60);
+        c.msgX = IniIntS(s, L"MsgX", c.msgX, -100000, 100000);
+        c.msgY = IniIntS(s, L"MsgY", c.msgY, -100000, 100000);
+        std::wstring face = IniStrS(s, L"MsgFont", 60);
+        if (!face.empty()) c.msgFont = face;
+        c.msgSize = IniIntS(s, L"MsgSize", 14, 8, 200);
+        c.msgText = ParseHexColor(IniStrS(s, L"MsgTextColor", 16), c.msgText);
+        c.msgOutline = IniIntS(s, L"MsgOutline", 1, 0, 2);
+        c.msgOutlineC = ParseHexColor(IniStrS(s, L"MsgOutlineColor", 16), c.msgOutlineC);
+        c.msgBg = ParseHexColor(IniStrS(s, L"MsgBgColor", 16), c.msgBg);
+        c.msgOpacity = IniIntS(s, L"MsgOpacity", 100, 20, 100);
+        c.msgDurSec = IniIntS(s, L"MsgDuration", 5, 0, 3600);
+        {   // 鬧鐘：時間 (HH:MM:SS)、重複、星期 (7 個 0/1，依序是日 一 二 三 四 五 六)、開關、一次性鬧鐘的響鈴時刻
+            int hms[3] = { c.alarmH, c.alarmM, c.alarmS };
+            TmrParseInts(IniStrS(s, L"AlarmTime", 16), hms, 3);
+            c.alarmH = std::max(0, std::min(23, hms[0]));
+            c.alarmM = std::max(0, std::min(59, hms[1]));
+            c.alarmS = std::max(0, std::min(59, hms[2]));
+            c.alarmRepeat = IniIntS(s, L"AlarmRepeat", 0, 0, 1);
+            std::wstring dy = IniStrS(s, L"AlarmDays", 16);
+            if (dy.size() >= 7) {
+                c.alarmDays = 0;
+                for (int k = 0; k < 7; ++k) {
+                    if (dy[(size_t)k] == L'1') c.alarmDays |= (1 << k);
+                }
+            }
+            c.alarmOn = IniIntS(s, L"AlarmOn", 0, 0, 1) != 0;
+            c.alarmAt = TmrStrToFt(IniStrS(s, L"AlarmAt", 32));
+                c.alarmPreMin = IniIntS(s, L"AlarmPreMin", 0, 0, 1440);
+        }
+        for (int k = 0; k < 2; ++k) {   // 結束音效 (SoundFile ...) 與預先提醒音效 (PreSoundFile ...)
+            TmrSnd& sn = c.snd[k];
+            std::wstring p = (k == 0) ? L"" : L"Pre";
+            sn.file = IniIntS(s, (p + L"SoundFile").c_str(), 1, 0, 1) != 0;
+            sn.path = IniStrS(s, (p + L"SoundPath").c_str(), 1000);
+            sn.tts = IniIntS(s, (p + L"Tts").c_str(), 0, 0, 1) != 0;
+            if (TmrIniHasRaw(s, (p + L"TtsText").c_str())) sn.ttsText = IniStrS(s, (p + L"TtsText").c_str(), 200);
+            sn.voice = IniStrS(s, (p + L"Voice").c_str(), 260);
+            sn.rate = IniIntS(s, (p + L"Rate").c_str(), 0, -2, 5);
+            sn.volume = IniIntS(s, (p + L"Volume").c_str(), 100, 0, 100);
+            if (k == 0) sn.loop = IniIntS(s, L"Loop", 0, 0, 1) != 0;
+        }
+    }
+}
+
+static void TmrSaveAll(int i) {
+    const TmrCfg& c = g_tmr[i];
+    std::wstring s = TmrSec(i);
+    SaveIntS(s, L"Enabled", c.enabled ? 1 : 0);
+    SaveIntS(s, L"Locked", c.locked ? 1 : 0);
+    SaveStringS(s, L"Name", c.name);
+    SaveIntS(s, L"Mode", c.mode);
+    SaveIntS(s, L"Duration", c.durSec);
+    SaveIntS(s, L"RunMode", c.runMode);
+    SaveIntS(s, L"RepeatMax", c.repeatMax);
+    SaveIntS(s, L"NotifyEach", c.notifyEach ? 1 : 0);
+    SaveIntS(s, L"PreAlert", c.preSec);
+    SaveIntS(s, L"PreFlash", c.preFlash);
+    SaveStringS(s, L"PreMessage", c.preMsg);
+    SaveIntS(s, L"FontSize", c.fontPt);
+    SaveIntS(s, L"BgTransparency", c.bgTransp);
+    SaveIntS(s, L"Mini", c.mini ? 1 : 0);
+    SaveStringS(s, L"Monitor", c.monitor);
+    SaveIntS(s, L"X", c.x);
+    SaveIntS(s, L"Y", c.y);
+    SaveStringS(s, L"Message", c.msg);
+    SaveIntS(s, L"MsgPos", c.msgPos);
+    SaveStringS(s, L"MsgMonitor", c.msgMonitor);
+    SaveIntS(s, L"MsgX", c.msgX);
+    SaveIntS(s, L"MsgY", c.msgY);
+    SaveStringS(s, L"MsgFont", c.msgFont);
+    SaveIntS(s, L"MsgSize", c.msgSize);
+    SaveStringS(s, L"MsgTextColor", HexColorText(c.msgText));
+    SaveIntS(s, L"MsgOutline", c.msgOutline);
+    SaveStringS(s, L"MsgOutlineColor", HexColorText(c.msgOutlineC));
+    SaveStringS(s, L"MsgBgColor", HexColorText(c.msgBg));
+    SaveIntS(s, L"MsgOpacity", c.msgOpacity);
+    SaveIntS(s, L"MsgDuration", c.msgDurSec);
+    {
+        wchar_t tb[24], db[8];
+        wsprintfW(tb, L"%02d:%02d:%02d", c.alarmH, c.alarmM, c.alarmS);
+        for (int k = 0; k < 7; ++k) db[k] = (c.alarmDays & (1 << k)) ? L'1' : L'0';
+        db[7] = 0;
+        SaveStringS(s, L"AlarmTime", tb);
+        SaveIntS(s, L"AlarmRepeat", c.alarmRepeat);
+        SaveStringS(s, L"AlarmDays", db);
+        SaveIntS(s, L"AlarmOn", c.alarmOn ? 1 : 0);
+        SaveStringS(s, L"AlarmAt", TmrFtToStr(c.alarmAt));
+        SaveIntS(s, L"AlarmPreMin", c.alarmPreMin);
+    }
+    for (int k = 0; k < 2; ++k) {
+        const TmrSnd& sn = c.snd[k];
+        std::wstring p = (k == 0) ? L"" : L"Pre";
+        SaveIntS(s, (p + L"SoundFile").c_str(), sn.file ? 1 : 0);
+        SaveStringS(s, (p + L"SoundPath").c_str(), sn.path);
+        SaveIntS(s, (p + L"Tts").c_str(), sn.tts ? 1 : 0);
+        SaveStringS(s, (p + L"TtsText").c_str(), sn.ttsText);
+        SaveStringS(s, (p + L"Voice").c_str(), sn.voice);
+        SaveIntS(s, (p + L"Rate").c_str(), sn.rate);
+        SaveIntS(s, (p + L"Volume").c_str(), sn.volume);
+        if (k == 0) SaveIntS(s, L"Loop", sn.loop ? 1 : 0);
+    }
+}
+
+static void TmrSaveGeom(int i) {
+    const TmrCfg& c = g_tmr[i];
+    std::wstring s = TmrSec(i);
+    SaveStringS(s, L"Monitor", c.monitor);
+    SaveIntS(s, L"X", c.x);
+    SaveIntS(s, L"Y", c.y);
+    SaveStringS(s, L"MsgMonitor", c.msgMonitor);
+    SaveIntS(s, L"MsgX", c.msgX);
+    SaveIntS(s, L"MsgY", c.msgY);
+}
+
+// 設定檔裡還沒有的項目補上完整的預設值 (已經有的不動，保留使用者加的註解)
+static void TmrSaveMissing() {
+    if (!IniHasS(L"Settings", L"TimerMaster")) SaveInt(L"TimerMaster", g_tmrMaster ? 1 : 0);
+    if (!IniHasS(L"Settings", L"TimerPresets")) SaveString(L"TimerPresets", g_tmrPresets);
+    if (!IniHasS(L"Settings", L"TimerCount")) SaveInt(L"TimerCount", g_tmrCount);
+    for (int i = 0; i < g_tmrCount; ++i) {
+        if (!IniHasS(TmrSec(i), L"Enabled")) TmrSaveAll(i);
+    }
+}
+
+// ---------------------------------------------------------------------------
+//  位置 / DPI
+// ---------------------------------------------------------------------------
+static POINT TmrAbsPos(const std::wstring& mon, int x, int y) {
+    RECT rc = MonitorRectByName(mon);   // 螢幕不見 (拔掉) 時退回主螢幕
+    POINT p;
+    p.x = std::max<LONG>(rc.left, std::min<LONG>(rc.left + x, rc.right - 60));
+    p.y = std::max<LONG>(rc.top, std::min<LONG>(rc.top + y, rc.bottom - 30));
+    return p;
+}
+
+static void TmrSavePosOf(HWND h, std::wstring& mon, int& x, int& y) {
+    RECT wr;
+    if (!h || !GetWindowRect(h, &wr)) return;
+    HMONITOR hm = MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST);
+    MONITORINFOEXW mi;
+    ZeroMemory(&mi, sizeof(mi));
+    mi.cbSize = sizeof(mi);
+    if (!GetMonitorInfoW(hm, (MONITORINFO*)&mi)) return;
+    mon = mi.szDevice;
+    x = (int)std::max<LONG>(0, wr.left - mi.rcMonitor.left);
+    y = (int)std::max<LONG>(0, wr.top - mi.rcMonitor.top);
+}
+
+static int TmrDpi(HWND h) {
+    static pfnGetDpiForWindow fn = (pfnGetDpiForWindow)GetProcAddress(GetModuleHandleW(L"user32.dll"), "GetDpiForWindow");
+    if (fn && h) {
+        UINT d = fn(h);
+        if (d) return (int)d;
+    }
+    return 96;
+}
+
+static void TmrRoundRect(Gdiplus::GraphicsPath& p, float x, float y, float w, float h, float r) {
+    float d = r * 2.0f;
+    if (d > w) d = w;
+    if (d > h) d = h;
+    if (d <= 0.5f) {
+        p.AddRectangle(Gdiplus::RectF(x, y, w, h));
+        return;
+    }
+    p.AddArc(x, y, d, d, 180.0f, 90.0f);
+    p.AddArc(x + w - d, y, d, d, 270.0f, 90.0f);
+    p.AddArc(x + w - d, y + h - d, d, d, 0.0f, 90.0f);
+    p.AddArc(x, y + h - d, d, d, 90.0f, 90.0f);
+    p.CloseFigure();
+}
+
+// ---------------------------------------------------------------------------
+//  狀態判斷
+// ---------------------------------------------------------------------------
+// 微型化：設定開啟、計時中、沒有從選單恢復、沒有按住 Ctrl
+// 計時中 (倒數 / 碼錶) 或鬧鐘開啟中
+static bool TmrActive(int i) {
+    return g_tmrRun[i].state == 1 || (g_tmr[i].mode == 2 && g_tmr[i].alarmOn && g_tmrRun[i].hwnd);
+}
+
+static bool TmrEffMini(int i) {
+    const TmrCfg& c = g_tmr[i];
+    const TmrRun& r = g_tmrRun[i];
+    return c.mini && TmrActive(i) && !r.miniSuspended && !g_tmrCtrl && !r.ringing;   // 鬧鐘響了要能按停止，所以不微型化
+}
+
+static bool TmrAnyMini() {
+    for (int i = 0; i < g_tmrCount; ++i) {
+        const TmrRun& r = g_tmrRun[i];
+        if (r.hwnd && g_tmr[i].mini && TmrActive(i) && !r.miniSuspended && !r.ringing) return true;
+    }
+    return false;
+}
+
+static void TmrApplyStyle(int i) {
+    TmrRun& r = g_tmrRun[i];
+    if (!r.hwnd) return;
+    LONG_PTR ex = GetWindowLongPtrW(r.hwnd, GWL_EXSTYLE);
+    LONG_PTR want = ex;
+    if (TmrEffMini(i) || r.passThrough) want |= WS_EX_TRANSPARENT;   // 微型化：整個視窗滑鼠穿透；鎖定位置：非圖示的地方穿透
+    else want &= ~(LONG_PTR)WS_EX_TRANSPARENT;
+    if (want != ex) SetWindowLongPtrW(r.hwnd, GWL_EXSTYLE, want);
+}
+
+// ---------------------------------------------------------------------------
+//  計時器視窗的繪製
+// ---------------------------------------------------------------------------
+static void CopyTextToClipboard(HWND owner, const std::wstring& text);
+
+static std::wstring TmrLapLine(const std::wstring& label, LONGLONG total, LONGLONG delta) {
+    return label + L"  " + TmrFmtCs(TmrQpcToCs(total)) + L"  (+" + TmrFmtCs(TmrQpcToCs(delta)) + L")";
+}
+
+static std::wstring TmrLapLabel(int no) {
+    wchar_t nb[16];
+    wsprintfW(nb, L" %d", no);
+    return std::wstring(T(S_TMR_LAP)) + nb;
+}
+
+// 複製用的全部分段文字；暫停時最後再加上「最終」的時間，計時中不包含
+// 最短 / 最長的分段 (「最終」也一起比較；至少 2 筆且長度不同才有)
+static bool TmrLapExtremes(const TmrRun& r, size_t& mn, size_t& mx) {
+    size_t cnt = 0;
+    mn = mx = 0;
+    for (size_t k = 0; k < r.laps.size(); ++k) {
+        if (cnt == 0) {
+            mn = mx = k;
+        } else {
+            if (r.laps[k].delta < r.laps[mn].delta) mn = k;
+            if (r.laps[k].delta > r.laps[mx].delta) mx = k;
+        }
+        ++cnt;
+    }
+    return cnt >= 2 && r.laps[mn].delta != r.laps[mx].delta;
+}
+
+static std::wstring TmrLapEntryLabel(const TmrLap& l) {
+    return l.isFinal ? std::wstring(T(S_TMR_LAP_FINAL)) : TmrLapLabel(l.no);
+}
+
+// 複製用的全部分段文字：最短 / 最長的分段後面加上文字；正計時停止時最後一筆是「最終」
+static std::wstring TmrLapsText(int i) {
+    const TmrRun& r = g_tmrRun[i];
+    size_t mn = 0, mx = 0;
+    bool mark = TmrLapExtremes(r, mn, mx);
+    std::wstring s;
+    for (size_t k = 0; k < r.laps.size(); ++k) {
+        std::wstring line = TmrLapLine(TmrLapEntryLabel(r.laps[k]), r.laps[k].total, r.laps[k].delta);
+        if (mark && k == mn) line += std::wstring(L"  ") + T(S_TMR_LAP_SHORT);
+        else if (mark && k == mx) line += std::wstring(L"  ") + T(S_TMR_LAP_LONG);
+        s += line + L"\r\n";
+    }
+    return s;
+}
+
+static void TmrRender(int i, bool force) {
+    TmrRun& r = g_tmrRun[i];
+    const TmrCfg& c = g_tmr[i];
+    if (!r.hwnd || !ImgEnsureGdip()) return;
+    const bool cd = (c.mode == 0);
+    const bool sw = (c.mode == 1);   // 正計時 (碼錶)
+    const bool al = (c.mode == 2);   // 鬧鐘
+    const bool mini = TmrEffMini(i);
+    int dpi = TmrDpi(r.hwnd);
+
+    std::wstring timeStr, leftStr;
+    double alRemSec = -1.0;   // 鬧鐘：距離下一次響鈴的秒數 (OFF 時為 -1)
+    if (al) {
+        LONGLONG nowL = TmrLocalNow();
+        LONGLONG tgt = c.alarmOn ? r.nextFire : 0;
+        if (tgt <= 0) tgt = TmrAlarmNext(c, nowL);   // OFF 時：依設定算出「如果開啟，下一次會在多久後響」
+        if (tgt > 0) alRemSec = (double)(tgt - nowL) / 10000000.0;
+        long long remInt = (alRemSec >= 0.0) ? (long long)ceil(alRemSec) : -1;
+        wchar_t hb[32];
+        if (mini && remInt >= 0) {   // 微型化：只顯示剩餘時間
+            wsprintfW(hb, L"%02d:%02d:%02d", (int)(remInt / 3600), (int)(remInt / 60 % 60), (int)(remInt % 60));
+            timeStr = hb;
+        } else {                     // 平常：顯示響鈴時間，後面是「剩 hh:mm:ss」(OFF 時不顯示)
+            wsprintfW(hb, L"%02d:%02d:%02d", c.alarmH, c.alarmM, c.alarmS);
+            timeStr = hb;
+            if (remInt >= 0) {
+                wsprintfW(hb, L"%02d:%02d:%02d", (int)(remInt / 3600), (int)(remInt / 60 % 60), (int)(remInt % 60));
+                leftStr = std::wstring(T(S_TMR_ALARM_LEFT)) + L" " + hb;
+            }
+        }
+    } else {
+        timeStr = TmrFmtCs(TmrCs(i));
+    }
+    // [名稱][-] 或 [+]；倒數有重複次數上限時，後面再加上 [N]：未開始 = 重複次數，開始後 = 還剩幾輪 (不含目前這一輪)，最後一輪 = 0
+    std::wstring nameStr, cntStr;   // [名稱] 與 [N]；中間是用繪製的模式圖示 (沙漏 = 倒計時、碼錶 = 正計時、鬧鐘)
+    if (!mini) {
+        if (!c.name.empty()) nameStr = L"[" + c.name + L"]";
+        if (cd && c.runMode == 1 && c.repeatMax > 0) {
+            int n = r.done ? 0 : (r.state == 0 ? c.repeatMax : std::max(0, c.repeatMax - r.cycles - 1));
+            wchar_t nb[16];
+            wsprintfW(nb, L"[%d]", n);
+            cntStr = nb;
+        }
+    }
+    // 時間文字的顏色：全部結束後提示中 = 紅、預先提醒範圍內 = 橘 (最後 3 秒紅白閃爍)、暫停 = 灰。
+    // 週期性的每一個週期都套用同樣的規則
+    unsigned argb = 0xFFFFFFFFu;
+    if (r.done || r.ringing) {   // 倒數全部結束 / 鬧鐘響了：維持紅色，直到按開始 / 停止
+        argb = 0xFFFF5050u;
+    } else if (al) {
+        if (!c.alarmOn) {
+            argb = 0xFF909090u;   // OFF：灰色
+        } else if (c.alarmPreMin > 0 && alRemSec >= 0.0 && alRemSec <= (double)c.alarmPreMin * 60.0) {
+            argb = 0xFFFFA500u;
+            if (c.preFlash > 0 && alRemSec <= (double)c.preFlash && (((int)(alRemSec * 4.0)) % 2) == 0) argb = 0xFFFF4040u;
+        }
+    } else if (cd && r.state == 1 && c.preSec > 0) {
+        double remSec = (double)(TmrTotal(i) - TmrElapsed(i)) / g_qpcFreq;
+        if (remSec <= (double)c.preSec) {
+            argb = 0xFFFFA500u;
+            if (c.preFlash > 0 && remSec <= (double)c.preFlash && remSec >= 0.0 && (((int)(remSec * 4.0)) % 2) == 0) argb = 0xFFFF4040u;
+        }
+    } else if (r.state == 2) {
+        argb = 0xFFBBBBBBu;
+    }
+    // 碼錶的分段：一次顯示 10 筆，超過時滑鼠移到分段上會出現捲軸，用滑鼠滾輪上下捲動；右下角的複製按鈕複製全部分段
+    std::vector<std::wstring> lapLines;
+    std::vector<int> lapKind;   // 0 = 一般、1 = 最短 (綠色)、2 = 最長 (紅色)
+    size_t lapTotal = r.laps.size();
+    int lapFirst = 0;
+    size_t minIdx = 0, maxIdx = 0;
+    bool lapColor = false;
+    if (!mini && sw) lapColor = TmrLapExtremes(r, minIdx, maxIdx);
+    if (!mini && sw && lapTotal > 0) {
+        int maxS = lapTotal > 10 ? (int)lapTotal - 10 : 0;
+        r.lapScroll = std::max(0, std::min(maxS, r.lapScroll));
+        lapFirst = r.lapScroll;
+        size_t to = std::min(lapTotal, (size_t)lapFirst + 10);
+        for (size_t k = (size_t)lapFirst; k < to; ++k) {
+            lapLines.push_back(TmrLapLine(TmrLapEntryLabel(r.laps[k]), r.laps[k].total, r.laps[k].delta));
+            lapKind.push_back(!lapColor ? 0 : (k == minIdx ? 1 : (k == maxIdx ? 2 : 0)));
+        }
+    }
+    const bool hasCopy = !lapLines.empty();
+    const bool showBar = hasCopy && lapTotal > 10 && r.lapHover;
+    // 按鈕：開始 / 暫停、停止、(碼錶) Lap、設定
+    int ids[4];
+    int rowBtn = 0;
+    if (!mini) {
+        if (al) {                         // 鬧鐘：開關 (鈴鐺)、停止、設定
+            ids[rowBtn++] = 8;
+            ids[rowBtn++] = 2;
+            ids[rowBtn++] = 4;
+        } else {                          // 倒數：開始 / 暫停、停止；正計時：開始 / 停止、分段 / 重置
+            ids[rowBtn++] = 1;
+            ids[rowBtn++] = cd ? 2 : 3;
+            ids[rowBtn++] = 4;
+        }
+    }
+    std::wstring sig = nameStr + L"|" + cntStr + L"|" + timeStr + L"|" + leftStr + L"|";
+    for (size_t k = 0; k < lapLines.size(); ++k) sig += lapLines[k] + (lapKind[k] == 1 ? L"\x01\n" : (lapKind[k] == 2 ? L"\x02\n" : L"\n"));
+    wchar_t pb[160];
+    wsprintfW(pb, L"|%d|%d|%d|%d|%d|%d|%u|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d", dpi, c.fontPt, mini ? 1 : 0, r.state, r.hot, r.down, argb, r.alarm ? 1 : 0, rowBtn, hasCopy ? 1 : 0, lapFirst, showBar ? 1 : 0, r.copiedUntil ? 1 : 0, (c.alarmOn && al) ? 1 : 0, r.ringing ? 1 : 0, c.mode, c.bgTransp);
+    sig += pb;
+    if (!force && !r.posDirty && sig == r.lastSig) return;
+    r.lastSig = sig;
+
+    float s = (float)dpi / 96.0f;
+    int fontPx = std::max(9, MulDiv(c.fontPt, dpi, 72));
+    Gdiplus::FontFamily ffUser(c.msgFont.c_str());   // 「字型」設定：套用到整個計時器視窗的文字 (找不到時用 Segoe UI)
+    Gdiplus::FontFamily ffDef(L"Segoe UI");
+    const Gdiplus::FontFamily* ffp = (ffUser.GetLastStatus() == Gdiplus::Ok) ? &ffUser : &ffDef;
+    const int boldStyle = ffp->IsStyleAvailable(Gdiplus::FontStyleBold) ? Gdiplus::FontStyleBold : Gdiplus::FontStyleRegular;
+    Gdiplus::Font font(ffp, (Gdiplus::REAL)fontPx, boldStyle, Gdiplus::UnitPixel);
+    Gdiplus::Font lapFont(ffp, (Gdiplus::REAL)std::max(8, fontPx * 3 / 4), Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
+    Gdiplus::StringFormat fmt(Gdiplus::StringFormat::GenericTypographic());
+    fmt.SetFormatFlags(fmt.GetFormatFlags() | Gdiplus::StringFormatFlagsMeasureTrailingSpaces | Gdiplus::StringFormatFlagsNoWrap);
+
+    Gdiplus::Bitmap mb(1, 1, PixelFormat32bppARGB);
+    Gdiplus::Graphics mg(&mb);
+    mg.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAlias);
+    auto measure = [&](const std::wstring& t, const Gdiplus::Font& f) -> float {
+        if (t.empty()) return 0.0f;
+        Gdiplus::RectF rc;
+        mg.MeasureString(t.c_str(), (INT)t.size(), &f, Gdiplus::PointF(0.0f, 0.0f), &fmt, &rc);
+        return rc.Width;
+    };
+    float lineH = font.GetHeight(&mg);
+    float smallH = lapFont.GetHeight(&mg);
+    // 數字沒有下伸部，字型的行高上方留白比下方多：用實際字形的上下邊界，讓文字在視窗中上下置中
+    float inkShift = 0.0f;
+    {
+        Gdiplus::GraphicsPath ip;
+        ip.AddString(L"0", 1, ffp, boldStyle, (Gdiplus::REAL)fontPx, Gdiplus::PointF(0.0f, 0.0f), &fmt);
+        Gdiplus::RectF ib;
+        ip.GetBounds(&ib);
+        if (ib.Height > 1.0f) inkShift = (ib.Y - (lineH - (ib.Y + ib.Height))) / 2.0f;
+    }
+    // 數字用固定寬度的欄位：時間變動時版面不會左右晃動
+    float cellW = 0.0f;
+    for (wchar_t d = L'0'; d <= L'9'; ++d) cellW = std::max(cellW, measure(std::wstring(1, d), font));
+    float colonW = measure(L":", font), dotW = measure(L".", font);
+    float timeW = 0.0f;
+    for (size_t k = 0; k < timeStr.size(); ++k) {
+        wchar_t ch = timeStr[k];
+        timeW += (ch >= L'0' && ch <= L'9') ? cellW : (ch == L':' ? colonW : dotW);
+    }
+
+    float pad = (mini ? 4.0f : 6.0f) * s, gap = 8.0f * s, bgap = 4.0f * s;
+    float btn = (float)fontPx * 1.15f;
+    float cb = smallH;   // 複製按鈕的大小
+    float icS = (float)fontPx * 1.0f;   // 模式圖示的大小 (圖案放在這個方框的 6% ~ 94% 之內，上下置中，和文字、數字對齊)
+    float nameW = measure(nameStr, font), cntW = measure(cntStr, font);
+    float tagW = 0.0f;
+    if (!mini) tagW = (nameW > 0.0f ? nameW + 3.0f * s : 0.0f) + icS + (cntW > 0.0f ? 3.0f * s + cntW : 0.0f);
+    float xTime = pad + (tagW > 0.0f ? tagW + gap * 0.6f : 0.0f);
+    float leftW = measure(leftStr, lapFont);   // 鬧鐘：時間後面的「剩 hh:mm:ss」
+    float afterW = leftW > 0.0f ? gap * 0.6f + leftW : 0.0f;
+    float width = xTime + timeW + afterW + pad;
+    float btnX0 = xTime + timeW + afterW + gap;
+    if (rowBtn > 0) width = btnX0 + rowBtn * btn + (rowBtn - 1) * bgap + pad;
+    float lapW = 0.0f;
+    for (size_t k = 0; k < lapLines.size(); ++k) lapW = std::max(lapW, measure(lapLines[k], lapFont) + pad * 2.0f);
+    if (hasCopy) {   // 寬度也考慮最新一筆 (編號最大、最長)，捲動時視窗寬度不會跳動
+        lapW = std::max(lapW, measure(TmrLapLine(TmrLapEntryLabel(r.laps.back()), r.laps.back().total, r.laps.back().delta), lapFont) + pad * 2.0f);
+        lapW += cb + pad;   // 右下角留出複製按鈕 (與捲軸) 的位置
+    }
+    width = std::max(width, lapW);
+    float rowH = std::max(lineH, rowBtn > 0 ? btn : 0.0f);
+    float height = pad + rowH + pad;
+    if (!lapLines.empty()) height += smallH * (float)lapLines.size() + pad * 0.5f;
+    int W = (int)ceilf(width), H = (int)ceilf(height);
+    if (hasCopy) {
+        r.lapRect.left = 0;
+        r.lapRect.top = (LONG)floorf(pad + rowH + pad * 0.5f);
+        r.lapRect.right = W;
+        r.lapRect.bottom = H;
+    } else {
+        ZeroMemory(&r.lapRect, sizeof(r.lapRect));
+    }
+
+    HDC screen = GetDC(NULL);
+    void* bits = NULL;
+    HBITMAP dib = CreateDib32(screen, W, H, &bits);
+    if (!dib) {
+        ReleaseDC(NULL, screen);
+        return;
+    }
+    ZeroMemory(bits, (size_t)W * (size_t)H * 4);
+    r.nbtn = rowBtn + (hasCopy ? 1 : 0);
+    ZeroMemory(&r.sbTrack, sizeof(r.sbTrack));
+    ZeroMemory(&r.sbThumb, sizeof(r.sbThumb));
+    {
+        Gdiplus::Bitmap bmp(W, H, W * 4, PixelFormat32bppPARGB, (BYTE*)bits);
+        Gdiplus::Graphics g(&bmp);
+        g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+        g.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAlias);
+        // 半透明深色背景
+        {
+            Gdiplus::GraphicsPath bgp;
+            TmrRoundRect(bgp, 0.0f, 0.0f, (float)W, (float)H, 8.0f * s);
+            int bgA = 255 * (100 - std::max(0, std::min(100, c.bgTransp))) / 100;   // 背景透明度
+            if (mini) bgA = bgA * 2 / 3;
+            Gdiplus::SolidBrush bg(Gdiplus::Color((BYTE)bgA, 30, 30, 30));
+            g.FillPath(&bg, &bgp);
+        }
+        float ty = pad + (rowH - lineH) / 2.0f - inkShift;
+        if (!mini) {   // [名稱]、模式圖示、[N]
+            Gdiplus::Color gray(255, 190, 190, 190);
+            Gdiplus::SolidBrush tb(gray);
+            float x = pad;
+            if (nameW > 0.0f) {
+                g.DrawString(nameStr.c_str(), (INT)nameStr.size(), &font, Gdiplus::PointF(x, ty), &fmt, &tb);
+                x += nameW + 3.0f * s;
+            }
+            float iy0 = pad + (rowH - icS) / 2.0f - icS * 0.06f;
+            Gdiplus::Pen ip(gray, std::max(1.2f, icS * 0.075f));
+            if (cd) {          // 沙漏：上下橫桿 + 圓弧形的玻璃，上半部的沙多、下半部只有一小堆
+                float Lb = x + icS * 0.14f, Rb = x + icS * 0.86f, Lg = x + icS * 0.24f, Rg = x + icS * 0.76f, M0 = x + icS * 0.5f;
+                float yT = iy0 + icS * 0.06f, yB = iy0 + icS * 0.94f, barH = icS * 0.03f, mid = iy0 + icS * 0.5f, wv = icS * 0.045f;
+                g.FillRectangle(&tb, Lb, yT, Rb - Lb, barH);
+                g.FillRectangle(&tb, Lb, yB - barH, Rb - Lb, barH);
+                float gt = yT + barH, gb = yB - barH;
+                Gdiplus::GraphicsPath topP, botP;
+                topP.AddBezier(Lg, gt, Lg, mid - icS * 0.16f, M0 - wv, mid - icS * 0.12f, M0 - wv, mid);
+                topP.AddLine(M0 - wv, mid, M0 + wv, mid);
+                topP.AddBezier(M0 + wv, mid, M0 + wv, mid - icS * 0.12f, Rg, mid - icS * 0.16f, Rg, gt);
+                topP.CloseFigure();
+                botP.AddBezier(M0 - wv, mid, M0 - wv, mid + icS * 0.12f, Lg, mid + icS * 0.16f, Lg, gb);
+                botP.AddLine(Lg, gb, Rg, gb);
+                botP.AddBezier(Rg, gb, Rg, mid + icS * 0.16f, M0 + wv, mid + icS * 0.12f, M0 + wv, mid);
+                botP.CloseFigure();
+                g.SetClip(Gdiplus::RectF(x, iy0 + icS * 0.26f, icS, icS * 0.24f), Gdiplus::CombineModeReplace);   // 上半部：下面一大段是沙
+                g.FillPath(&tb, &topP);
+                g.ResetClip();
+                const float pileH = icS * 0.12f, pileW = icS * 0.14f;   // 沙堆高度 / 半寬 (原本 0.17 / 0.2)
+								Gdiplus::PointF pile[3] = { Gdiplus::PointF(M0, gb - pileH), Gdiplus::PointF(M0 + pileW, gb), Gdiplus::PointF(M0 - pileW, gb) };
+                g.FillPolygon(&tb, pile, 3);   // 下半部：底部一小堆沙 (小三角形)
+                g.DrawPath(&ip, &topP);
+                g.DrawPath(&ip, &botP);
+                Gdiplus::Pen sp(gray, std::max(1.0f, icS * 0.04f));
+                g.DrawLine(&sp, M0, mid, M0, gb - pileH);   // 往下流的細沙
+            } else if (sw) {   // 碼錶 (圈的大小與鬧鐘相同)
+                float cx = x + icS * 0.5f, cy = iy0 + icS * 0.6f, rr = icS * 0.34f;
+                g.DrawEllipse(&ip, cx - rr, cy - rr, rr * 2.0f, rr * 2.0f);
+                g.FillRectangle(&tb, cx - icS * 0.08f, iy0 + icS * 0.06f, icS * 0.16f, icS * 0.11f);
+                g.DrawLine(&ip, cx, cy, cx + rr * 0.6f, cy - rr * 0.6f);
+            } else {           // 鬧鐘：圈 + 兩個鈴 + 兩隻腳 (參考鬧鐘 emoji)
+                float cx = x + icS * 0.5f, cy = iy0 + icS * 0.56f, rr = icS * 0.34f;
+                g.DrawEllipse(&ip, cx - rr, cy - rr, rr * 2.0f, rr * 2.0f);
+                g.DrawLine(&ip, cx, cy, cx, cy - rr * 0.65f);
+                g.DrawLine(&ip, cx, cy, cx + rr * 0.45f, cy);
+                g.FillEllipse(&tb, x + icS * 0.04f, iy0 + icS * 0.06f, icS * 0.27f, icS * 0.22f);    // 左鈴
+                g.FillEllipse(&tb, x + icS * 0.69f, iy0 + icS * 0.06f, icS * 0.27f, icS * 0.22f);    // 右鈴
+                g.DrawLine(&ip, cx - rr * 0.62f, cy + rr * 0.8f, cx - rr * 0.9f, cy + rr * 1.14f);   // 左腳
+                g.DrawLine(&ip, cx + rr * 0.62f, cy + rr * 0.8f, cx + rr * 0.9f, cy + rr * 1.14f);   // 右腳
+            }
+            x += icS;
+            if (cntW > 0.0f) g.DrawString(cntStr.c_str(), (INT)cntStr.size(), &font, Gdiplus::PointF(x + 3.0f * s, ty), &fmt, &tb);
+        }
+        {
+            Gdiplus::SolidBrush tb((Gdiplus::ARGB)argb);
+            float x = xTime;
+            for (size_t k = 0; k < timeStr.size(); ++k) {
+                wchar_t ch = timeStr[k];
+                bool dig = (ch >= L'0' && ch <= L'9');
+                float adv = dig ? cellW : (ch == L':' ? colonW : dotW);
+                float gw = dig ? measure(std::wstring(1, ch), font) : adv;
+                g.DrawString(&ch, 1, &font, Gdiplus::PointF(x + (adv - gw) / 2.0f, ty), &fmt, &tb);
+                x += adv;
+            }
+        }
+        if (!leftStr.empty()) {
+            Gdiplus::SolidBrush lsb(Gdiplus::Color(255, 175, 175, 175));
+            g.DrawString(leftStr.c_str(), (INT)leftStr.size(), &lapFont, Gdiplus::PointF(xTime + timeW + gap * 0.6f, ty + (lineH - smallH) / 2.0f), &fmt, &lsb);
+        }
+        // 向量繪製的圖示按鈕 (不使用 emoji / 字型符號，不同系統字型下外觀一致)
+        for (int k = 0; k < r.nbtn; ++k) {
+            bool isCopy = (k >= rowBtn);
+            int id = isCopy ? 5 : ids[k];
+            float a = isCopy ? cb : btn;
+            float bx = isCopy ? (width - pad - cb) : (btnX0 + (float)k * (btn + bgap));
+            float by = isCopy ? (height - pad - cb) : (pad + (rowH - btn) / 2.0f);
+            r.btnId[k] = id;
+            r.btn[k].left = (LONG)floorf(bx);
+            r.btn[k].top = (LONG)floorf(by);
+            r.btn[k].right = (LONG)ceilf(bx + a);
+            r.btn[k].bottom = (LONG)ceilf(by + a);
+            const bool inactive = (id == 3 && r.state == 0) || (id == 2 && al && !r.ringing);   // 正計時尚未開始：分段不作用；鬧鐘沒有響：停止不作用 (變淡)
+            if (r.hot == id && !inactive) {
+                Gdiplus::GraphicsPath hp;
+                TmrRoundRect(hp, bx, by, a, a, 4.0f * s);
+                Gdiplus::SolidBrush hb(Gdiplus::Color(r.down == id ? 110 : 55, 255, 255, 255));
+                g.FillPath(&hb, &hp);
+            }
+            Gdiplus::SolidBrush ib(Gdiplus::Color(inactive ? 90 : (r.hot == id ? 255 : 225), 255, 255, 255));
+            float ix = bx, iy = by;
+            if (id == 1) {
+                if (r.state == 1) {          // 倒計時 / 正計時、計時中：顯示「暫停」圖示
+                    g.FillRectangle(&ib, ix + a * 0.27f, iy + a * 0.2f, a * 0.17f, a * 0.6f);
+                    g.FillRectangle(&ib, ix + a * 0.56f, iy + a * 0.2f, a * 0.17f, a * 0.6f);
+                } else {              // 停止 / 暫停中：顯示「開始」圖示
+                    Gdiplus::PointF pts[3] = { Gdiplus::PointF(ix + a * 0.32f, iy + a * 0.18f), Gdiplus::PointF(ix + a * 0.32f, iy + a * 0.82f), Gdiplus::PointF(ix + a * 0.8f, iy + a * 0.5f) };
+                    g.FillPolygon(&ib, pts, 3);
+                }
+            } else if (id == 2 && al) {   // 鬧鐘的停止：方塊
+                g.FillRectangle(&ib, ix + a * 0.27f, iy + a * 0.27f, a * 0.46f, a * 0.46f);
+            } else if ((id == 3 && r.state == 2) || (id == 2 && cd)) {   // 重置 (圓形箭頭)：倒計時永遠是重置；正計時停止後
+                float rcx = ix + a * 0.5f, rcy = iy + a * 0.52f, rr = a * 0.26f;
+                Gdiplus::Pen rp(Gdiplus::Color(r.hot == id ? 255 : 225, 255, 255, 255), std::max(1.5f, a * 0.1f));
+                g.DrawArc(&rp, rcx - rr, rcy - rr, rr * 2.0f, rr * 2.0f, -45.0f, 270.0f);
+                const float k707 = 0.70710678f;   // 弧線終點 (225 度) 的位置與往前的方向
+                float ex = rcx - k707 * rr, ey = rcy - k707 * rr;
+                float tx = k707, ty = -k707, nx = k707, ny = k707, hl = a * 0.22f, hw = a * 0.15f;
+                Gdiplus::PointF pts[3] = { Gdiplus::PointF(ex + tx * hl, ey + ty * hl), Gdiplus::PointF(ex + nx * hw, ey + ny * hw), Gdiplus::PointF(ex - nx * hw, ey - ny * hw) };
+                g.FillPolygon(&ib, pts, 3);
+            } else if (id == 3) {     // 正計時、未開始 / 計時中：分段 (旗子)
+                g.FillRectangle(&ib, ix + a * 0.28f, iy + a * 0.16f, a * 0.08f, a * 0.68f);
+                Gdiplus::PointF pts[3] = { Gdiplus::PointF(ix + a * 0.36f, iy + a * 0.18f), Gdiplus::PointF(ix + a * 0.78f, iy + a * 0.34f), Gdiplus::PointF(ix + a * 0.36f, iy + a * 0.5f) };
+                g.FillPolygon(&ib, pts, 3);
+            } else if (id == 5) {     // 複製：兩張重疊的紙
+                Gdiplus::Pen pen(Gdiplus::Color(r.hot == id ? 255 : 225, 255, 255, 255), std::max(1.0f, a * 0.09f));
+                g.DrawRectangle(&pen, ix + a * 0.18f, iy + a * 0.12f, a * 0.42f, a * 0.52f);
+                g.FillRectangle(&ib, ix + a * 0.38f, iy + a * 0.34f, a * 0.44f, a * 0.54f);
+            } else if (id == 8) {     // 鬧鐘開關：鈴鐺，綠色 = ON、紅色 = OFF
+                Gdiplus::SolidBrush& bb = ib;   // 白色鈴鐺；OFF 時加上一條從右上到左下的斜線
+                Gdiplus::GraphicsPath bp;
+                bp.AddArc(ix + a * 0.26f, iy + a * 0.14f, a * 0.48f, a * 0.5f, 180.0f, 180.0f);
+                bp.AddLine(ix + a * 0.74f, iy + a * 0.39f, ix + a * 0.84f, iy + a * 0.72f);
+                bp.AddLine(ix + a * 0.84f, iy + a * 0.72f, ix + a * 0.16f, iy + a * 0.72f);
+                bp.CloseFigure();
+                g.FillPath(&bb, &bp);
+                g.FillEllipse(&bb, ix + a * 0.42f, iy + a * 0.75f, a * 0.16f, a * 0.14f);   // 鈴舌
+                g.FillEllipse(&bb, ix + a * 0.45f, iy + a * 0.06f, a * 0.1f, a * 0.1f);      // 頂端的圓點
+                if (!c.alarmOn) {   // 先畫一條較粗的深色線，斜線才不會和鈴鐺糊在一起
+                    Gdiplus::Pen sp1(Gdiplus::Color(255, 30, 30, 30), std::max(3.0f, a * 0.2f));
+                    Gdiplus::Pen sp2(Gdiplus::Color(255, 255, 255, 255), std::max(1.5f, a * 0.09f));
+                    g.DrawLine(&sp1, ix + a * 0.88f, iy + a * 0.1f, ix + a * 0.12f, iy + a * 0.9f);
+                    g.DrawLine(&sp2, ix + a * 0.88f, iy + a * 0.1f, ix + a * 0.12f, iy + a * 0.9f);
+                }
+            } else {                  // 設定：齒輪
+                const int N = 32;
+                Gdiplus::PointF gp[N];
+                float cx = ix + a * 0.5f, cy = iy + a * 0.5f, ro = a * 0.36f, ri = a * 0.26f;
+                for (int q = 0; q < N; ++q) {
+                    float ang = (float)q * 6.2831853f / (float)N;
+                    float rad = (((q / 2) % 2) == 0) ? ro : ri;
+                    gp[q] = Gdiplus::PointF(cx + rad * cosf(ang), cy + rad * sinf(ang));
+                }
+                Gdiplus::GraphicsPath path;
+                path.AddPolygon(gp, N);
+                path.AddEllipse(cx - a * 0.11f, cy - a * 0.11f, a * 0.22f, a * 0.22f);   // 中間的孔 (預設的填滿模式會挖空)
+                g.FillPath(&ib, &path);
+            }
+        }
+        if (!lapLines.empty()) {
+            Gdiplus::SolidBrush lb(Gdiplus::Color(255, 205, 205, 205));
+            Gdiplus::SolidBrush lbGreen(Gdiplus::Color(255, 110, 230, 110));   // 最短的分段
+            Gdiplus::SolidBrush lbRed(Gdiplus::Color(255, 255, 90, 90));       // 最長的分段
+            float ly = pad + rowH + pad * 0.5f;
+            for (size_t k = 0; k < lapLines.size(); ++k) {
+                const Gdiplus::Brush* br = (lapKind[k] == 1) ? (const Gdiplus::Brush*)&lbGreen : (lapKind[k] == 2 ? (const Gdiplus::Brush*)&lbRed : (const Gdiplus::Brush*)&lb);
+                g.DrawString(lapLines[k].c_str(), (INT)lapLines[k].size(), &lapFont, Gdiplus::PointF(pad, ly), &fmt, br);
+                ly += smallH;
+            }
+        }
+        if (showBar) {   // 捲軸 (在複製按鈕上方)
+            float sbw = std::max(5.0f, 6.0f * s);
+            float sx = width - pad - cb / 2.0f - sbw / 2.0f;
+            float ty0 = pad + rowH + pad * 0.5f, ty1 = height - pad - cb - 3.0f * s;
+            float th = ty1 - ty0;
+            if (th > 12.0f) {
+                Gdiplus::GraphicsPath tp;
+                TmrRoundRect(tp, sx, ty0, sbw, th, sbw / 2.0f);
+                Gdiplus::SolidBrush trb(Gdiplus::Color(70, 255, 255, 255));
+                g.FillPath(&trb, &tp);
+                float thumbH = std::max(8.0f * s, th * 10.0f / (float)lapTotal);
+                float maxS = (float)(lapTotal - 10);
+                float thumbY = ty0 + (th - thumbH) * (float)lapFirst / maxS;
+                Gdiplus::GraphicsPath thp;
+                TmrRoundRect(thp, sx, thumbY, sbw, thumbH, sbw / 2.0f);
+                Gdiplus::SolidBrush thb(Gdiplus::Color(200, 255, 255, 255));
+                g.FillPath(&thb, &thp);
+                r.sbTrack.left = (LONG)floorf(sx);
+                r.sbTrack.top = (LONG)floorf(ty0);
+                r.sbTrack.right = (LONG)ceilf(sx + sbw);
+                r.sbTrack.bottom = (LONG)ceilf(ty0 + th);
+                r.sbThumb.left = r.sbTrack.left;
+                r.sbThumb.top = (LONG)floorf(thumbY);
+                r.sbThumb.right = r.sbTrack.right;
+                r.sbThumb.bottom = (LONG)ceilf(thumbY + thumbH);
+            }
+        }
+        if (hasCopy && r.copiedUntil) {   // 按下複製後，在複製按鈕旁短暫顯示「已複製」
+            std::wstring ct = T(S_TMR_LAP_COPIED);
+            float cw = measure(ct, lapFont);
+            float pw = cw + 8.0f * s;
+            float px = width - pad - cb - 4.0f * s - pw;
+            float py = height - pad - cb;
+            Gdiplus::GraphicsPath pp;
+            TmrRoundRect(pp, px, py, pw, cb, 4.0f * s);
+            Gdiplus::SolidBrush pbg(Gdiplus::Color(240, 35, 85, 50));
+            g.FillPath(&pbg, &pp);
+            Gdiplus::SolidBrush ptx(Gdiplus::Color(255, 170, 255, 170));
+            g.DrawString(ct.c_str(), (INT)ct.size(), &lapFont, Gdiplus::PointF(px + 4.0f * s, py), &fmt, &ptx);
+        }
+        g.Flush(Gdiplus::FlushIntentionSync);
+    }
+    HDC mem = CreateCompatibleDC(screen);
+    HGDIOBJ old = SelectObject(mem, dib);
+    POINT ptSrc;
+    ptSrc.x = 0;
+    ptSrc.y = 0;
+    SIZE size;
+    size.cx = W;
+    size.cy = H;
+    POINT ptDst;
+    POINT* pDst = NULL;
+    if (r.posDirty) {
+        ptDst = TmrAbsPos(c.monitor, c.x, c.y);
+        pDst = &ptDst;
+        r.posDirty = false;
+    }
+    BLENDFUNCTION bf;
+    bf.BlendOp = AC_SRC_OVER;
+    bf.BlendFlags = 0;
+    bf.SourceConstantAlpha = 255;
+    bf.AlphaFormat = AC_SRC_ALPHA;
+    UpdateLayeredWindow(r.hwnd, screen, pDst, &size, mem, &ptSrc, 0, &bf, ULW_ALPHA);
+    SelectObject(mem, old);
+    DeleteDC(mem);
+    DeleteObject(dib);
+    ReleaseDC(NULL, screen);
+}
+
+static int TmrHit(int i, int px, int py) {
+    const TmrRun& r = g_tmrRun[i];
+    POINT p;
+    p.x = px;
+    p.y = py;
+    for (int k = 0; k < r.nbtn; ++k) {
+        if (PtInRect(&r.btn[k], p)) return r.btnId[k];
+    }
+    return 0;
+}
+
+// ---------------------------------------------------------------------------
+//  結束通知 (訊息)：獨立的置頂視窗，預設跟隨計時器視窗下方，也可以放在自訂的螢幕位置
+// ---------------------------------------------------------------------------
+static void TmrStopAlarm(int i);
+
+static std::wstring TmrMsgText(int i) {
+    std::wstring t = (g_tmrRun[i].msgKind == 1) ? g_tmr[i].preMsg : g_tmr[i].msg;   // 預先提醒 / 結束通知各自的訊息
+    while (!t.empty() && (t.back() == L' ' || t.back() == L'\r' || t.back() == L'\n')) t.pop_back();
+    size_t k = 0;
+    while (k < t.size() && t[k] == L' ') ++k;
+    return t.substr(k);
+}
+
+static void TmrPlaceMsg(int i) {
+    TmrRun& r = g_tmrRun[i];
+    const TmrCfg& c = g_tmr[i];
+    if (!r.msgHwnd) return;
+    RECT mr;
+    if (!GetWindowRect(r.msgHwnd, &mr)) return;
+    int w = mr.right - mr.left, h = mr.bottom - mr.top;
+    POINT p;
+    if (c.msgPos == 2) {
+        p = TmrAbsPos(c.msgMonitor, c.msgX, c.msgY);
+    } else {   // 跟隨計時器視窗：0 = 下方、1 = 右方
+        bool right = (c.msgPos == 1);
+        int dpi = TmrDpi(r.msgHwnd);
+        int gapPx = MulDiv(2, dpi, 96);
+        RECT tr;
+        bool haveT = (r.hwnd != NULL) && GetWindowRect(r.hwnd, &tr);
+        if (haveT) {
+            p.x = right ? tr.right + gapPx : tr.left;
+            p.y = right ? tr.top : tr.bottom + gapPx;
+        } else {   // 計時器視窗不存在 (例如只是測試)：放在預設位置的旁邊
+            POINT b = TmrAbsPos(c.monitor, c.x, c.y);
+            p.x = b.x + (right ? MulDiv(160, dpi, 96) : 0);
+            p.y = b.y + (right ? 0 : MulDiv(40, dpi, 96));
+        }
+        POINT q = p;
+        HMONITOR hm = MonitorFromPoint(q, MONITOR_DEFAULTTONEAREST);
+        MONITORINFO mi;
+        ZeroMemory(&mi, sizeof(mi));
+        mi.cbSize = sizeof(mi);
+        if (GetMonitorInfoW(hm, &mi)) {
+            if (right && haveT && p.x + w > mi.rcMonitor.right) p.x = tr.left - w - gapPx;   // 右方放不下：改放在計時器視窗左方
+            if (p.x + w > mi.rcMonitor.right) p.x = mi.rcMonitor.right - w;
+            if (p.x < mi.rcMonitor.left) p.x = mi.rcMonitor.left;
+            if (!right && haveT && p.y + h > mi.rcMonitor.bottom) p.y = tr.top - h - gapPx;   // 下方放不下：改放在計時器視窗上方
+            if (p.y + h > mi.rcMonitor.bottom) p.y = mi.rcMonitor.bottom - h;
+            if (p.y < mi.rcMonitor.top) p.y = mi.rcMonitor.top;
+        }
+    }
+    SetWindowPos(r.msgHwnd, HWND_TOPMOST, p.x, p.y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+}
+
+static void TmrRenderMsg(int i) {
+    TmrRun& r = g_tmrRun[i];
+    const TmrCfg& c = g_tmr[i];
+    if (!r.msgHwnd || !ImgEnsureGdip()) return;
+    std::wstring text = TmrMsgText(i);
+    if (text.empty()) return;
+    int dpi = TmrDpi(r.msgHwnd);
+    int fontPx = std::max(10, MulDiv(c.msgSize, dpi, 72));
+    Gdiplus::FontFamily* ff = new Gdiplus::FontFamily(c.msgFont.c_str());
+    if (ff->GetLastStatus() != Gdiplus::Ok) {
+        delete ff;
+        ff = new Gdiplus::FontFamily(L"Segoe UI");
+    }
+    int style = ff->IsStyleAvailable(Gdiplus::FontStyleBold) ? Gdiplus::FontStyleBold : Gdiplus::FontStyleRegular;
+    Gdiplus::StringFormat fmt(Gdiplus::StringFormat::GenericTypographic());
+    fmt.SetFormatFlags(fmt.GetFormatFlags() | Gdiplus::StringFormatFlagsMeasureTrailingSpaces | Gdiplus::StringFormatFlagsNoWrap);
+    Gdiplus::GraphicsPath path;
+    path.AddString(text.c_str(), (INT)text.size(), ff, style, (Gdiplus::REAL)fontPx, Gdiplus::PointF(0.0f, 0.0f), &fmt);
+    delete ff;
+    Gdiplus::RectF tb;
+    path.GetBounds(&tb);
+    float ol = (c.msgOutline == 0) ? 0.0f : (c.msgOutline == 1 ? std::max(1.0f, fontPx / 16.0f) : std::max(2.0f, fontPx / 8.0f));
+    float pad = fontPx * 0.45f + ol;
+    int W = (int)ceilf(tb.Width + pad * 2.0f), H = (int)ceilf(tb.Height + pad * 2.0f);
+    if (W < 8) W = 8;
+    if (H < 8) H = 8;
+    Gdiplus::Matrix mx;
+    mx.Translate(pad - tb.X, pad - tb.Y);
+    path.Transform(&mx);
+
+    HDC screen = GetDC(NULL);
+    void* bits = NULL;
+    HBITMAP dib = CreateDib32(screen, W, H, &bits);
+    if (!dib) {
+        ReleaseDC(NULL, screen);
+        return;
+    }
+    ZeroMemory(bits, (size_t)W * (size_t)H * 4);
+    {
+        Gdiplus::Bitmap bmp(W, H, W * 4, PixelFormat32bppPARGB, (BYTE*)bits);
+        Gdiplus::Graphics g(&bmp);
+        g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+        g.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAlias);
+        Gdiplus::GraphicsPath bgp;
+        TmrRoundRect(bgp, 0.0f, 0.0f, (float)W, (float)H, fontPx * 0.35f);
+        Gdiplus::SolidBrush bg(Gdiplus::Color(225, (BYTE)((c.msgBg >> 16) & 0xFF), (BYTE)((c.msgBg >> 8) & 0xFF), (BYTE)(c.msgBg & 0xFF)));
+        g.FillPath(&bg, &bgp);
+        if (ol > 0.0f) {
+            Gdiplus::Pen pen(Gdiplus::Color(255, (BYTE)((c.msgOutlineC >> 16) & 0xFF), (BYTE)((c.msgOutlineC >> 8) & 0xFF), (BYTE)(c.msgOutlineC & 0xFF)), ol * 2.0f);
+            pen.SetLineJoin(Gdiplus::LineJoinRound);
+            g.DrawPath(&pen, &path);
+        }
+        Gdiplus::SolidBrush fb(Gdiplus::Color(255, (BYTE)((c.msgText >> 16) & 0xFF), (BYTE)((c.msgText >> 8) & 0xFF), (BYTE)(c.msgText & 0xFF)));
+        g.FillPath(&fb, &path);
+        g.Flush(Gdiplus::FlushIntentionSync);
+    }
+    HDC mem = CreateCompatibleDC(screen);
+    HGDIOBJ old = SelectObject(mem, dib);
+    POINT ptSrc;
+    ptSrc.x = 0;
+    ptSrc.y = 0;
+    SIZE size;
+    size.cx = W;
+    size.cy = H;
+    BLENDFUNCTION bf;
+    bf.BlendOp = AC_SRC_OVER;
+    bf.BlendFlags = 0;
+    bf.SourceConstantAlpha = (BYTE)(255 * c.msgOpacity / 100);
+    bf.AlphaFormat = AC_SRC_ALPHA;
+    UpdateLayeredWindow(r.msgHwnd, screen, NULL, &size, mem, &ptSrc, 0, &bf, ULW_ALPHA);
+    SelectObject(mem, old);
+    DeleteDC(mem);
+    DeleteObject(dib);
+    ReleaseDC(NULL, screen);
+}
+
+static LRESULT CALLBACK TmrMsgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg == WM_NCCREATE) {
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, (LONG_PTR)((CREATESTRUCTW*)lp)->lpCreateParams);
+        return DefWindowProcW(hwnd, msg, wp, lp);
+    }
+    int i = (int)GetWindowLongPtrW(hwnd, GWLP_USERDATA) - 1;
+    if (i < 0 || i >= kTmrCount || g_tmrRun[i].msgHwnd != hwnd) return DefWindowProcW(hwnd, msg, wp, lp);
+    TmrRun& r = g_tmrRun[i];
+    TmrCfg& c = g_tmr[i];
+    switch (msg) {
+    case WM_NCHITTEST:
+        return c.msgPos == 2 ? HTCAPTION : HTCLIENT;   // 自訂位置：可以拖曳
+    case WM_MOUSEACTIVATE:
+        return MA_NOACTIVATE;
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_SETCURSOR:
+        if (c.msgPos == 2) {
+            SetCursor(LoadCursorW(NULL, MAKEINTRESOURCEW(32646)));   // IDC_SIZEALL
+            return TRUE;
+        }
+        break;
+    case WM_ENTERSIZEMOVE:
+        r.msgDrag = true;   // 拖曳期間不會自動消失
+        return 0;
+    case WM_EXITSIZEMOVE:
+        r.msgDrag = false;
+        if (c.msgPos == 2) {
+            TmrSavePosOf(hwnd, c.msgMonitor, c.msgX, c.msgY);
+            TmrSaveGeom(i);
+        }
+        if (r.alarmEnd && c.msgDurSec > 0) r.alarmEnd = GetTickCount() + (DWORD)c.msgDurSec * 1000;
+        return 0;
+    case WM_RBUTTONUP:
+    case WM_NCRBUTTONUP:
+        TmrStopAlarm(i);   // 按滑鼠右鍵關閉訊息 (同時停止音效)
+        return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+static void TmrShowMsg(int i) {
+    TmrRun& r = g_tmrRun[i];
+    if (TmrMsgText(i).empty() || !ImgEnsureGdip()) return;
+    static bool reg = false;
+    if (!reg) {
+        WNDCLASSEXW wc;
+        ZeroMemory(&wc, sizeof(wc));
+        wc.cbSize = sizeof(wc);
+        wc.lpfnWndProc = TmrMsgProc;
+        wc.hInstance = g_hInst;
+        wc.lpszClassName = L"MabinogiClientManagerTimerMsg";
+        RegisterClassExW(&wc);
+        reg = true;
+    }
+    if (!r.msgHwnd) {
+        DWORD ex = WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+        HWND h = CreateWindowExW(ex, L"MabinogiClientManagerTimerMsg", L"ClientManagerTimerMsg", WS_POPUP, 0, 0, 1, 1, NULL, NULL, g_hInst, (LPVOID)(INT_PTR)(i + 1));
+        if (!h) return;
+        r.msgHwnd = h;
+        ExcludeFromPeek(h);
+    }
+    TmrRenderMsg(i);
+    TmrPlaceMsg(i);
+    ShowWindow(r.msgHwnd, SW_SHOWNA);
+    SetWindowPos(r.msgHwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+}
+
+static void TmrHideMsg(int i) {
+    TmrRun& r = g_tmrRun[i];
+    if (r.msgHwnd) {
+        DestroyWindow(r.msgHwnd);
+        r.msgHwnd = NULL;
+        r.msgDrag = false;
+    }
+}
+
+// ---------------------------------------------------------------------------
+//  結束通知 (音效)：檔案用 MCI 播放 (mp3 / wav，選用 ogg / flac)，朗讀用 SAPI
+// ---------------------------------------------------------------------------
+static std::wstring TmrAlias(int i, int set) {
+    wchar_t b[24];
+    wsprintfW(b, L"cmtmr%d_%d", i, set);
+    return b;
+}
+
+// 停止播放，但保持開啟 (下次播放不用重新開啟檔案)
+static void TmrMciStop(int i) {
+    TmrRun& r = g_tmrRun[i];
+    for (int s = 0; s < 2; ++s) {
+        if (!r.mciOpenSet[s]) continue;
+        wchar_t cmd[64];
+        wsprintfW(cmd, L"stop %s", TmrAlias(i, s).c_str());
+        mciSendStringW(cmd, NULL, 0, NULL);
+    }
+}
+
+static void TmrMciCloseSet(int i, int s) {
+    TmrRun& r = g_tmrRun[i];
+    if (!r.mciOpenSet[s]) return;
+    std::wstring a = TmrAlias(i, s);
+    wchar_t cmd[64];
+    wsprintfW(cmd, L"stop %s", a.c_str());
+    mciSendStringW(cmd, NULL, 0, NULL);
+    wsprintfW(cmd, L"close %s", a.c_str());
+    mciSendStringW(cmd, NULL, 0, NULL);
+    r.mciOpenSet[s] = false;
+    r.mciPathSet[s].clear();
+}
+
+// 關閉所有音效檔 (釋放檔案)：視窗關閉、刪除組別、結束程式時
+static void TmrMciClose(int i) {
+    TmrMciCloseSet(i, 0);
+    TmrMciCloseSet(i, 1);
+}
+
+// 確保這一組音效的檔案已經開啟 (換了檔案才重新開啟)；回傳 false = 沒有檔案 / 無法讀取
+static bool TmrMciEnsure(int i, int set) {
+    TmrRun& r = g_tmrRun[i];
+    const TmrSnd& sn = g_tmr[i].snd[set];
+    if (!sn.file || sn.path.empty()) {
+        TmrMciCloseSet(i, set);
+        return false;
+    }
+    if (r.mciOpenSet[set] && r.mciPathSet[set] == sn.path) return true;
+    TmrMciCloseSet(i, set);
+    std::wstring a = TmrAlias(i, set);
+    std::wstring cmd = L"open \"" + sn.path + L"\" type mpegvideo alias " + a;
+    MCIERROR er = mciSendStringW(cmd.c_str(), NULL, 0, NULL);
+    if (er != 0) {
+        SndDbgLog(L"MCI open (mpegvideo) 失敗 error=%lu path=[%ls]，改用副檔名決定裝置", (unsigned long)er, sn.path.c_str());
+        cmd = L"open \"" + sn.path + L"\" alias " + a;   // 讓系統依副檔名決定裝置 (wav 等)
+        er = mciSendStringW(cmd.c_str(), NULL, 0, NULL);
+        if (er != 0) {
+            SndDbgLog(L"MCI open 失敗 error=%lu path=[%ls]", (unsigned long)er, sn.path.c_str());
+            return false;
+        }
+    }
+    SndDbgLog(L"MCI open 成功 alias=%ls path=[%ls]", a.c_str(), sn.path.c_str());
+    r.mciOpenSet[set] = true;
+    r.mciPathSet[set] = sn.path;
+    r.mciIdSet[set] = (UINT)mciGetDeviceIDW(a.c_str());
+    return true;
+}
+
+static bool TmrMciPlay(int i, int set) {
+    const TmrSnd& sn = g_tmr[i].snd[set];
+    if (!TmrMciEnsure(i, set)) return false;
+    std::wstring a = TmrAlias(i, set);
+    wchar_t b[128];
+    wsprintfW(b, L"setaudio %s volume to %d", a.c_str(), sn.volume * 10);   // 0 ~ 1000
+    mciSendStringW(b, NULL, 0, NULL);
+    wsprintfW(b, L"play %s from 0 notify", a.c_str());
+    MCIERROR er = mciSendStringW(b, NULL, 0, g_hWnd);
+    if (er != 0) {
+        SndDbgLog(L"MCI play 失敗 error=%lu alias=%ls", (unsigned long)er, a.c_str());
+        TmrMciCloseSet(i, set);
+        return false;
+    }
+    SndDbgLog(L"MCI play 開始 alias=%ls (volume=%d)", a.c_str(), sn.volume);
+    return true;
+}
+
+// 播放結束 (MM_MCINOTIFY)：循環播放時重新播放，否則關閉裝置
+static void TmrOnMci(WPARAM wp, LPARAM lp) {
+    SndDbgLog(L"MM_MCINOTIFY flag=%lu deviceId=%lu", (unsigned long)wp, (unsigned long)lp);
+    for (int i = 0; i < g_tmrCount; ++i) {
+        TmrRun& r = g_tmrRun[i];
+        for (int s = 0; s < 2; ++s) {
+            if (!r.mciOpenSet[s] || (LPARAM)r.mciIdSet[s] != lp) continue;
+            if (wp != MCI_NOTIFY_SUCCESSFUL) return;   // 被我們自己停止 / 取代
+            if (r.loopNow && r.playSet == s && (r.alarm || r.sndTest)) {
+                wchar_t b[96];
+                wsprintfW(b, L"play %s from 0 notify", TmrAlias(i, s).c_str());
+                if (mciSendStringW(b, NULL, 0, g_hWnd) != 0) TmrMciCloseSet(i, s);
+            } else {
+                r.sndTest = false;   // 播放完畢：保持開啟，下次不用重新開啟
+            }
+            return;
+        }
+    }
+}
+
+// 讓 voice 物件使用指定的發音人。空白 = 系統預設：重新建立物件 (新物件一定是系統預設的發音人，
+// 否則 ISpVoice 會一直保留上一次設定的發音人，「預設」就會跟著之前的選擇變化)
+static bool TmrEnsureVoice(TmrRun& r, int set, const std::wstring& id) {
+    if (r.voice[set] && id == r.voiceId[set]) return true;
+    if (r.voice[set] && id.empty()) {
+        r.voice[set]->Release();
+        r.voice[set] = NULL;
+    }
+    if (!r.voice[set]) {
+        if (FAILED(CoCreateInstance(__uuidof(SpVoice), NULL, CLSCTX_ALL, __uuidof(ISpVoice), (void**)&r.voice[set]))) {
+            r.voice[set] = NULL;
+            return false;
+        }
+        r.voiceId[set].clear();
+    }
+    if (!id.empty() && id != r.voiceId[set]) {
+        ISpObjectToken* tok = NULL;
+        if (SUCCEEDED(CoCreateInstance(__uuidof(SpObjectToken), NULL, CLSCTX_ALL, __uuidof(ISpObjectToken), (void**)&tok)) && tok) {
+            if (SUCCEEDED(tok->SetId(NULL, id.c_str(), FALSE))) r.voice[set]->SetVoice(tok);
+            tok->Release();
+        }
+    }
+    r.voiceId[set] = id;
+    return true;
+}
+
+static bool TmrSpeak(int i, int set) {
+    TmrRun& r = g_tmrRun[i];
+    const TmrSnd& sn = g_tmr[i].snd[set];
+    std::wstring text = sn.ttsText;   // 朗讀的內容獨立設定，不和訊息共用
+    while (!text.empty() && (text.back() == L' ' || text.back() == L'\r' || text.back() == L'\n')) text.pop_back();
+    if (text.empty()) text = T(set == 0 ? S_TMR_DEFAULT_MSG : S_TMR_PRE_DEFAULT_MSG);
+    if (!TmrEnsureVoice(r, set, sn.voice)) {
+        SndDbgLog(L"SAPI 無法建立語音物件 (計時器%d 音效組=%d)", i + 1, set);
+        return false;
+    }
+    r.voice[set]->SetRate((long)sn.rate);
+    r.voice[set]->SetVolume((USHORT)sn.volume);
+    HRESULT hrSp = r.voice[set]->Speak(text.c_str(), SPF_ASYNC | SPF_PURGEBEFORESPEAK | SPF_IS_NOT_XML, NULL);
+    SndDbgLog(L"SAPI Speak hr=0x%08X (計時器%d 音效組=%d)：%ls", (unsigned)hrSp, i + 1, set, text.c_str());
+    return SUCCEEDED(hrSp);
+}
+
+// 朗讀循環：上一次念完了就再念一次
+// 朗讀循環：上一次念完了就再念一次
+static void TmrTtsLoop(int i) {
+    TmrRun& r = g_tmrRun[i];
+    ISpVoice* v = r.voice[r.playSet];
+    if (!v || !r.loopNow || !g_tmr[i].snd[r.playSet].tts || !(r.alarm || r.sndTest)) return;
+    SPVOICESTATUS st;
+    ZeroMemory(&st, sizeof(st));
+    if (SUCCEEDED(v->GetStatus(&st, NULL)) && (st.dwRunningState & SPRS_DONE)) TmrSpeak(i, r.playSet);
+}
+
+static void TmrSoundStop(int i) {
+    TmrRun& r = g_tmrRun[i];
+    SndDbgLog(L"TmrSoundStop 計時器%d", i + 1);
+    r.sndTest = false;
+    r.loopNow = false;
+    TmrMciStop(i);
+    for (int s = 0; s < 2; ++s) {
+        if (r.voice[s]) r.voice[s]->Speak(NULL, SPF_PURGEBEFORESPEAK, NULL);
+    }
+}
+
+// 預先準備：建立語音物件、開啟音效檔，真正要提醒時就不會因為這些而卡住 (已經準備好的不會重做)
+static void TmrWarm(int i) {
+    TmrRun& r = g_tmrRun[i];
+    const TmrCfg& c = g_tmr[i];
+    if (!r.hwnd || c.mode == 1) return;   // 正計時 (碼錶) 沒有提醒
+    for (int s = 0; s < 2; ++s) {
+        const TmrSnd& sn = c.snd[s];
+        if (sn.tts) TmrEnsureVoice(r, s, sn.voice);
+        if (sn.file && !sn.path.empty()) TmrMciEnsure(i, s);
+    }
+}
+
+// 除錯：把目前的計時工具設定寫進 log (啟動時)
+static void SndDbgDumpTimers() {
+    if (!g_sndDbg) return;
+    SndDbgLog(L"計時工具：總開關=%d 組數=%d", g_tmrMaster ? 1 : 0, g_tmrCount);
+    for (int i = 0; i < g_tmrCount; ++i) {
+        const TmrCfg& c = g_tmr[i];
+        SndDbgLog(L"  計時器%d [%ls] enabled=%d mode=%d(0=倒數 1=正計時 2=鬧鐘) runMode=%d alarmOn=%d alarmTime=%02d:%02d:%02d preSec=%d alarmPreMin=%d",
+                  i + 1, c.name.c_str(), c.enabled ? 1 : 0, c.mode, c.runMode, c.alarmOn ? 1 : 0, c.alarmH, c.alarmM, c.alarmS, c.preSec, c.alarmPreMin);
+        for (int k = 0; k < 2; ++k) {
+            const TmrSnd& sn = c.snd[k];
+            SndDbgLog(L"    %ls: file=%d path=[%ls] tts=%d loop=%d volume=%d", k == 0 ? L"結束音效" : L"預先提醒音效", sn.file ? 1 : 0, sn.path.c_str(), sn.tts ? 1 : 0,
+                      sn.loop ? 1 : 0, sn.volume);
+        }
+    }
+}
+
+static void TmrSoundPlay(int i, int set, bool loop) {
+    TmrRun& r = g_tmrRun[i];
+    const TmrSnd& sn = g_tmr[i].snd[set];
+    TmrMciStop(i);
+    r.loopNow = loop;
+    r.playSet = set;
+    bool fallback = false;
+    SndDbgLog(L"TmrSoundPlay 計時器%d 音效組=%d(%ls) loop=%d file=%d path=[%ls] tts=%d", i + 1, set, set == 0 ? L"結束" : L"預先提醒", loop ? 1 : 0,
+              sn.file ? 1 : 0, sn.path.c_str(), sn.tts ? 1 : 0);
+    if (sn.file) {
+        if (sn.path.empty()) {
+            SndBeep(set == 0 ? MB_ICONEXCLAMATION : MB_ICONASTERISK, L"TmrSoundPlay (路徑留空)");   // 沒有指定檔案：系統預設提示音
+        } else if (!TmrMciPlay(i, set)) {
+            fallback = true;                   // 檔案遺失或無法讀取：改用系統提示音並提示
+        }
+    }
+    if (sn.tts) TmrSpeak(i, set);
+    if (fallback) {
+        SndBeep(set == 0 ? MB_ICONEXCLAMATION : MB_ICONASTERISK, L"TmrSoundPlay (檔案無法播放的備援)");
+        ShowToast(T(S_TMR_SND_FALLBACK));
+    }
+}
+
+
+// ---------------------------------------------------------------------------
+//  預熱：第一次播放音效檔 (MCI / DirectShow) 與 SAPI 朗讀時，系統要載入一堆元件，會讓主執行緒卡住一下 (計時器的數字會停頓)。
+//  程式啟動、開始計時、改音效設定時，在背景執行緒先把這些元件載入記憶體，真正要播放時就不會卡了。
+// ---------------------------------------------------------------------------
+struct TmrPrimeData {
+    std::vector<std::wstring> files, voices;
+};
+
+static volatile LONG g_tmrPrimeBusy = 0;
+
+static DWORD WINAPI TmrPrimeProc(LPVOID param) {
+    TmrPrimeData* d = (TmrPrimeData*)param;
+    SndDbgLog(L"TmrPrime 背景預熱開始 (語音 %d 個、音效檔 %d 個)", (int)d->voices.size(), (int)d->files.size());
+    HRESULT hrInit = CoInitializeEx(NULL, COINIT_MULTITHREADED);
+    for (size_t k = 0; k < d->voices.size(); ++k) {
+        ISpVoice* v = NULL;
+        if (SUCCEEDED(CoCreateInstance(__uuidof(SpVoice), NULL, CLSCTX_ALL, __uuidof(ISpVoice), (void**)&v)) && v) {
+            if (!d->voices[k].empty()) {
+                ISpObjectToken* tok = NULL;
+                if (SUCCEEDED(CoCreateInstance(__uuidof(SpObjectToken), NULL, CLSCTX_ALL, __uuidof(ISpObjectToken), (void**)&tok)) && tok) {
+                    if (SUCCEEDED(tok->SetId(NULL, d->voices[k].c_str(), FALSE))) v->SetVoice(tok);
+                    tok->Release();
+                }
+            }
+            v->Release();
+        }
+    }
+    for (size_t k = 0; k < d->files.size(); ++k) {
+        std::wstring cmd = L"open \"" + d->files[k] + L"\" type mpegvideo alias cmprime";
+        if (mciSendStringW(cmd.c_str(), NULL, 0, NULL) == 0) mciSendStringW(L"close cmprime", NULL, 0, NULL);
+    }
+    if (SUCCEEDED(hrInit)) CoUninitialize();
+    delete d;
+    InterlockedExchange(&g_tmrPrimeBusy, 0);
+    SndDbgLog(L"TmrPrime 背景預熱結束");
+    return 0;
+}
+
+static void TmrPrime() {
+    TmrPrimeData* d = new TmrPrimeData();
+    for (int i = 0; i < g_tmrCount; ++i) {
+        for (int k = 0; k < 2; ++k) {
+            const TmrSnd& s = g_tmr[i].snd[k];
+            if (s.tts && std::find(d->voices.begin(), d->voices.end(), s.voice) == d->voices.end()) d->voices.push_back(s.voice);
+            if (s.file && !s.path.empty() && std::find(d->files.begin(), d->files.end(), s.path) == d->files.end()) d->files.push_back(s.path);
+        }
+    }
+    if ((d->voices.empty() && d->files.empty()) || InterlockedCompareExchange(&g_tmrPrimeBusy, 1, 0) != 0) {
+        delete d;
+        return;
+    }
+    HANDLE h = CreateThread(NULL, 0, TmrPrimeProc, d, 0, NULL);
+    if (h) {
+        CloseHandle(h);
+    } else {
+        delete d;
+        InterlockedExchange(&g_tmrPrimeBusy, 0);
+    }
+}
+
+// 音效 / 朗讀列舉：回傳 (語音代碼, 顯示名稱)
+static void TmrEnumVoices(std::vector<std::pair<std::wstring, std::wstring> >& out) {
+    ISpObjectTokenCategory* cat = NULL;
+    if (FAILED(CoCreateInstance(__uuidof(SpObjectTokenCategory), NULL, CLSCTX_ALL, __uuidof(ISpObjectTokenCategory), (void**)&cat)) || !cat) return;
+    if (SUCCEEDED(cat->SetId(SPCAT_VOICES, FALSE))) {
+        IEnumSpObjectTokens* en = NULL;
+        if (SUCCEEDED(cat->EnumTokens(NULL, NULL, &en)) && en) {
+            ULONG n = 0;
+            en->GetCount(&n);
+            for (ULONG k = 0; k < n; ++k) {
+                ISpObjectToken* tok = NULL;
+                if (FAILED(en->Item(k, &tok)) || !tok) continue;
+                LPWSTR id = NULL;
+                LPWSTR name = NULL;
+                tok->GetId(&id);
+                tok->GetStringValue(NULL, &name);
+                if (id) out.push_back(std::make_pair(std::wstring(id), std::wstring(name ? name : id)));
+                if (id) CoTaskMemFree(id);
+                if (name) CoTaskMemFree(name);
+                tok->Release();
+            }
+            en->Release();
+        }
+    }
+    cat->Release();
+}
+
+// ---------------------------------------------------------------------------
+//  計時器的執行邏輯
+// ---------------------------------------------------------------------------
+// 更新用的計時器：計時中 33 毫秒 (顯示百分之一秒)；只有提示中 (訊息 / 音效) 時 200 毫秒；其餘情況不需要計時器
+static void TmrRescheduleTick() {
+    if (!g_hWnd) return;
+    bool running = false, slow = false;
+    for (int i = 0; i < g_tmrCount; ++i) {
+        const TmrRun& r = g_tmrRun[i];
+        if (r.hwnd && r.state == 1) running = true;
+        if (r.alarm || r.msgTest || r.sndTest || r.copiedUntil) slow = true;
+        if (r.hwnd && g_tmr[i].mode == 2) slow = true;   // 鬧鐘：不管開或關，每 0.2 秒檢查 / 更新一次 (OFF 時也要更新「剩 hh:mm:ss」)
+    }
+    {
+        static int lastTickState = -1;
+        int ts = running ? 2 : (slow ? 1 : 0);
+        if (ts != lastTickState) {
+            lastTickState = ts;
+            SndDbgLog(L"計時器更新頻率改變：%ls", ts == 2 ? L"計時中 (33 ms)" : (ts == 1 ? L"提示中 / 鬧鐘待命 (200 ms)" : L"停止 (沒有計時器在更新)"));
+        }
+    }
+    if (running) SetTimer(g_hWnd, 20, 33, NULL);
+    else if (slow) SetTimer(g_hWnd, 20, 200, NULL);
+    else KillTimer(g_hWnd, 20);
+    bool lockedAny = false;
+    for (int i = 0; i < g_tmrCount; ++i) {
+        if (g_tmrRun[i].hwnd && g_tmr[i].locked) lockedAny = true;
+    }
+    if (lockedAny) {
+        SetTimer(g_hWnd, 22, 100, NULL);   // 鎖定位置的視窗：備援的定時檢查 (平常靠滑鼠勾點即時處理)
+        if (!g_tmrHook) g_tmrHook = SetWindowsHookExW(WH_MOUSE_LL, TmrMouseHook, g_hInst, 0);
+    } else {
+        KillTimer(g_hWnd, 22);
+        if (g_tmrHook) {
+            UnhookWindowsHookEx(g_tmrHook);
+            g_tmrHook = NULL;
+        }
+        for (int i = 0; i < kTmrCount; ++i) {
+            if (g_tmrRun[i].passThrough) {
+                g_tmrRun[i].passThrough = false;
+                TmrApplyStyle(i);
+            }
+        }
+    }
+}
+
+static void TmrRaiseAll() {
+    for (int i = 0; i < g_tmrCount; ++i) {
+        const TmrRun& r = g_tmrRun[i];
+        if (r.hwnd) SetWindowPos(r.hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        if (r.msgHwnd) SetWindowPos(r.msgHwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+}
+
+// 有視窗顯示時，每 100 毫秒檢查一次有沒有被工作列 / 遊戲視窗蓋住，被蓋住才重新置頂
+static void TmrCoverTimer() {
+    if (!g_hWnd) return;
+    bool any = false;
+    for (int i = 0; i < g_tmrCount; ++i) {
+        if (g_tmrRun[i].hwnd || g_tmrRun[i].msgHwnd) any = true;
+    }
+    if (any) SetTimer(g_hWnd, 21, 100, NULL);
+    else KillTimer(g_hWnd, 21);
+}
+
+static void TmrCheckCovered() {
+    for (int i = 0; i < g_tmrCount; ++i) {
+        const TmrRun& r = g_tmrRun[i];
+        if ((r.hwnd && ImgCovered(r.hwnd)) || (r.msgHwnd && ImgCovered(r.msgHwnd))) {
+            TmrRaiseAll();
+            return;
+        }
+    }
+}
+
+static void TmrStopAlarm(int i) {
+    TmrRun& r = g_tmrRun[i];
+    bool was = r.alarm || r.msgTest || r.sndTest || r.msgHwnd;
+    r.alarm = false;
+    r.alarmKind = 0;
+    r.msgTest = false;
+    r.alarmEnd = 0;
+    TmrSoundStop(i);
+    TmrHideMsg(i);
+    if (was) {
+        r.lastSig.clear();
+        TmrRender(i, true);
+    }
+    TmrRescheduleTick();
+    TmrCoverTimer();
+}
+
+// 開始提示：kind 1 = 預先提醒 (訊息與音效用預先提醒的設定)、kind 2 = 結束
+static void TmrStartAlarm(int i, int kind) {
+    TmrRun& r = g_tmrRun[i];
+    const TmrCfg& c = g_tmr[i];
+    SndDbgLog(L"TmrStartAlarm 計時器%d [%ls] mode=%d kind=%d (1=預先提醒 2=結束)", i + 1, c.name.c_str(), c.mode, kind);
+    TmrStopAlarm(i);   // 先停掉上一次的提示
+    r.alarm = true;
+    r.alarmKind = kind;
+    r.msgKind = kind;
+    r.alarmEnd = c.msgDurSec > 0 ? GetTickCount() + (DWORD)c.msgDurSec * 1000 : 0;
+    TmrShowMsg(i);
+    int set = (kind == 1) ? 1 : 0;
+    TmrSoundPlay(i, set, set == 0 && c.snd[0].loop);
+    r.lastSig.clear();
+    TmrRender(i, true);
+    TmrRescheduleTick();
+    TmrCoverTimer();
+}
+
+static void TmrMsgTest(int i, int kind) {
+    TmrRun& r = g_tmrRun[i];
+    const TmrCfg& c = g_tmr[i];
+    TmrStopAlarm(i);
+    r.msgTest = true;
+    r.msgKind = kind;
+    r.alarmEnd = c.msgDurSec > 0 ? GetTickCount() + (DWORD)c.msgDurSec * 1000 : 0;
+    TmrShowMsg(i);
+    TmrRescheduleTick();
+    TmrCoverTimer();
+}
+
+static void TmrSoundTest(int i, int set) {
+    TmrRun& r = g_tmrRun[i];
+    TmrSoundStop(i);
+    r.sndTest = true;
+    TmrSoundPlay(i, set, set == 0 && g_tmr[i].snd[0].loop);
+    TmrRescheduleTick();
+}
+
+// 停止：歸零並回到初始設定時間
+static void TmrReset(int i) {
+    TmrRun& r = g_tmrRun[i];
+    r.state = 0;
+    r.done = false;
+    r.accum = 0;
+    r.start = 0;
+    r.cycles = 0;
+    r.preFired = false;
+    r.laps.clear();
+    r.lapSeq = 0;
+    r.lapScroll = 0;
+    r.miniSuspended = false;
+    r.ringing = false;
+    r.nextFire = 0;
+    TmrApplyStyle(i);
+    TmrStopAlarm(i);
+    TmrRescheduleTick();
+    r.lastSig.clear();
+    TmrRender(i, true);
+}
+
+// 開始：從目前剩餘時間 (或碼錶目前時間) 繼續計時
+static void TmrStart(int i) {
+    TmrRun& r = g_tmrRun[i];
+    const TmrCfg& c = g_tmr[i];
+    if (r.alarm || r.msgTest) TmrStopAlarm(i);
+    if (!r.laps.empty() && r.laps.back().isFinal) r.laps.pop_back();   // 繼續計時：移除「最終」
+    if (r.done) {
+        r.done = false;
+        r.accum = 0;
+        r.cycles = 0;
+        r.laps.clear();
+    r.lapSeq = 0;
+    r.lapScroll = 0;
+    }
+    if (r.state == 0) {
+        r.accum = 0;
+        r.cycles = 0;
+        r.laps.clear();
+    r.lapSeq = 0;
+    r.lapScroll = 0;
+    }
+    r.preFired = (c.mode == 0 && c.preSec > 0 && (TmrTotal(i) - r.accum) <= (LONGLONG)((double)c.preSec * g_qpcFreq));   // 一開始就在預先提醒範圍內：不重複提示
+    r.start = TmrNow();
+    r.state = 1;
+    r.miniSuspended = false;
+    TmrApplyStyle(i);
+    TmrPrime();
+    TmrWarm(i);
+    TmrRescheduleTick();
+    TmrCoverTimer();
+    r.lastSig.clear();
+    TmrRender(i, true);
+}
+
+// 暫停：保留目前剩餘時間 / 已計時間
+static void TmrPause(int i) {
+    TmrRun& r = g_tmrRun[i];
+    if (r.state != 1) return;
+    if (r.alarmKind == 1) TmrStopAlarm(i);   // 預先提醒的訊息 / 音效不需要在暫停後繼續
+    r.accum += TmrNow() - r.start;
+    r.state = 2;
+    if (g_tmr[i].mode == 1) {   // 正計時停止：把「最終」列入分段 (再按開始繼續時會移除)
+        TmrLap fin;
+        fin.no = 0;
+        fin.isFinal = true;
+        fin.total = r.accum;
+        fin.delta = r.laps.empty() ? r.accum : r.accum - r.laps.back().total;
+        if (r.laps.size() >= 999) r.laps.erase(r.laps.begin());
+        r.laps.push_back(fin);
+        r.lapScroll = r.laps.size() > 10 ? (int)r.laps.size() - 10 : 0;
+    }
+    TmrApplyStyle(i);
+    TmrRescheduleTick();
+    r.lastSig.clear();
+    TmrRender(i, true);
+}
+
+static void TmrFinishCycle(int i, LONGLONG now) {
+    TmrRun& r = g_tmrRun[i];
+    const TmrCfg& c = g_tmr[i];
+    LONGLONG total = TmrTotal(i);
+    r.cycles++;
+    bool last = (c.runMode == 0) || (c.repeatMax > 0 && r.cycles >= c.repeatMax);
+    SndDbgLog(L"TmrFinishCycle 計時器%d [%ls] 第%d輪結束 last=%d", i + 1, c.name.c_str(), r.cycles, last ? 1 : 0);
+    if (!last) {   // 週期性：把超過的時間帶到下一個週期，不累積誤差；每個週期的規則都和第一個週期相同
+        LONGLONG over = (r.accum + (now - r.start)) - total;
+        r.accum = (total > 0 && over > 0) ? over % total : 0;
+        r.start = now;
+        r.preFired = (c.preSec > 0 && (total - r.accum) <= (LONGLONG)((double)c.preSec * g_qpcFreq));   // 同 TmrStart：一開始就在預先提醒範圍內時不提示
+        if (c.notifyEach) TmrStartAlarm(i, 2);
+    } else {
+        r.state = 0;
+        r.done = true;
+        r.accum = 0;
+        r.miniSuspended = false;
+        TmrApplyStyle(i);
+        TmrStartAlarm(i, 2);
+    }
+}
+
+// ---------------------------------------------------------------------------
+//  鬧鐘 (mode = 2)：用系統的本地時間判斷，手動調整系統時間也會跟著正確。
+//  錯過的鬧鐘不補響 (程式沒開 / 電腦睡眠 / 系統卡住超過 3 秒)；一次性鬧鐘錯過時直接變成 OFF
+// ---------------------------------------------------------------------------
+// 開機 / 開啟時 (fresh = false)：一次性鬧鐘沿用儲存的響鈴時刻，已經過了就是錯過，直接 OFF。
+// 使用者開啟鬧鐘或改了設定時 (fresh = true)：重新計算下一個響鈴時刻
+static void TmrAlarmRearm(int i, bool fresh) {
+    TmrRun& r = g_tmrRun[i];
+    TmrCfg& c = g_tmr[i];
+    r.preFired = false;
+    r.nextFire = 0;
+    if (c.mode != 2 || !c.alarmOn) return;
+    LONGLONG now = TmrLocalNow();
+    if (c.alarmRepeat == 0) {
+        if (!fresh && c.alarmAt != 0) {
+            if (c.alarmAt > now) {
+                r.nextFire = c.alarmAt;
+            } else {   // 錯過了：不補響
+                c.alarmOn = false;
+                c.alarmAt = 0;
+                TmrSaveAll(i);
+                return;
+            }
+        } else {
+            r.nextFire = TmrAlarmNext(c, now);
+            c.alarmAt = r.nextFire;
+            TmrSaveAll(i);
+        }
+    } else {
+        r.nextFire = TmrAlarmNext(c, now);
+    }
+    if (fresh && c.alarmPreMin > 0 && r.nextFire > 0 && (r.nextFire - now) <= (LONGLONG)c.alarmPreMin * 600000000LL) r.preFired = true;   // 一開始就在預先提醒範圍內：不提示
+    TmrWarm(i);   // 鬧鐘開啟後，預先準備提醒用的語音與音效檔
+}
+
+static void TmrAlarmFire(int i) {
+    TmrRun& r = g_tmrRun[i];
+    TmrCfg& c = g_tmr[i];
+    SndDbgLog(L"TmrAlarmFire 計時器%d [%ls] 鬧鐘響了 (nextFire=%ls)", i + 1, c.name.c_str(), TmrFtToStr(r.nextFire).c_str());
+    r.ringing = true;
+    TmrStartAlarm(i, 2);
+    if (c.alarmRepeat == 0) {   // 一次性：響完就 OFF (正在響的提示照常進行，直到按停止)
+        c.alarmOn = false;
+        c.alarmAt = 0;
+        r.nextFire = 0;
+        TmrSaveAll(i);
+    } else {
+        r.preFired = false;
+        r.nextFire = TmrAlarmNext(c, TmrLocalNow());
+    }
+    r.lastSig.clear();
+    TmrRender(i, true);
+}
+
+// 時間過了超過 3 秒才發現：略過這一次
+static void TmrAlarmSkip(int i, LONGLONG now) {
+    TmrRun& r = g_tmrRun[i];
+    TmrCfg& c = g_tmr[i];
+    SndDbgLog(L"TmrAlarmSkip 計時器%d [%ls] 錯過鬧鐘 (now=%ls nextFire=%ls)", i + 1, c.name.c_str(), TmrFtToStr(now).c_str(), TmrFtToStr(r.nextFire).c_str());
+    r.preFired = false;
+    if (c.alarmRepeat == 0) {
+        c.alarmOn = false;
+        c.alarmAt = 0;
+        r.nextFire = 0;
+        TmrSaveAll(i);
+    } else {
+        r.nextFire = TmrAlarmNext(c, now);
+    }
+    r.lastSig.clear();
+    TmrRender(i, true);
+}
+
+// 停止按鈕 (只有鬧鐘響了才能按)：停止響鈴與訊息，時間文字的顏色恢復
+static void TmrAlarmStop(int i) {
+    TmrRun& r = g_tmrRun[i];
+    if (!r.ringing) return;
+    r.ringing = false;
+    TmrStopAlarm(i);
+    r.lastSig.clear();
+    TmrRender(i, true);
+    TmrApplyStyle(i);
+    TmrRescheduleTick();
+}
+
+// 開關按鈕 (鈴鐺)：綠色 = ON、紅色 = OFF
+static void TmrAlarmToggle(int i) {
+    TmrRun& r = g_tmrRun[i];
+    TmrCfg& c = g_tmr[i];
+    c.alarmOn = !c.alarmOn;
+    if (!c.alarmOn) {
+        c.alarmAt = 0;
+        r.ringing = false;
+        TmrStopAlarm(i);
+        r.nextFire = 0;
+    }
+    TmrSaveAll(i);
+    if (c.alarmOn) TmrAlarmRearm(i, true);
+    r.lastSig.clear();
+    TmrApplyStyle(i);
+    TmrRender(i, true);
+    TmrRescheduleTick();
+    TmrNotifyDlg();
+}
+
+static void TmrTick() {
+    bool ctrl = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
+    if (ctrl != g_tmrCtrl) {   // 按住 Ctrl：微型化的視窗暫時恢復成完整介面並可操作
+        g_tmrCtrl = ctrl;
+        for (int i = 0; i < g_tmrCount; ++i) {
+            if (!g_tmrRun[i].hwnd) continue;
+            TmrApplyStyle(i);
+            g_tmrRun[i].lastSig.clear();
+        }
+    }
+    DWORD tick = GetTickCount();
+    for (int i = 0; i < g_tmrCount; ++i) {
+        TmrRun& r = g_tmrRun[i];
+        const TmrCfg& c = g_tmr[i];
+        if (r.state == 1 && c.mode == 0) {
+            LONGLONG now = TmrNow();
+            LONGLONG rem = TmrTotal(i) - (r.accum + (now - r.start));
+            if (!r.preFired && c.preSec > 0 && rem <= (LONGLONG)((double)c.preSec * g_qpcFreq) && rem > 0) {
+                r.preFired = true;
+                TmrStartAlarm(i, 1);   // 預先提醒：訊息與音效 (各自獨立設定)，並且時間文字變色 / 閃爍
+            }
+            if (rem <= 0) TmrFinishCycle(i, now);
+        }
+        if (c.mode == 2 && r.hwnd && g_tmr[i].alarmOn) {   // 鬧鐘：到時間就響，錯過 (晚了超過 3 秒) 就略過
+            LONGLONG nowL = TmrLocalNow();
+            LONGLONG tgt = r.nextFire;
+            if (tgt == 0) {
+                TmrAlarmRearm(i, false);
+                tgt = r.nextFire;
+            }
+            if (tgt > 0) {
+                if (!r.preFired && c.alarmPreMin > 0 && nowL < tgt && (tgt - nowL) <= (LONGLONG)c.alarmPreMin * 600000000LL) {
+                    r.preFired = true;
+                    TmrStartAlarm(i, 1);   // 預先提醒 (提前幾分鐘)
+                }
+                if (nowL >= tgt) {
+                    if (nowL - tgt <= 30000000LL) TmrAlarmFire(i);
+                    else TmrAlarmSkip(i, nowL);
+                }
+            }
+        }
+        if ((r.alarm || r.msgTest) && r.alarmEnd && !r.msgDrag && (int)(tick - r.alarmEnd) >= 0) TmrStopAlarm(i);   // 提示時間到
+        if (r.copiedUntil && (int)(tick - r.copiedUntil) >= 0) {   // 「已複製」提示時間到
+            r.copiedUntil = 0;
+            r.lastSig.clear();
+            TmrRescheduleTick();
+        }
+        if (r.loopNow) TmrTtsLoop(i);
+        if (r.hwnd) TmrRender(i, false);
+    }
+}
+
+// 按鈕：1 = 開始 / 暫停、2 = 停止、3 = Lap、4 = 設定
+static void TmrButton(int i, int b) {
+    TmrRun& r = g_tmrRun[i];
+    if (b == 1) {
+        if (r.state == 1) TmrPause(i);
+        else TmrStart(i);
+    } else if (b == 8) {   // 鬧鐘開關
+        TmrAlarmToggle(i);
+    } else if (b == 2) {
+        if (g_tmr[i].mode == 2) TmrAlarmStop(i);   // 鬧鐘：只有響了才作用
+        else TmrReset(i);
+    } else if (b == 3) {
+        if (g_tmr[i].mode == 1 && r.state == 2) {
+            TmrReset(i);   // 正計時、已停止：重置 (清除全部時間與分段)
+        } else if (g_tmr[i].mode == 1 && r.state == 1) {   // 計時中：建立分段 (未開始時不作用)
+            LONGLONG el = TmrElapsed(i);
+            TmrLap lap;
+            lap.no = ++r.lapSeq;
+            lap.total = el;
+            lap.isFinal = false;
+            lap.delta = r.laps.empty() ? el : el - r.laps.back().total;
+            if (r.laps.size() >= 999) r.laps.erase(r.laps.begin());
+            r.laps.push_back(lap);
+            r.lapScroll = r.laps.size() > 10 ? (int)r.laps.size() - 10 : 0;   // 捲到最新一筆
+            r.lastSig.clear();
+            TmrRender(i, true);
+        }
+    } else if (b == 4) {
+        PostMessageW(g_hWnd, WM_TMR_OPENSET, (WPARAM)i, 0);
+    } else if (b == 5) {   // 複製全部分段 (暫停時包含最後的時間)
+        CopyTextToClipboard(r.hwnd, TmrLapsText(i));
+        r.copiedUntil = GetTickCount() | 1;
+        r.copiedUntil += 1500;   // 在複製按鈕旁顯示「已複製」約 1.5 秒
+        if (!r.copiedUntil) r.copiedUntil = 1;
+        r.lastSig.clear();
+        TmrRender(i, true);
+        TmrRescheduleTick();
+    }
+}
+
+// ---------------------------------------------------------------------------
+//  計時器視窗
+// ---------------------------------------------------------------------------
+static bool TmrInLap(int i, int px, int py) {
+    const RECT& lr = g_tmrRun[i].lapRect;
+    if (lr.right <= lr.left) return false;
+    POINT p;
+    p.x = px;
+    p.y = py;
+    return PtInRect(&lr, p) != 0;
+}
+
+// 拖曳分段捲軸：依滑鼠的垂直位置換算成第一個顯示的分段
+static void TmrSbDrag(int i, int y) {
+    TmrRun& r = g_tmrRun[i];
+    int trackH = r.sbTrack.bottom - r.sbTrack.top, thumbH = r.sbThumb.bottom - r.sbThumb.top;
+    int range = trackH - thumbH;
+    int maxS = r.laps.size() > 10 ? (int)r.laps.size() - 10 : 0;
+    if (range <= 0 || maxS <= 0) return;
+    int pos = std::max(0, std::min(range, y - r.sbDragOff - (int)r.sbTrack.top));
+    int first = (int)((double)pos * (double)maxS / (double)range + 0.5);
+    if (first != r.lapScroll) {
+        r.lapScroll = first;
+        TmrRender(i, true);
+    }
+}
+
+// 在捲軸上按下滑鼠：按在滑塊上就從目前位置開始拖曳，按在軌道上就把滑塊移到滑鼠的位置再繼續拖曳
+static bool TmrSbPress(int i, HWND hwnd, int x, int y) {
+    TmrRun& r = g_tmrRun[i];
+    if (r.sbTrack.right <= r.sbTrack.left) return false;
+    if (x < r.sbTrack.left - 4 || x > r.sbTrack.right + 4 || y < r.sbTrack.top || y > r.sbTrack.bottom) return false;
+    if (y >= r.sbThumb.top && y <= r.sbThumb.bottom) {
+        r.sbDragOff = y - (int)r.sbThumb.top;
+    } else {
+        r.sbDragOff = (int)(r.sbThumb.bottom - r.sbThumb.top) / 2;
+        r.sbDrag = true;
+        TmrSbDrag(i, y);
+    }
+    r.sbDrag = true;
+    SetCapture(hwnd);
+    return true;
+}
+
+// 鎖定位置的視窗：滑鼠在視窗上、但不在圖示 (按鈕) 或分段區上時，點擊穿透到下面的視窗；在圖示上時恢復一般的點擊。
+// 視窗的穿透是整個視窗為單位的 (WS_EX_TRANSPARENT)，所以用定時檢查滑鼠的位置來切換；按住 Ctrl 時一律不穿透
+static void TmrHoverAt(POINT p, bool ctrl) {
+    for (int i = 0; i < g_tmrCount; ++i) {
+        TmrRun& r = g_tmrRun[i];
+        if (!r.hwnd) continue;
+        bool want = false;
+        RECT wr;
+        if (g_tmr[i].locked && !ctrl && IsWindowVisible(r.hwnd) && GetWindowRect(r.hwnd, &wr) && PtInRect(&wr, p)) {
+            int cx = p.x - wr.left, cy = p.y - wr.top;
+            want = !(TmrHit(i, cx, cy) != 0 || TmrInLap(i, cx, cy));
+        }
+        if (want != r.passThrough) {
+            r.passThrough = want;
+            TmrApplyStyle(i);
+        }
+    }
+}
+
+static void TmrHoverPoll() {   // 備援：視窗被移動 / 重繪時，滑鼠沒有動也要更新
+    POINT p;
+    GetCursorPos(&p);
+    TmrHoverAt(p, (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0);
+}
+
+// 全域的滑鼠勾點 (只在有鎖定位置的計時器視窗時才安裝)：滑鼠一移進圖示，就在這次滑鼠事件送到視窗之前取消穿透，
+// 所以再快的點擊也不會穿過去；滑鼠離開圖示時馬上恢復穿透
+static LRESULT CALLBACK TmrMouseHook(int code, WPARAM wp, LPARAM lp) {
+    if (code == HC_ACTION && (wp == WM_MOUSEMOVE || wp == WM_LBUTTONDOWN || wp == WM_LBUTTONUP || wp == WM_MOUSEWHEEL)) {
+        const MSLLHOOKSTRUCT* ms = (const MSLLHOOKSTRUCT*)lp;
+        TmrHoverAt(ms->pt, (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0);
+    }
+    return CallNextHookEx(NULL, code, wp, lp);
+}
+
+
+static LRESULT CALLBACK TmrProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg == WM_NCCREATE) {
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, (LONG_PTR)((CREATESTRUCTW*)lp)->lpCreateParams);
+        return DefWindowProcW(hwnd, msg, wp, lp);
+    }
+    int i = (int)GetWindowLongPtrW(hwnd, GWLP_USERDATA) - 1;
+    if (i < 0 || i >= kTmrCount || g_tmrRun[i].hwnd != hwnd) return DefWindowProcW(hwnd, msg, wp, lp);
+    TmrRun& r = g_tmrRun[i];
+    TmrCfg& c = g_tmr[i];
+    switch (msg) {
+    case WM_NCHITTEST: {
+        POINT p;
+        p.x = (short)LOWORD(lp);
+        p.y = (short)HIWORD(lp);
+        ScreenToClient(hwnd, &p);
+        if (TmrHit(i, p.x, p.y) || TmrInLap(i, p.x, p.y)) return HTCLIENT;   // 分段區要能收到滑鼠移動 / 滾輪，所以不拿來拖曳
+        return c.locked ? HTCLIENT : HTCAPTION;   // 未鎖定：整個視窗 (按鈕以外) 都可以拖曳
+    }
+    case WM_MOUSEACTIVATE:
+        return MA_NOACTIVATE;
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_SETCURSOR: {
+        WORD ht = LOWORD(lp);
+        if (ht == HTCAPTION) {
+            SetCursor(LoadCursorW(NULL, MAKEINTRESOURCEW(32646)));   // IDC_SIZEALL
+            return TRUE;
+        }
+        if (ht == HTCLIENT) {
+            POINT p;
+            GetCursorPos(&p);
+            ScreenToClient(hwnd, &p);
+            if (TmrHit(i, p.x, p.y)) {
+                SetCursor(LoadCursorW(NULL, MAKEINTRESOURCEW(32649)));   // IDC_HAND：滑鼠移到按鈕上變成手指
+            } else {
+                SetCursor(LoadCursorW(NULL, MAKEINTRESOURCEW(32512)));   // IDC_ARROW：分段 / 捲軸 / 鎖定時的時間列是一般的指標
+            }
+            return TRUE;
+        }
+        break;
+    }
+    case WM_MOUSEMOVE: {
+        if (r.sbDrag) {   // 拖曳捲軸中
+            TmrSbDrag(i, (short)HIWORD(lp));
+            return 0;
+        }
+        int h = TmrHit(i, (short)LOWORD(lp), (short)HIWORD(lp));
+        bool lh = TmrInLap(i, (short)LOWORD(lp), (short)HIWORD(lp));
+        if (h != r.hot || lh != r.lapHover) {
+            r.hot = h;
+            r.lapHover = lh;
+            TmrRender(i, false);
+        }
+        TRACKMOUSEEVENT te;
+        ZeroMemory(&te, sizeof(te));
+        te.cbSize = sizeof(te);
+        te.dwFlags = TME_LEAVE;
+        te.hwndTrack = hwnd;
+        TrackMouseEvent(&te);
+        return 0;
+    }
+    case WM_MOUSELEAVE:
+    case WM_NCMOUSEMOVE:
+        if ((r.hot && !r.down) || r.lapHover) {
+            if (!r.down) r.hot = 0;
+            r.lapHover = false;
+            TmrRender(i, false);
+        }
+        break;
+    case WM_MOUSEWHEEL: {   // 分段區：滑鼠滾輪上下捲動
+        POINT p;
+        p.x = (short)LOWORD(lp);
+        p.y = (short)HIWORD(lp);
+        ScreenToClient(hwnd, &p);
+        if (r.laps.size() > 10 && TmrInLap(i, p.x, p.y)) {
+            int delta = (short)HIWORD(wp);
+            int steps = delta / 120;
+            if (steps == 0) steps = delta > 0 ? 1 : -1;
+            int maxS = (int)r.laps.size() - 10;
+            r.lapScroll = std::max(0, std::min(maxS, r.lapScroll - steps));
+            TmrRender(i, true);
+            return 0;
+        }
+        break;
+    }
+    case WM_LBUTTONDOWN: {
+        int h = TmrHit(i, (short)LOWORD(lp), (short)HIWORD(lp));
+        if (h) {
+            r.down = h;
+            r.hot = h;
+            SetCapture(hwnd);
+            TmrRender(i, false);
+        } else {
+            TmrSbPress(i, hwnd, (short)LOWORD(lp), (short)HIWORD(lp));
+        }
+        return 0;
+    }
+    case WM_LBUTTONUP: {
+        if (r.sbDrag) {   // 結束拖曳捲軸
+            r.sbDrag = false;
+            ReleaseCapture();
+            r.lapHover = TmrInLap(i, (short)LOWORD(lp), (short)HIWORD(lp));
+            TmrRender(i, true);
+            return 0;
+        }
+        if (r.down) {
+            int d = r.down;
+            int h = TmrHit(i, (short)LOWORD(lp), (short)HIWORD(lp));
+            r.down = 0;
+            r.hot = h;
+            ReleaseCapture();
+            TmrRender(i, false);
+            if (h == d) TmrButton(i, d);
+        }
+        return 0;
+    }
+    case WM_CAPTURECHANGED:
+        r.sbDrag = false;
+        if (r.down) {
+            r.down = 0;
+            r.hot = 0;
+            TmrRender(i, false);
+        }
+        return 0;
+    case WM_MOVE:
+        if (r.msgHwnd && c.msgPos != 2) TmrPlaceMsg(i);   // 訊息跟著計時器視窗移動
+        break;
+    case WM_EXITSIZEMOVE:
+        TmrSavePosOf(hwnd, c.monitor, c.x, c.y);
+        TmrSaveGeom(i);
+        r.lastSig.clear();
+        TmrRender(i, true);   // 移到不同縮放的螢幕時，依新的 DPI 重繪
+        if (r.msgHwnd) {
+            TmrRenderMsg(i);
+            TmrPlaceMsg(i);
+        }
+        return 0;
+    case WM_DPICHANGED:
+        r.lastSig.clear();
+        TmrRender(i, true);
+        return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+static bool TmrEnsureWindow(int i) {
+    TmrRun& r = g_tmrRun[i];
+    if (r.hwnd) return true;
+    if (!g_tmrClassReg) {
+        WNDCLASSEXW wc;
+        ZeroMemory(&wc, sizeof(wc));
+        wc.cbSize = sizeof(wc);
+        wc.lpfnWndProc = TmrProc;
+        wc.hInstance = g_hInst;
+        wc.lpszClassName = L"MabinogiClientManagerTimer";
+        RegisterClassExW(&wc);
+        g_tmrClassReg = true;
+    }
+    DWORD ex = WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+    HWND h = CreateWindowExW(ex, L"MabinogiClientManagerTimer", L"ClientManagerTimer", WS_POPUP, 0, 0, 1, 1, NULL, NULL, g_hInst, (LPVOID)(INT_PTR)(i + 1));
+    if (!h) return false;
+    r.hwnd = h;
+    r.posDirty = true;
+    r.lastSig.clear();
+    ExcludeFromPeek(h);
+    return true;
+}
+
+static void TmrDestroy(int i) {
+    TmrRun& r = g_tmrRun[i];
+    r.state = 0;
+    r.done = false;
+    r.accum = 0;
+    r.cycles = 0;
+    r.laps.clear();
+    r.lapSeq = 0;
+    r.lapScroll = 0;
+    r.miniSuspended = false;
+    r.ringing = false;
+    r.passThrough = false;
+    r.nextFire = 0;
+    r.hot = r.down = 0;
+    TmrStopAlarm(i);
+    TmrMciClose(i);
+    for (int s = 0; s < 2; ++s) {
+        if (r.voice[s]) {
+            r.voice[s]->Release();
+            r.voice[s] = NULL;
+        }
+        r.voiceId[s].clear();
+    }
+    if (r.hwnd) {
+        DestroyWindow(r.hwnd);
+        r.hwnd = NULL;
+    }
+    r.nbtn = 0;
+    TmrRescheduleTick();
+    TmrCoverTimer();
+}
+
+// 把這一組的狀態 (啟用 / 全域開關 / 設定) 套用到視窗。不需要顯示的組別不保留視窗 (省記憶體)
+static void TmrSync(int i) {
+    TmrRun& r = g_tmrRun[i];
+    if (!(g_tmrMaster && g_tmr[i].enabled)) {
+        TmrDestroy(i);
+        return;
+    }
+    if (!ImgEnsureGdip() || !TmrEnsureWindow(i)) return;
+    if (g_tmr[i].mode == 2 && g_tmr[i].alarmOn && g_tmrRun[i].nextFire == 0) TmrAlarmRearm(i, false);   // 鬧鐘開啟中：開始等待下一次響鈴
+    TmrApplyStyle(i);
+    r.lastSig.clear();
+    TmrRender(i, true);
+    if (!IsWindowVisible(r.hwnd)) ShowWindow(r.hwnd, SW_SHOWNA);
+    SetWindowPos(r.hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    TmrRescheduleTick();
+    TmrCoverTimer();
+    TmrWarm(i);   // 視窗顯示後，預先準備提醒用的語音與音效檔 (放在最後，不影響視窗出現)
+}
+
+static void TmrSyncAll() {
+    for (int i = 0; i < g_tmrCount; ++i) TmrSync(i);
+    TmrPrime();   // 背景預熱音效 / 朗讀元件，避免第一次播放時卡住
+}
+
+static void TmrDisplayChange() {   // 螢幕解析度 / 數量改變：重新修正位置
+    for (int i = 0; i < g_tmrCount; ++i) {
+        if (!g_tmrRun[i].hwnd) continue;
+        g_tmrRun[i].posDirty = true;
+        TmrRender(i, true);
+    }
+}
+
+// 選單「恢復計時器互動」：微型化的計時器恢復成完整介面 (到下次開始計時為止)
+static void TmrRestoreInteraction() {
+    for (int i = 0; i < g_tmrCount; ++i) {
+        TmrRun& r = g_tmrRun[i];
+        if (!r.hwnd) continue;
+        r.miniSuspended = true;
+        TmrApplyStyle(i);
+        r.lastSig.clear();
+        TmrRender(i, true);
+    }
+}
+
+// 新增一組 (放在最後)；回傳新組別的編號，已經達到上限時回傳 -1
+static int TmrAddGroup() {
+    if (g_tmrCount >= kTmrCount) return -1;
+    int i = g_tmrCount;
+    TmrSetDefaults(i);
+    g_tmr[i].enabled = true;
+    ++g_tmrCount;
+    SaveInt(L"TimerCount", g_tmrCount);
+    TmrSaveAll(i);
+    TmrSync(i);
+    return i;
+}
+
+// 刪除第 k 組：後面的組別往前遞補 (設定與計時狀態都跟著移動，計時中的組別不會被中斷)；至少保留 1 組
+static void TmrDeleteGroup(int k) {
+    if (g_tmrCount <= 1 || k < 0 || k >= g_tmrCount) return;
+    TmrDestroy(k);   // 停止提示、關閉視窗、釋放語音物件
+    for (int j = k; j < g_tmrCount - 1; ++j) {
+        TmrStopAlarm(j + 1);   // 要移動的那組先停掉提示 (音效裝置的別名與訊息視窗都是依編號)
+        TmrMciClose(j + 1);    // 已開啟的音效檔別名也是依編號，先關掉 (搬移後會再預先開啟)
+        g_tmr[j] = g_tmr[j + 1];
+        g_tmrRun[j] = g_tmrRun[j + 1];
+        if (g_tmrRun[j].hwnd) SetWindowLongPtrW(g_tmrRun[j].hwnd, GWLP_USERDATA, (LONG_PTR)(j + 1));   // 視窗用編號找到自己的狀態
+    }
+    int last = g_tmrCount - 1;
+    g_tmrRun[last] = TmrRun();   // 內容已經移到前一組，這個位置清空
+    TmrSetDefaults(last);
+    --g_tmrCount;
+    WritePrivateProfileStringW(TmrSec(last).c_str(), NULL, NULL, g_iniPath.c_str());   // 刪掉最後一個 [TimerN] 區段
+    for (int j = k; j < g_tmrCount; ++j) TmrSaveAll(j);
+    SaveInt(L"TimerCount", g_tmrCount);
+    for (int j = k; j < g_tmrCount; ++j) TmrWarm(j);   // 搬移過的組別重新預先準備音效檔
+    TmrRescheduleTick();
+    TmrCoverTimer();
+}
+
+static void TmrShutdown() {
+    if (g_hWnd) {
+        KillTimer(g_hWnd, 20);
+        KillTimer(g_hWnd, 21);
+        KillTimer(g_hWnd, 22);
+    }
+    if (g_tmrHook) {
+        UnhookWindowsHookEx(g_tmrHook);
+        g_tmrHook = NULL;
+    }
+    for (int i = 0; i < kTmrCount; ++i) TmrDestroy(i);
+}
+
+static bool TmrBrowseSound(HWND owner, std::wstring& path) {
+    wchar_t file[MAX_PATH * 2];
+    file[0] = 0;
+    if (!path.empty()) lstrcpynW(file, path.c_str(), MAX_PATH * 2);
+    std::wstring filter = T(S_TMR_SND_FILTER);
+    filter.push_back(L'\0');
+    filter += L"*.mp3;*.wav;*.ogg;*.flac";
+    filter.push_back(L'\0');
+    filter.push_back(L'\0');
+    OPENFILENAMEW ofn;
+    ZeroMemory(&ofn, sizeof(ofn));
+    ofn.lStructSize = sizeof(ofn);
+    ofn.hwndOwner = owner;
+    ofn.lpstrFilter = filter.c_str();
+    ofn.lpstrFile = file;
+    ofn.nMaxFile = MAX_PATH * 2;
+    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
+    if (!GetOpenFileNameW(&ofn)) return false;
+    path = file;
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+//  標籤列 (自己畫的經典樣式)：選中的標籤凸起，與下方的頁面相連 (選中的標籤下方沒有線)，其他標籤下方有線。
+//  視窗只涵蓋標籤列與頁面的外框 (用 SetWindowRgn 挖掉中間)，頁面裡的控制項不會被它蓋住或重繪到。
+//  訊息：TMT_ADD (lp = 文字)、TMT_SETCOUNT (wp = 要顯示的標籤數，其餘隱藏)、TMT_SETSEL / TMT_GETSEL。
+//  使用者按了另一個標籤時，傳 WM_COMMAND (通知碼 TMN_SEL) 給父視窗。
+// ---------------------------------------------------------------------------
+#define TMT_ADD (WM_USER + 101)
+#define TMT_SETCOUNT (WM_USER + 102)
+#define TMT_SETSEL (WM_USER + 103)
+#define TMT_GETSEL (WM_USER + 104)
+#define TMN_SEL 0x7101
+
+struct TmrTabs {
+    std::vector<std::wstring> items;
+    int shown, sel, tabH;
+    HFONT font;
+    TmrTabs() : shown(0), sel(0), tabH(24), font(NULL) {}
+};
+
+// 計算每個標籤的範圍；同時更新標籤列的高度 (tabH)。未選中的標籤上緣低 2 像素，選中的標籤左右各寬 2 像素並蓋住下方的線
+static void TmrTabsLayout(HWND hwnd, TmrTabs* d, std::vector<RECT>& out) {
+    HDC dc = GetDC(hwnd);
+    HGDIOBJ old = SelectObject(dc, d->font ? (HGDIOBJ)d->font : GetStockObject(DEFAULT_GUI_FONT));
+    TEXTMETRICW tm;
+    ZeroMemory(&tm, sizeof(tm));
+    GetTextMetricsW(dc, &tm);
+    int dpi = GetDeviceCaps(dc, LOGPIXELSX);
+    if (dpi <= 0) dpi = 96;
+    d->tabH = (int)tm.tmHeight + MulDiv(10, dpi, 96);
+    int y0 = d->tabH - 1;
+    int pad = MulDiv(10, dpi, 96);
+    int x = 2;
+    out.clear();
+    for (int k = 0; k < d->shown && k < (int)d->items.size(); ++k) {
+        SIZE sz;
+        sz.cx = 0;
+        sz.cy = 0;
+        GetTextExtentPoint32W(dc, d->items[(size_t)k].c_str(), (int)d->items[(size_t)k].size(), &sz);
+        RECT r;
+        r.left = x;
+        r.right = x + sz.cx + pad * 2;
+        if (k == d->sel) {
+            r.left -= 2;
+            r.right += 2;
+            r.top = 0;
+            r.bottom = y0 + 1;
+        } else {
+            r.top = 2;
+            r.bottom = y0;
+        }
+        out.push_back(r);
+        x += sz.cx + pad * 2;
+    }
+    SelectObject(dc, old);
+    ReleaseDC(hwnd, dc);
+}
+
+static void TmrTabsRegion(HWND hwnd, TmrTabs* d) {
+    RECT cr;
+    GetClientRect(hwnd, &cr);
+    int W = cr.right, H = cr.bottom;
+    std::vector<RECT> tabs;
+    TmrTabsLayout(hwnd, d, tabs);
+    int y0 = d->tabH - 1;
+    HRGN rg = CreateRectRgn(0, 0, W, y0 + 2);
+    int parts[3][4] = { { 0, y0, 2, H }, { W - 2, y0, W, H }, { 0, H - 2, W, H } };
+    for (int k = 0; k < 3; ++k) {
+        HRGN p = CreateRectRgn(parts[k][0], parts[k][1], parts[k][2], parts[k][3]);
+        CombineRgn(rg, rg, p, RGN_OR);
+        DeleteObject(p);
+    }
+    SetWindowRgn(hwnd, rg, TRUE);   // 區域交給系統管理，不需要自己釋放
+}
+
+static void TmrTabsFill(HDC dc, int l, int t, int r, int b, COLORREF col) {
+    if (r <= l || b <= t) return;
+    RECT rc;
+    rc.left = l;
+    rc.top = t;
+    rc.right = r;
+    rc.bottom = b;
+    SetDCBrushColor(dc, col);
+    FillRect(dc, &rc, (HBRUSH)GetStockObject(DC_BRUSH));
+}
+
+static LRESULT CALLBACK TmrTabsProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    TmrTabs* d = (TmrTabs*)GetWindowLongPtrW(hwnd, GWLP_USERDATA);
+    switch (msg) {
+    case WM_NCCREATE:
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, (LONG_PTR) new TmrTabs());
+        return DefWindowProcW(hwnd, msg, wp, lp);
+    case WM_NCDESTROY:
+        delete d;
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+        return DefWindowProcW(hwnd, msg, wp, lp);
+    }
+    if (!d) return DefWindowProcW(hwnd, msg, wp, lp);
+    switch (msg) {
+    case WM_SETFONT:
+        d->font = (HFONT)wp;
+        TmrTabsRegion(hwnd, d);
+        InvalidateRect(hwnd, NULL, FALSE);
+        return 0;
+    case WM_SIZE:
+        TmrTabsRegion(hwnd, d);
+        return 0;
+    case WM_ERASEBKGND:
+        return 1;
+    case TMT_ADD:
+        d->items.push_back((LPCWSTR)lp);
+        d->shown = (int)d->items.size();
+        TmrTabsRegion(hwnd, d);
+        InvalidateRect(hwnd, NULL, FALSE);
+        return 0;
+    case TMT_SETCOUNT:
+        d->shown = std::max(0, std::min((int)wp, (int)d->items.size()));
+        if (d->sel >= d->shown) d->sel = 0;
+        InvalidateRect(hwnd, NULL, FALSE);
+        return 0;
+    case TMT_SETSEL:
+        d->sel = std::max(0, std::min((int)wp, std::max(0, d->shown - 1)));
+        InvalidateRect(hwnd, NULL, FALSE);
+        return 0;
+    case TMT_GETSEL:
+        return d->sel;
+    case WM_LBUTTONDOWN: {
+        int x = (short)LOWORD(lp), y = (short)HIWORD(lp);
+        std::vector<RECT> tabs;
+        TmrTabsLayout(hwnd, d, tabs);
+        for (size_t k = 0; k < tabs.size(); ++k) {
+            POINT p;
+            p.x = x;
+            p.y = y;
+            if (PtInRect(&tabs[k], p) && (int)k != d->sel) {
+                d->sel = (int)k;
+                InvalidateRect(hwnd, NULL, FALSE);
+                HWND parent = GetParent(hwnd);
+                if (parent) SendMessageW(parent, WM_COMMAND, MAKEWPARAM(GetDlgCtrlID(hwnd), TMN_SEL), (LPARAM)hwnd);
+                break;
+            }
+        }
+        return 0;
+    }
+    case WM_PAINT: {
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(hwnd, &ps);
+        RECT cr;
+        GetClientRect(hwnd, &cr);
+        int W = cr.right, H = cr.bottom;
+        std::vector<RECT> tabs;
+        TmrTabsLayout(hwnd, d, tabs);
+        int y0 = d->tabH - 1;
+        COLORREF face = GetSysColor(COLOR_BTNFACE), hi = GetSysColor(COLOR_3DHILIGHT), sh = GetSysColor(COLOR_3DSHADOW), dk = GetSysColor(COLOR_3DDKSHADOW);
+        TmrTabsFill(dc, 0, 0, W, H, face);
+        // 頁面的外框：上緣 (選中的標籤下方除外)、左、右、下
+        TmrTabsFill(dc, 0, y0, W, y0 + 1, hi);
+        TmrTabsFill(dc, 0, y0, 1, H, hi);
+        TmrTabsFill(dc, W - 1, y0, W, H, dk);
+        TmrTabsFill(dc, W - 2, y0 + 1, W - 1, H - 1, sh);
+        TmrTabsFill(dc, 0, H - 1, W, H, dk);
+        TmrTabsFill(dc, 1, H - 2, W - 1, H - 1, sh);
+        HGDIOBJ old = SelectObject(dc, d->font ? (HGDIOBJ)d->font : GetStockObject(DEFAULT_GUI_FONT));
+        SetBkMode(dc, TRANSPARENT);
+        SetTextColor(dc, GetSysColor(COLOR_BTNTEXT));
+        for (int pass = 0; pass < 2; ++pass) {   // 先畫未選中的標籤，最後畫選中的 (蓋在最上面)
+            for (size_t k = 0; k < tabs.size(); ++k) {
+                bool selected = ((int)k == d->sel);
+                if (selected != (pass == 1)) continue;
+                const RECT& r = tabs[k];
+                TmrTabsFill(dc, r.left, r.top, r.right, r.bottom, face);
+                TmrTabsFill(dc, r.left, r.top + 1, r.left + 1, r.bottom, hi);        // 左
+                TmrTabsFill(dc, r.left + 1, r.top, r.right - 1, r.top + 1, hi);      // 上
+                TmrTabsFill(dc, r.right - 1, r.top + 1, r.right, r.bottom, dk);      // 右 (外)
+                TmrTabsFill(dc, r.right - 2, r.top + 1, r.right - 1, r.bottom, sh);  // 右 (內)
+                RECT tr = r;
+                if (!selected) tr.top += 1;
+                DrawTextW(dc, d->items[k].c_str(), -1, &tr, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+            }
+        }
+        SelectObject(dc, old);
+        EndPaint(hwnd, &ps);
+        return 0;
+    }
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+static void TmrRegisterTabBar() {
+    static bool reg = false;
+    if (reg) return;
+    WNDCLASSEXW wc;
+    ZeroMemory(&wc, sizeof(wc));
+    wc.cbSize = sizeof(wc);
+    wc.lpfnWndProc = TmrTabsProc;
+    wc.hInstance = g_hInst;
+    wc.hCursor = LoadCursorW(NULL, MAKEINTRESOURCEW(32512));   // IDC_ARROW
+    wc.lpszClassName = L"ClientManagerTabBar";
+    RegisterClassExW(&wc);
+    reg = true;
+}
 // ---------------------------------------------------------------------------
 //  監控設定視窗：套用 (立即變更監控畫面) / 確定 (儲存到 ini) / 取消 (回復到開啟前的狀態)
 // ---------------------------------------------------------------------------
 struct OvSettings {
     bool cpu, cpuPct, cpuGhz, ram, ramPct, ramMb, gpu, vram, vramPct, vramMb, fps, latency;
     bool enabled, fgOnly, locked, lockNoBg;
-    int layout, intervalMs, fontSize, opacity, cpuMethod, latMethod, x, y;
+    int layout, limitStyle, intervalMs, fontSize, opacity, cpuMethod, latMethod, x, y;
     unsigned textColor, outlineColor, bgColor;
     std::wstring monitor, separator;
     std::vector<int> order;
@@ -5156,6 +8372,7 @@ static OvSettings CaptureOv() {
     s.locked = g_ovLocked;
     s.lockNoBg = g_ovLockNoBg;
     s.layout = g_ovLayout;
+    s.limitStyle = g_ovLimitStyle;
     s.intervalMs = g_ovIntervalMs;
     s.fontSize = g_ovFontSize;
     s.opacity = g_ovOpacity;
@@ -5190,6 +8407,7 @@ static void ApplyOvSettings(const OvSettings& s) {
     g_ovLocked = s.locked;
     g_ovLockNoBg = s.lockNoBg;
     g_ovLayout = s.layout;
+    g_ovLimitStyle = s.limitStyle;
     g_ovIntervalMs = s.intervalMs;
     g_ovFontSize = s.fontSize;
     g_ovOpacity = s.opacity;
@@ -5222,8 +8440,9 @@ static void OverlayChanged() {
 }
 
 // 設定視窗的頁面 (左側選單)
-enum SetPage { SP_WINDOW = 0, SP_PRIO, SP_CPU, SP_MON, SP_IMG, SP_OTHER, SP_ABOUT, SP_COUNT };
+enum SetPage { SP_WINDOW = 0, SP_PRIO, SP_CPU, SP_MON, SP_IMG, SP_TMR, SP_OTHER, SP_ABOUT, SP_COUNT };
 #define WM_SD_SELPAGE (WM_APP + 10)   // 切換到指定的頁面 (wp = 頁面)
+#define WM_SD_TMRCHANGED (WM_APP + 13)   // 倒數/計時器：總開關等在視窗外被變更 (選單)，重新載入此頁
 #define WM_SD_IMGCHANGED (WM_APP + 11)   // 圖片置頂：圖片被拖曳 / 縮放 / 微調 (wp = 組別，-1 = 全部重新載入)
 
 static const wchar_t* PrioName(int lv);
@@ -5234,7 +8453,7 @@ static void HandleCommand(int id);
 enum MonDlgIds {
     MD_CPU = 2001, MD_CPU_PCT, MD_CPU_ACT, MD_RAM, MD_RAM_PCT, MD_RAM_ACT, MD_GPU, MD_VRAM, MD_VRAM_PCT, MD_VRAM_ACT, MD_FPS, MD_LAT,
     MD_ENABLE, MD_LAYOUT, MD_SEP, MD_INTERVAL, MD_METHOD, MD_LATMETHOD, MD_ORDER, MD_FONT, MD_TEXTCOLOR, MD_TEXTSWATCH, MD_OUTLINE, MD_OUTSWATCH, MD_OPACITY, MD_BGCOLOR, MD_BGSWATCH,
-    MD_LOCKNOBG, MD_FGONLY, MD_LOCK, MD_RESETPOS, MD_APPLY
+    MD_LOCKNOBG, MD_FGONLY, MD_LOCK, MD_RESETPOS, MD_APPLY, MD_LIMSTYLE
 };
 
 struct MonDlgCtx {
@@ -5329,6 +8548,7 @@ static bool ReadMonDlg(HWND dlg, OvSettings& s) {
     s.fps = DlgChecked(dlg, MD_FPS);
     s.latency = DlgChecked(dlg, MD_LAT);
     s.layout = ComboValue(dlg, MD_LAYOUT, s.layout);
+    s.limitStyle = ComboValue(dlg, MD_LIMSTYLE, s.limitStyle);
     s.cpuMethod = ComboValue(dlg, MD_METHOD, s.cpuMethod);
     s.latMethod = ComboValue(dlg, MD_LATMETHOD, s.latMethod);
     s.enabled = DlgChecked(dlg, MD_ENABLE);
@@ -5506,8 +8726,22 @@ enum SetDlgIds {
 enum { AB_LOG = 3001, AB_COPY, AB_PAUSE, AB_LINK };
 enum ImgDlgIds {
     SD_I_MASTER = 6100, SD_I_LOCKALL, SD_I_SEL, SD_I_ENABLE, SD_I_LOCK, SD_I_NAME, SD_I_SRC, SD_I_PATH, SD_I_BROWSE,
-    SD_I_OPACITY, SD_I_SCALE, SD_I_X, SD_I_Y, SD_I_W, SD_I_H, SD_I_FLIP, SD_I_ROT, SD_I_Z, SD_I_FGONLY, SD_I_GIFPAUSE, SD_I_GIFSPEED, SD_I_COLOR, SD_I_COLORSW, SD_I_RESETSIZE
+    SD_I_OPACITY, SD_I_SCALE, SD_I_X, SD_I_Y, SD_I_W, SD_I_H, SD_I_FLIP, SD_I_ROT, SD_I_Z, SD_I_FGONLY, SD_I_GIFPAUSE, SD_I_GIFSPEED, SD_I_COLOR, SD_I_COLORSW, SD_I_RESETSIZE, SD_I_ADD, SD_I_DEL
 };
+enum TmrDlgIds {
+    SD_T_MASTER = 6200, SD_T_SEL, SD_T_ADD, SD_T_DEL, SD_T_TAB,
+    SD_T_ENABLE, SD_T_LOCK, SD_T_NAME, SD_T_MODE, SD_T_H, SD_T_M, SD_T_S,
+    SD_T_PRE0, SD_T_PRE1, SD_T_PRE2, SD_T_PRE3, SD_T_PRE4,
+    SD_T_RUNMODE, SD_T_REPEAT, SD_T_NOTIFYEACH, SD_T_FONT, SD_T_BGOP, SD_T_MINI,
+    SD_T_PRESEC, SD_T_PRELBL, SD_T_PREFLASH, SD_T_PMSG, SD_T_PMTEST,
+    SD_T_AH, SD_T_AM, SD_T_AS, SD_T_AREP, SD_T_AD0, SD_T_AD1, SD_T_AD2, SD_T_AD3, SD_T_AD4, SD_T_AD5, SD_T_AD6,
+    SD_T_MSG, SD_T_MPOS, SD_T_MRESET, SD_T_MFACE, SD_T_MSIZE,
+    SD_T_MTEXT, SD_T_MTEXTSW, SD_T_MOL, SD_T_MOLC, SD_T_MOLSW, SD_T_MBG, SD_T_MBGSW,
+    SD_T_MOPA, SD_T_MDUR, SD_T_MTEST,
+    SD_T_SND0 = 6260,   // 音效控制項：每一組 16 個編號，結束音效 6260 ~ 6270，預先提醒音效 6276 ~ 6286
+    SD_T_LAST = 6291
+};
+#define TSND(set, idx) (SD_T_SND0 + (set) * 16 + (idx))   // 音效控制項：組別 (0 = 結束音效、1 = 預先提醒音效)、項目 (0 檔案、1 路徑、2 瀏覽、3 朗讀、4 朗讀內容、5 發音人、6 語速、7 音量、8 循環、9 測試、10 停止)
 
 static HWND g_setDlg = NULL;   // 設定視窗
 
@@ -5524,6 +8758,9 @@ struct SetCtx : MonDlgCtx {
     int page;
     int imgSel;                   // 圖片置頂頁：目前選擇的組別 (0 ~ 9)
     HBRUSH imgSw;                 // 圖片置頂頁：自訂顏色的色塊預覽用的筆刷
+    int tmrSel, tmrTab;           // 倒數/計時器頁：目前選擇的計時器 (0 ~ 4) 與標籤頁 (0 = 基本，1 = 結束通知，2 = 音效)
+    HBRUSH tmSw[3];               // 倒數/計時器頁：訊息的文字 / 外框 / 背景顏色的色塊預覽用的筆刷
+    std::vector<std::pair<std::wstring, std::wstring> > voices;   // 系統上的 SAPI 語音 (代碼, 名稱)
     bool reopen;                  // 變更語言後重新建立視窗
     std::vector<std::pair<WORD, int> > pageOf;   // 控制項 -> 所屬頁面 (-1 = 每頁都顯示)
     HFONT font;                   // 診斷記錄用的等寬字型
@@ -5723,7 +8960,7 @@ static bool OvEqual(const OvSettings& a, const OvSettings& b) {
     return a.cpu == b.cpu && a.cpuPct == b.cpuPct && a.cpuGhz == b.cpuGhz && a.ram == b.ram && a.ramPct == b.ramPct && a.ramMb == b.ramMb &&
            a.gpu == b.gpu && a.vram == b.vram && a.vramPct == b.vramPct && a.vramMb == b.vramMb && a.fps == b.fps && a.latency == b.latency &&
            a.enabled == b.enabled && a.fgOnly == b.fgOnly && a.locked == b.locked && a.lockNoBg == b.lockNoBg &&
-           a.layout == b.layout && a.intervalMs == b.intervalMs && a.fontSize == b.fontSize && a.opacity == b.opacity &&
+           a.layout == b.layout && a.limitStyle == b.limitStyle && a.intervalMs == b.intervalMs && a.fontSize == b.fontSize && a.opacity == b.opacity &&
            a.cpuMethod == b.cpuMethod && a.latMethod == b.latMethod && a.textColor == b.textColor && a.outlineColor == b.outlineColor &&
            a.bgColor == b.bgColor && a.separator == b.separator && a.order == b.order;
 }
@@ -5760,10 +8997,21 @@ static bool CommitSettings(HWND dlg, SetCtx* c, bool save, bool* langChanged) {
 //  圖片置頂頁：此頁的變更立即生效並寫入 ini (不經過下方的「確定 / 取消 / 套用」)；
 //  圖片被拖曳 / 縮放 / 方向鍵微調後，ImgNotifyDlg 會通知這裡更新位置與大小欄位
 // ---------------------------------------------------------------------------
+// 層級的下拉選單：依目前的組數重建 (1 ~ 組數)
+static void ImgPageFillZ(HWND dlg) {
+    SendDlgItemMessageW(dlg, SD_I_Z, CB_RESETCONTENT, 0, 0);
+    for (int k = 0; k < g_imgCount; ++k) {
+        wchar_t b[16];
+        wsprintfW(b, L"%d", k + 1);
+        ComboAdd(dlg, SD_I_Z, b, k);
+    }
+}
+
 static void ImgPageFillSel(HWND dlg, SetCtx* c) {
+    if (c->imgSel >= g_imgCount) c->imgSel = g_imgCount - 1;
     HWND cb = GetDlgItem(dlg, SD_I_SEL);
     SendMessageW(cb, CB_RESETCONTENT, 0, 0);
-    for (int k = 0; k < kImgGroups; ++k) {
+    for (int k = 0; k < g_imgCount; ++k) {
         wchar_t b[64];
         wsprintfW(b, T(S_IMG_GROUPN), k + 1);
         std::wstring s = b;
@@ -5823,6 +9071,8 @@ static void ImgUpdateSwatch(HWND dlg, SetCtx* c) {
 }
 
 static void ImgPageLoad(HWND dlg, SetCtx* c) {
+    EnableWindow(GetDlgItem(dlg, SD_I_ADD), g_imgCount < kImgGroups);   // 新增 / 刪除：有上限、至少保留 1 組
+    EnableWindow(GetDlgItem(dlg, SD_I_DEL), g_imgCount > 1);
     int i = c->imgSel;
     const ImgGroup& g = g_img[i];
     DlgSetChecked(dlg, SD_I_MASTER, g_imgMaster);
@@ -5936,7 +9186,7 @@ static void ImgPageApplyEdits(HWND dlg, SetCtx* c) {
 
 // 處理圖片置頂頁的控制項；回傳 true = 已處理
 static bool ImgPageCommand(HWND dlg, SetCtx* c, int id, int code) {
-    if (id < SD_I_MASTER || id > SD_I_RESETSIZE) return false;
+    if (id < SD_I_MASTER || id > SD_I_DEL) return false;
     int i = c->imgSel;
     ImgGroup& g = g_img[i];
     if (id == SD_I_COLOR && code == EN_CHANGE) {
@@ -5961,10 +9211,39 @@ static bool ImgPageCommand(HWND dlg, SetCtx* c, int id, int code) {
             ImgSyncAll();
         }
         break;
+    case SD_I_ADD:
+        if (click) {
+            ImgPageApplyEdits(dlg, c);
+            int n = ImgAddGroup();
+            if (n >= 0) {
+                c->imgSel = n;
+                ImgPageFillSel(dlg, c);
+                ImgPageFillZ(dlg);
+                ImgPageLoad(dlg, c);
+            }
+        }
+        break;
+    case SD_I_DEL:
+        if (click) {
+            wchar_t lb[64];
+            wsprintfW(lb, T(S_IMG_GROUPN), i + 1);
+            std::wstring label = lb;
+            if (!g.name.empty()) label += L" - " + g.name;
+            wchar_t mb[512];
+            wsprintfW(mb, T(S_GRP_DEL_CONFIRM), label.c_str());
+            if (MessageBoxW(dlg, mb, L"Mabinogi Client Manager", MB_YESNO | MB_ICONQUESTION) == IDYES) {
+                ImgDeleteGroup(i);
+                c->imgSel = std::min(i, g_imgCount - 1);
+                ImgPageFillSel(dlg, c);
+                ImgPageFillZ(dlg);
+                ImgPageLoad(dlg, c);
+            }
+        }
+        break;
     case SD_I_SEL:
         if (sel) {
             ImgPageApplyEdits(dlg, c);   // 先套用上一組還沒套用的輸入
-            c->imgSel = std::max(0, std::min(kImgGroups - 1, ComboValue(dlg, id, c->imgSel)));
+            c->imgSel = std::max(0, std::min(g_imgCount - 1, ComboValue(dlg, id, c->imgSel)));
             ImgPageLoad(dlg, c);
         }
         break;
@@ -6069,11 +9348,7 @@ static void ImgPageInit(HWND dlg, SetCtx* c) {
         wsprintfW(b, L"%d\u00B0", rots[k]);
         ComboAdd(dlg, SD_I_ROT, b, rots[k]);
     }
-    for (int k = 0; k < kImgGroups; ++k) {
-        wchar_t b[16];
-        wsprintfW(b, L"%d", k + 1);
-        ComboAdd(dlg, SD_I_Z, b, k);
-    }
+    ImgPageFillZ(dlg);
     static const int speeds[] = { 25, 50, 75, 100, 150, 200, 300 };
     for (int k = 0; k < (int)(sizeof(speeds) / sizeof(speeds[0])); ++k) ComboAdd(dlg, SD_I_GIFSPEED, ComboLabel(1, speeds[k]).c_str(), speeds[k]);
     SendDlgItemMessageW(dlg, SD_I_COLOR, EM_LIMITTEXT, 7, 0);
@@ -6086,6 +9361,706 @@ static void ImgPageInit(HWND dlg, SetCtx* c) {
     SendDlgItemMessageW(dlg, SD_I_X, EM_LIMITTEXT, 7, 0);
     SendDlgItemMessageW(dlg, SD_I_Y, EM_LIMITTEXT, 7, 0);
     ImgPageLoad(dlg, c);
+}
+
+// ---------------------------------------------------------------------------
+//  倒數/計時器頁：此頁的變更立即生效並寫入 ini (不經過下方的「確定 / 取消 / 套用」)，做法同圖片置頂頁
+//  上方：全域開關與計時器選擇；下方用標籤頁分成「基本」「預先提醒」「結束通知」「結束音效」
+//  音效設定有兩組 (結束音效、預先提醒音效)，各自獨立，控制項的編號為 TSND(組別, 項目)
+// ---------------------------------------------------------------------------
+static const int kTmrMsgSizes[] = { 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 64, 72 };
+static const int kTmrMsgSizeCount = (int)(sizeof(kTmrMsgSizes) / sizeof(kTmrMsgSizes[0]));
+static const int kTmrRateText[8] = { S_TMR_RATE_N2, S_TMR_RATE_N1, S_TMR_RATE_0, S_TMR_RATE_1, S_TMR_RATE_2, S_TMR_RATE_3, S_TMR_RATE_4, S_TMR_RATE_5 };   // 語速 -2 ~ 5
+
+static void SelectPage(HWND dlg, SetCtx* c, int page);
+static const int kTmrTabText[4] = { S_TMR_TAB_BASIC, S_TMR_TAB_PRE, S_TMR_TAB_MSG, S_TMR_TAB_SND };
+
+// 正計時模式沒有預先提醒 / 結束通知 / 結束音效：只顯示「基本」標籤；倒數與鬧鐘顯示全部 4 個
+static void TmrUpdateTabs(HWND dlg, SetCtx* c) {
+    HWND tab = GetDlgItem(dlg, SD_T_TAB);
+    int want = (g_tmr[c->tmrSel].mode == 1) ? 1 : 4;   // 只有正計時 (碼錶) 沒有預先提醒 / 結束通知 / 結束音效
+    SendMessageW(tab, TMT_SETCOUNT, (WPARAM)want, 0);
+    if (c->tmrTab >= want) {   // 目前顯示的標籤頁被隱藏了：回到「基本」
+        c->tmrTab = 0;
+        SendMessageW(tab, TMT_SETSEL, 0, 0);
+        SelectPage(dlg, c, c->page);
+    }
+}
+
+// 控制項在目前的狀態下是否要顯示 (pg 是 pageOf 的第二個值：1000 + n = 標籤頁 n，1100 + n = 只在倒數模式、1200 + n = 只在鬧鐘模式、1300 + n = 只在鬧鐘的「指定星期」，n 都是標籤頁)
+static bool TmrPgVisible(SetCtx* c, WORD id, int pg, int page) {
+    if (page != SP_TMR) return false;
+    if (id >= SD_T_PRE0 && id <= SD_T_PRE4 && (size_t)(id - SD_T_PRE0) >= g_tmrPresetSec.size()) return false;   // 沒有設定的預設時間按鈕
+    if (pg >= 1300) return c->tmrTab == pg - 1300 && g_tmr[c->tmrSel].mode == 2 && g_tmr[c->tmrSel].alarmRepeat == 1;
+    if (pg >= 1200) return c->tmrTab == pg - 1200 && g_tmr[c->tmrSel].mode == 2;
+    if (pg >= 1100) return c->tmrTab == pg - 1100 && g_tmr[c->tmrSel].mode == 0;
+    return c->tmrTab == pg - 1000;
+}
+
+// 切換模式 / 計時器後，重新決定各控制項的顯示 (正計時時隱藏倒數專用的項目)
+static void TmrApplyVisibility(HWND dlg, SetCtx* c) {
+    if (c->page != SP_TMR) return;
+    for (size_t k = 0; k < c->pageOf.size(); ++k) {
+        int pg = c->pageOf[k].second;
+        if (pg < 1000) continue;
+        HWND h = GetDlgItem(dlg, c->pageOf[k].first);
+        if (h) ShowWindow(h, TmrPgVisible(c, c->pageOf[k].first, pg, SP_TMR) ? SW_SHOWNA : SW_HIDE);
+    }
+}
+
+static void TmrNotifyDlg() {
+    if (g_setDlg) PostMessageW(g_setDlg, WM_SD_TMRCHANGED, 0, 0);
+}
+
+static void TmrPageFillSel(HWND dlg, SetCtx* c) {
+    HWND cb = GetDlgItem(dlg, SD_T_SEL);
+    SendMessageW(cb, CB_RESETCONTENT, 0, 0);
+    if (c->tmrSel >= g_tmrCount) c->tmrSel = g_tmrCount - 1;
+    for (int k = 0; k < g_tmrCount; ++k) {
+        wchar_t b[64];
+        wsprintfW(b, T(S_TMR_GROUPN), k + 1);
+        std::wstring s = b;
+        if (!g_tmr[k].name.empty()) {
+            s += L"：";
+            s += g_tmr[k].name;
+        }
+        ComboAdd(dlg, SD_T_SEL, s.c_str(), k);
+    }
+    SendMessageW(cb, CB_SETCURSEL, (WPARAM)c->tmrSel, 0);
+}
+
+static void TmrUpdateSwatch(HWND dlg, SetCtx* c, int idx) {
+    static const int editIds[3] = { SD_T_MTEXT, SD_T_MOLC, SD_T_MBG };
+    static const int swIds[3] = { SD_T_MTEXTSW, SD_T_MOLSW, SD_T_MBGSW };
+    wchar_t b[32];
+    b[0] = 0;
+    GetDlgItemTextW(dlg, editIds[idx], b, 32);
+    bool ok = false;
+    unsigned int v = ParseHexColor(b, 0, &ok);
+    COLORREF col = ok ? RGB((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF) : RGB(200, 200, 200);
+    if (c->tmSw[idx]) DeleteObject(c->tmSw[idx]);
+    c->tmSw[idx] = CreateSolidBrush(col);
+    InvalidateRect(GetDlgItem(dlg, swIds[idx]), NULL, TRUE);
+}
+
+static int CALLBACK TmrFontEnumProc(const LOGFONTW* lf, const TEXTMETRICW*, DWORD, LPARAM lp) {
+    std::set<std::wstring>* s = (std::set<std::wstring>*)lp;
+    if (lf->lfFaceName[0] && lf->lfFaceName[0] != L'@') s->insert(lf->lfFaceName);   // @ 開頭是直排字型
+    return 1;
+}
+
+static void TmrPageLoad(HWND dlg, SetCtx* c) {
+    int i = c->tmrSel;
+    const TmrCfg& g = g_tmr[i];
+    DlgSetChecked(dlg, SD_T_MASTER, g_tmrMaster);
+    TmrPageFillSel(dlg, c);
+    TmrUpdateTabs(dlg, c);
+    EnableWindow(GetDlgItem(dlg, SD_T_ADD), g_tmrCount < kTmrCount);   // 新增 / 刪除：有上限、至少保留 1 組
+    EnableWindow(GetDlgItem(dlg, SD_T_DEL), g_tmrCount > 1);
+    // 基本
+    DlgSetChecked(dlg, SD_T_ENABLE, g.enabled);
+    DlgSetChecked(dlg, SD_T_LOCK, g.locked);
+    ImgSetEditText(dlg, SD_T_NAME, g.name);
+    ComboSelectValue(dlg, SD_T_MODE, g.mode, L"?");
+    ImgSetEditInt(dlg, SD_T_H, g.durSec / 3600, false);
+    ImgSetEditInt(dlg, SD_T_M, g.durSec / 60 % 60, false);
+    ImgSetEditInt(dlg, SD_T_S, g.durSec % 60, false);
+    ComboSelectValue(dlg, SD_T_RUNMODE, g.runMode, L"?");
+    ImgSetEditInt(dlg, SD_T_REPEAT, g.repeatMax, false);
+    DlgSetChecked(dlg, SD_T_NOTIFYEACH, g.notifyEach);
+    ComboSelectValue(dlg, SD_T_FONT, g.fontPt, ComboLabel(0, g.fontPt));
+    DlgSetChecked(dlg, SD_T_MINI, g.mini);
+    // 預先提醒
+    ImgSetEditInt(dlg, SD_T_PRESEC, g.mode == 2 ? g.alarmPreMin : g.preSec, false);   // 鬧鐘：提前幾分鐘；倒數：剩餘幾秒
+    SetWindowTextW(GetDlgItem(dlg, SD_T_PRELBL), T(g.mode == 2 ? S_TMR_PREMIN : S_TMR_PRESEC));
+    ImgSetEditInt(dlg, SD_T_PREFLASH, g.preFlash, false);
+    // 鬧鐘
+    {
+        wchar_t tb2[8];
+        wsprintfW(tb2, L"%02d", g.alarmH);
+        ComboSelectValue(dlg, SD_T_AH, g.alarmH, tb2);
+        wsprintfW(tb2, L"%02d", g.alarmM);
+        ComboSelectValue(dlg, SD_T_AM, g.alarmM, tb2);
+        wsprintfW(tb2, L"%02d", g.alarmS);
+        ComboSelectValue(dlg, SD_T_AS, g.alarmS, tb2);
+    }
+    ComboSelectValue(dlg, SD_T_AREP, g.alarmRepeat, L"?");
+    {   // 星期：「一次性」時全部勾選並反灰，「指定星期」時才可以選
+        bool weekly = (g.alarmRepeat == 1);
+        for (int k = 0; k < 7; ++k) {
+            DlgSetChecked(dlg, SD_T_AD0 + k, weekly ? (((g.alarmDays >> k) & 1) != 0) : true);
+            EnableWindow(GetDlgItem(dlg, SD_T_AD0 + k), weekly);
+        }
+    }
+    ComboSelectValue(dlg, SD_T_BGOP, g.bgTransp, ComboLabel(1, g.bgTransp));
+    ImgSetEditText(dlg, SD_T_PMSG, g.preMsg);
+    // 結束通知 (訊息)
+    ImgSetEditText(dlg, SD_T_MSG, g.msg);
+    ComboSelectValue(dlg, SD_T_MPOS, g.msgPos, L"?");
+    {
+        HWND cb = GetDlgItem(dlg, SD_T_MFACE);
+        int idx = (int)SendMessageW(cb, CB_FINDSTRINGEXACT, (WPARAM)-1, (LPARAM)g.msgFont.c_str());
+        if (idx < 0) idx = (int)SendMessageW(cb, CB_ADDSTRING, 0, (LPARAM)g.msgFont.c_str());
+        SendMessageW(cb, CB_SETCURSEL, (WPARAM)idx, 0);
+    }
+    ComboSelectValue(dlg, SD_T_MSIZE, g.msgSize, ComboLabel(0, g.msgSize));
+    ComboSelectValue(dlg, SD_T_MOL, g.msgOutline, L"?");
+    ImgSetEditText(dlg, SD_T_MTEXT, HexColorText(g.msgText));
+    ImgSetEditText(dlg, SD_T_MOLC, HexColorText(g.msgOutlineC));
+    ImgSetEditText(dlg, SD_T_MBG, HexColorText(g.msgBg));
+    for (int k = 0; k < 3; ++k) TmrUpdateSwatch(dlg, c, k);
+    ComboSelectValue(dlg, SD_T_MOPA, g.msgOpacity, ComboLabel(1, g.msgOpacity));
+    ImgSetEditInt(dlg, SD_T_MDUR, g.msgDurSec, false);
+    // 音效：結束音效 (組別 0) 與預先提醒音效 (組別 1)
+    for (int set = 0; set < 2; ++set) {
+        const TmrSnd& sn = g.snd[set];
+        DlgSetChecked(dlg, TSND(set, 0), sn.file);
+        ImgSetEditText(dlg, TSND(set, 1), sn.path);
+        DlgSetChecked(dlg, TSND(set, 3), sn.tts);
+        ImgSetEditText(dlg, TSND(set, 4), sn.ttsText);
+        int sel = 0;   // 0 = 系統預設
+        for (size_t k = 0; k < c->voices.size(); ++k) {
+            if (c->voices[k].first == sn.voice) sel = (int)k + 1;
+        }
+        if (sel == 0 && !sn.voice.empty()) sel = 100000;   // 設定檔裡的語音這台電腦沒有：保留原值
+        ComboSelectValue(dlg, TSND(set, 5), sel, sn.voice);
+        {
+            int ri = std::max(-2, std::min(5, sn.rate));
+            ComboSelectValue(dlg, TSND(set, 6), ri, T(kTmrRateText[ri + 2]));
+        }
+        ComboSelectValue(dlg, TSND(set, 7), sn.volume, ComboLabel(1, sn.volume));
+        if (set == 0) DlgSetChecked(dlg, TSND(0, 8), sn.loop);
+        EnableWindow(GetDlgItem(dlg, TSND(set, 1)), sn.file);
+        EnableWindow(GetDlgItem(dlg, TSND(set, 2)), sn.file);
+        EnableWindow(GetDlgItem(dlg, TSND(set, 4)), sn.tts);
+        EnableWindow(GetDlgItem(dlg, TSND(set, 5)), sn.tts);
+        EnableWindow(GetDlgItem(dlg, TSND(set, 6)), sn.tts);
+    }
+    // 依選項啟用 / 停用相關欄位
+    bool cd = (g.mode == 0);
+    bool rep = cd && g.runMode == 1;
+    EnableWindow(GetDlgItem(dlg, SD_T_H), cd);
+    EnableWindow(GetDlgItem(dlg, SD_T_M), cd);
+    EnableWindow(GetDlgItem(dlg, SD_T_S), cd);
+    for (int k = 0; k < 5; ++k) EnableWindow(GetDlgItem(dlg, SD_T_PRE0 + k), cd && k < (int)g_tmrPresetSec.size());
+    EnableWindow(GetDlgItem(dlg, SD_T_RUNMODE), cd);
+    EnableWindow(GetDlgItem(dlg, SD_T_REPEAT), rep);
+    EnableWindow(GetDlgItem(dlg, SD_T_NOTIFYEACH), rep);
+    EnableWindow(GetDlgItem(dlg, SD_T_PRESEC), g.mode != 1);   // 預先提醒適用於倒數與鬧鐘
+    EnableWindow(GetDlgItem(dlg, SD_T_PREFLASH), g.mode != 1);
+    EnableWindow(GetDlgItem(dlg, SD_T_MRESET), g.msgPos == 2);   // 重置位置只有自訂位置才需要
+    EnableWindow(GetDlgItem(dlg, SD_T_MOLC), g.msgOutline > 0);
+    TmrApplyVisibility(dlg, c);
+}
+
+// 把輸入欄位的內容套用到目前選擇的計時器；只處理和目前不同的欄位
+static void TmrPageApplyEdits(HWND dlg, SetCtx* c) {
+    int i = c->tmrSel;
+    TmrCfg& g = g_tmr[i];
+    bool changed = false, nameCh = false, durCh = false, alarmCh = false;
+    wchar_t buf[1100];
+    BOOL ok = FALSE;
+    buf[0] = 0;
+    GetDlgItemTextW(dlg, SD_T_NAME, buf, 41);
+    if (g.name != buf) {
+        g.name = buf;
+        nameCh = changed = true;
+    }
+    if (g.mode == 0) {
+        BOOL okh = FALSE, okm = FALSE, oks = FALSE;
+        UINT h = GetDlgItemInt(dlg, SD_T_H, &okh, FALSE);
+        UINT m = GetDlgItemInt(dlg, SD_T_M, &okm, FALSE);
+        UINT s = GetDlgItemInt(dlg, SD_T_S, &oks, FALSE);
+        if (okh && okm && oks) {
+            long long total = (long long)std::min<UINT>(h, 999) * 3600 + (long long)std::min<UINT>(m, 99999) * 60 + (long long)std::min<UINT>(s, 9999999);
+            if (total < 1) total = 1;
+            if (total > kTmrMaxSec) total = kTmrMaxSec;
+            if ((int)total != g.durSec) {
+                g.durSec = (int)total;
+                durCh = changed = true;
+            }
+        }
+    }
+    UINT rp = GetDlgItemInt(dlg, SD_T_REPEAT, &ok, FALSE);
+    if (ok && (int)std::min<UINT>(rp, 9999) != g.repeatMax) {
+        g.repeatMax = (int)std::min<UINT>(rp, 9999);
+        changed = true;
+    }
+    UINT pr = GetDlgItemInt(dlg, SD_T_PRESEC, &ok, FALSE);
+    if (ok) {
+        if (g.mode == 2) {   // 鬧鐘的預先提醒單位是分鐘
+            int v = (int)std::min<UINT>(pr, 1440);
+            if (v != g.alarmPreMin) {
+                g.alarmPreMin = v;
+                changed = alarmCh = true;
+            }
+        } else if ((int)std::min<UINT>(pr, 3600) != g.preSec) {
+            g.preSec = (int)std::min<UINT>(pr, 3600);
+            changed = true;
+        }
+    }
+    UINT pf = GetDlgItemInt(dlg, SD_T_PREFLASH, &ok, FALSE);
+    if (ok && (int)std::min<UINT>(pf, 3600) != g.preFlash) {
+        g.preFlash = (int)std::min<UINT>(pf, 3600);
+        changed = true;
+    }
+    buf[0] = 0;
+    GetDlgItemTextW(dlg, SD_T_PMSG, buf, 200);
+    if (g.preMsg != buf) {
+        g.preMsg = buf;
+        changed = true;
+    }
+    buf[0] = 0;
+    GetDlgItemTextW(dlg, SD_T_MSG, buf, 200);
+    if (g.msg != buf) {
+        g.msg = buf;
+        changed = true;
+    }
+    UINT md = GetDlgItemInt(dlg, SD_T_MDUR, &ok, FALSE);
+    if (ok && (int)std::min<UINT>(md, 3600) != g.msgDurSec) {
+        g.msgDurSec = (int)std::min<UINT>(md, 3600);
+        changed = true;
+    }
+    for (int set = 0; set < 2; ++set) {
+        TmrSnd& sn = g.snd[set];
+        buf[0] = 0;
+        GetDlgItemTextW(dlg, TSND(set, 1), buf, 1000);
+        std::wstring p = buf;
+        if (p.size() >= 2 && p.front() == L'"' && p.back() == L'"') p = p.substr(1, p.size() - 2);   // 貼上「複製為路徑」時會帶引號
+        if (p != sn.path) {
+            sn.path = p;
+            changed = true;
+        }
+        buf[0] = 0;
+        GetDlgItemTextW(dlg, TSND(set, 4), buf, 200);
+        if (sn.ttsText != buf) {
+            sn.ttsText = buf;
+            changed = true;
+        }
+    }
+    {
+        static const int editIds[3] = { SD_T_MTEXT, SD_T_MOLC, SD_T_MBG };
+        unsigned* cur[3] = { &g.msgText, &g.msgOutlineC, &g.msgBg };
+        for (int k = 0; k < 3; ++k) {
+            buf[0] = 0;
+            GetDlgItemTextW(dlg, editIds[k], buf, 16);
+            bool cok = false;
+            unsigned int v = ParseHexColor(buf, *cur[k], &cok);
+            if (!cok) {
+                ImgSetEditText(dlg, editIds[k], HexColorText(*cur[k]));   // 格式不對時還原成目前的顏色
+            } else if (v != *cur[k]) {
+                *cur[k] = v;
+                changed = true;
+            }
+        }
+    }
+    if (!changed) return;
+    TmrSaveAll(i);
+    if (durCh) TmrReset(i);   // 倒數時間改變：回到初始狀態
+    TmrSync(i);
+    if (alarmCh) TmrAlarmRearm(i, true);   // 鬧鐘的時間 / 預先提醒改變：重新計算下一次響鈴
+    if (nameCh) TmrPageFillSel(dlg, c);
+    TmrPageLoad(dlg, c);
+}
+
+// 音效控制項 (組別 set = 0 結束音效、1 預先提醒音效；idx = 項目編號)
+static void TmrSndCommand(HWND dlg, SetCtx* c, int set, int idx, int code) {
+    int i = c->tmrSel;
+    TmrSnd& sn = g_tmr[i].snd[set];
+    bool click = (code == BN_CLICKED);
+    bool sel = (code == CBN_SELCHANGE);
+    int id = TSND(set, idx);
+    switch (idx) {
+    case 0:
+        if (click) {
+            sn.file = DlgChecked(dlg, id);
+            TmrSaveAll(i);
+            TmrPageLoad(dlg, c);
+        }
+        break;
+    case 2:
+        if (click) {
+            std::wstring p = sn.path;
+            if (TmrBrowseSound(dlg, p)) {
+                sn.path = p;
+                TmrSaveAll(i);
+                TmrPageLoad(dlg, c);
+            }
+        }
+        break;
+    case 3:
+        if (click) {
+            sn.tts = DlgChecked(dlg, id);
+            TmrSaveAll(i);
+            TmrPageLoad(dlg, c);
+        }
+        break;
+    case 5:
+        if (sel) {
+            int d = ComboValue(dlg, id, 0);
+            if (d == 0) sn.voice.clear();
+            else if (d >= 1 && d <= (int)c->voices.size()) sn.voice = c->voices[(size_t)d - 1].first;
+            TmrSaveAll(i);
+        }
+        break;
+    case 6:
+        if (sel) {
+            sn.rate = std::max(-2, std::min(5, ComboValue(dlg, id, sn.rate)));
+            TmrSaveAll(i);
+        }
+        break;
+    case 7:
+        if (sel) {
+            sn.volume = std::max(0, std::min(100, ComboValue(dlg, id, sn.volume)));
+            TmrSaveAll(i);
+        }
+        break;
+    case 8:
+        if (click) {
+            sn.loop = DlgChecked(dlg, id);
+            TmrSaveAll(i);
+        }
+        break;
+    case 9:
+        if (click) {
+            TmrPageApplyEdits(dlg, c);
+            TmrSoundTest(i, set);
+        }
+        break;
+    case 10:
+        if (click) TmrSoundStop(i);
+        break;
+    default:   // 路徑、朗讀內容：離開欄位時套用
+        if (code == EN_KILLFOCUS) TmrPageApplyEdits(dlg, c);
+        break;
+    }
+    if (click || sel) {   // 音效設定有變：背景預熱新的檔案 / 語音，並預先準備好
+        TmrPrime();
+        TmrWarm(i);
+    }
+}
+
+// 處理倒數/計時器頁的控制項；回傳 true = 已處理
+static bool TmrPageCommand(HWND dlg, SetCtx* c, int id, int code) {
+    if (id < SD_T_MASTER || id > SD_T_LAST) return false;
+    if (id == SD_T_TAB) {
+        if (code == TMN_SEL) {   // 使用者按了另一個標籤
+            c->tmrTab = (int)SendMessageW(GetDlgItem(dlg, SD_T_TAB), TMT_GETSEL, 0, 0);
+            SelectPage(dlg, c, c->page);
+        }
+        return true;
+    }
+    if (code == EN_CHANGE) {
+        if (id == SD_T_MTEXT) TmrUpdateSwatch(dlg, c, 0);
+        else if (id == SD_T_MOLC) TmrUpdateSwatch(dlg, c, 1);
+        else if (id == SD_T_MBG) TmrUpdateSwatch(dlg, c, 2);
+        return true;
+    }
+    if (id == SD_T_MTEXTSW || id == SD_T_MOLSW || id == SD_T_MBGSW) return true;
+    if (id >= SD_T_SND0) {
+        int rel = id - SD_T_SND0;
+        TmrSndCommand(dlg, c, rel / 16, rel % 16, code);
+        return true;
+    }
+    int i = c->tmrSel;
+    TmrCfg& g = g_tmr[i];
+    bool click = (code == BN_CLICKED);
+    bool sel = (code == CBN_SELCHANGE);
+    switch (id) {
+    case SD_T_MASTER:
+        if (click) {
+            g_tmrMaster = DlgChecked(dlg, id);
+            SaveInt(L"TimerMaster", g_tmrMaster ? 1 : 0);
+            TmrSyncAll();
+        }
+        break;
+    case SD_T_SEL:
+        if (sel) {
+            TmrPageApplyEdits(dlg, c);   // 先套用上一組還沒套用的輸入
+            c->tmrSel = std::max(0, std::min(g_tmrCount - 1, ComboValue(dlg, id, c->tmrSel)));
+            TmrPageLoad(dlg, c);
+        }
+        break;
+    case SD_T_ADD:
+        if (click) {
+            TmrPageApplyEdits(dlg, c);
+            int n = TmrAddGroup();
+            if (n >= 0) {
+                c->tmrSel = n;
+                TmrPageLoad(dlg, c);
+            }
+        }
+        break;
+    case SD_T_DEL:
+        if (click) {
+            wchar_t lb[64];
+            wsprintfW(lb, T(S_TMR_GROUPN), i + 1);
+            std::wstring label = lb;
+            if (!g.name.empty()) label += L"：" + g.name;
+            wchar_t mb[512];
+            wsprintfW(mb, T(S_GRP_DEL_CONFIRM), label.c_str());
+            if (MessageBoxW(dlg, mb, L"Mabinogi Client Manager", MB_YESNO | MB_ICONQUESTION) == IDYES) {
+                TmrDeleteGroup(i);
+                c->tmrSel = std::min(i, g_tmrCount - 1);
+                TmrPageLoad(dlg, c);
+            }
+        }
+        break;
+    case SD_T_AH:
+    case SD_T_AM:
+    case SD_T_AS:
+        if (sel) {
+            int v = ComboValue(dlg, id, 0);
+            if (id == SD_T_AH) g.alarmH = std::max(0, std::min(23, v));
+            else if (id == SD_T_AM) g.alarmM = std::max(0, std::min(59, v));
+            else g.alarmS = std::max(0, std::min(59, v));
+            TmrSaveAll(i);
+            TmrAlarmRearm(i, true);
+            TmrSync(i);
+        }
+        break;
+    case SD_T_BGOP:
+        if (sel) {
+            g.bgTransp = std::max(0, std::min(100, ComboValue(dlg, id, g.bgTransp)));
+            TmrSaveAll(i);
+            TmrSync(i);
+        }
+        break;
+    case SD_T_AREP:
+        if (sel) {
+            g.alarmRepeat = ComboValue(dlg, id, g.alarmRepeat);
+            if (g.alarmRepeat == 1 && g.alarmDays == 0) g.alarmDays = 0x7F;   // 指定星期但一天都沒勾：預設每天
+            TmrSaveAll(i);
+            TmrAlarmRearm(i, true);
+            TmrPageLoad(dlg, c);
+        }
+        break;
+    case SD_T_ENABLE:
+        if (click) {
+            g.enabled = DlgChecked(dlg, id);
+            TmrSaveAll(i);
+            TmrSync(i);
+            TmrPageLoad(dlg, c);
+        }
+        break;
+    case SD_T_LOCK:
+        if (click) {
+            g.locked = DlgChecked(dlg, id);
+            TmrSaveAll(i);
+            TmrRescheduleTick();   // 鎖定位置：非圖示的地方點擊穿透，需要定時檢查滑鼠的位置
+        }
+        break;
+    case SD_T_MODE:
+        if (sel) {
+            g.mode = ComboValue(dlg, id, g.mode);
+            TmrSaveAll(i);
+            TmrReset(i);   // 切換模式：回到初始狀態
+            TmrSync(i);
+            TmrPageLoad(dlg, c);
+        }
+        break;
+    case SD_T_RUNMODE:
+        if (sel) {
+            g.runMode = ComboValue(dlg, id, g.runMode);
+            TmrSaveAll(i);
+            TmrSync(i);
+            TmrPageLoad(dlg, c);
+        }
+        break;
+    case SD_T_NOTIFYEACH:
+        if (click) {
+            g.notifyEach = DlgChecked(dlg, id);
+            TmrSaveAll(i);
+        }
+        break;
+    case SD_T_FONT:
+        if (sel) {
+            g.fontPt = ComboValue(dlg, id, g.fontPt);
+            TmrSaveAll(i);
+            TmrSync(i);
+        }
+        break;
+    case SD_T_MINI:
+        if (click) {
+            g.mini = DlgChecked(dlg, id);
+            g_tmrRun[i].miniSuspended = false;
+            TmrSaveAll(i);
+            TmrSync(i);
+        }
+        break;
+    case SD_T_PMTEST:
+        if (click) {
+            TmrPageApplyEdits(dlg, c);
+            TmrMsgTest(i, 1);   // 預先提醒的訊息 (格式沿用結束通知的設定)
+        }
+        break;
+    case SD_T_MPOS:
+        if (sel) {
+            g.msgPos = ComboValue(dlg, id, g.msgPos);
+            TmrSaveAll(i);
+            TmrPageLoad(dlg, c);
+        }
+        break;
+    case SD_T_MRESET:
+        if (click) {   // 自訂位置回到預設
+            g.msgMonitor.clear();
+            g.msgX = 400;
+            g.msgY = 200;
+            TmrSaveAll(i);
+            if (g_tmrRun[i].msgHwnd) TmrPlaceMsg(i);
+        }
+        break;
+    case SD_T_MFACE:
+        if (sel) {
+            wchar_t b[128];
+            b[0] = 0;
+            LRESULT cs = SendDlgItemMessageW(dlg, id, CB_GETCURSEL, 0, 0);
+            if (cs >= 0) SendDlgItemMessageW(dlg, id, CB_GETLBTEXT, (WPARAM)cs, (LPARAM)b);
+            if (b[0]) {
+                g.msgFont = b;
+                TmrSaveAll(i);
+                TmrSync(i);   // 字型也套用到計時器視窗
+            }
+        }
+        break;
+    case SD_T_MSIZE:
+        if (sel) {
+            g.msgSize = ComboValue(dlg, id, g.msgSize);
+            TmrSaveAll(i);
+        }
+        break;
+    case SD_T_MOL:
+        if (sel) {
+            g.msgOutline = ComboValue(dlg, id, g.msgOutline);
+            TmrSaveAll(i);
+            TmrPageLoad(dlg, c);
+        }
+        break;
+    case SD_T_MOPA:
+        if (sel) {
+            g.msgOpacity = ComboValue(dlg, id, g.msgOpacity);
+            TmrSaveAll(i);
+        }
+        break;
+    case SD_T_MTEST:
+        if (click) {
+            TmrPageApplyEdits(dlg, c);
+            TmrMsgTest(i, 2);
+        }
+        break;
+    default:
+        if (id >= SD_T_AD0 && id <= SD_T_AD6) {   // 鬧鐘：星期幾要響
+            if (click) {
+                int bit = 1 << (id - SD_T_AD0);
+                if (DlgChecked(dlg, id)) g.alarmDays |= bit;
+                else g.alarmDays &= ~bit;
+                TmrSaveAll(i);
+                TmrAlarmRearm(i, true);
+            }
+        } else if (id >= SD_T_PRE0 && id <= SD_T_PRE4) {   // 預設時間：一鍵套用
+            if (click) {
+                size_t k = (size_t)(id - SD_T_PRE0);
+                if (g.mode == 0 && k < g_tmrPresetSec.size()) {
+                    g.durSec = g_tmrPresetSec[k];
+                    TmrSaveAll(i);
+                    TmrReset(i);
+                    TmrSync(i);
+                    TmrPageLoad(dlg, c);
+                }
+            }
+        } else if (code == EN_KILLFOCUS) {   // 輸入欄位：離開欄位時套用
+            TmrPageApplyEdits(dlg, c);
+        }
+        break;
+    }
+    return true;
+}
+
+static void TmrPageInit(HWND dlg, SetCtx* c) {
+    c->tmrSel = 0;
+    c->tmrTab = 0;
+    {
+        HWND tab = GetDlgItem(dlg, SD_T_TAB);
+        for (int k = 0; k < 4; ++k) SendMessageW(tab, TMT_ADD, 0, (LPARAM)T(kTmrTabText[k]));
+        SendMessageW(tab, TMT_SETSEL, 0, 0);
+    }
+    ComboAdd(dlg, SD_T_MODE, T(S_TMR_MODE_CD), 0);
+    ComboAdd(dlg, SD_T_MODE, T(S_TMR_MODE_SW), 1);
+    ComboAdd(dlg, SD_T_MODE, T(S_TMR_MODE_AL), 2);
+    ComboAdd(dlg, SD_T_RUNMODE, T(S_TMR_RUN_ONCE), 0);
+    ComboAdd(dlg, SD_T_RUNMODE, T(S_TMR_RUN_LOOP), 1);
+    for (int k = 0; k < kOvFontCount; ++k) ComboAdd(dlg, SD_T_FONT, ComboLabel(0, kOvFontSizes[k]).c_str(), kOvFontSizes[k]);
+    ComboAdd(dlg, SD_T_MPOS, T(S_TMR_POS_FOLLOW), 0);   // 下方
+    ComboAdd(dlg, SD_T_MPOS, T(S_TMR_POS_RIGHT), 1);    // 右方
+    ComboAdd(dlg, SD_T_MPOS, T(S_TMR_POS_CUSTOM), 2);   // 自訂螢幕位置
+    {   // 訊息字型：列出系統上所有的字型 (不重複，排序)
+        std::set<std::wstring> faces;
+        LOGFONTW lf;
+        ZeroMemory(&lf, sizeof(lf));
+        lf.lfCharSet = DEFAULT_CHARSET;
+        HDC dc = GetDC(NULL);
+        EnumFontFamiliesExW(dc, &lf, TmrFontEnumProc, (LPARAM)&faces, 0);
+        ReleaseDC(NULL, dc);
+        for (std::set<std::wstring>::const_iterator it = faces.begin(); it != faces.end(); ++it)
+            SendDlgItemMessageW(dlg, SD_T_MFACE, CB_ADDSTRING, 0, (LPARAM)it->c_str());
+    }
+    for (int k = 0; k < kTmrMsgSizeCount; ++k) ComboAdd(dlg, SD_T_MSIZE, ComboLabel(0, kTmrMsgSizes[k]).c_str(), kTmrMsgSizes[k]);
+    ComboAdd(dlg, SD_T_MOL, T(S_TMR_OL_NONE), 0);
+    ComboAdd(dlg, SD_T_MOL, T(S_TMR_OL_THIN), 1);
+    ComboAdd(dlg, SD_T_MOL, T(S_TMR_OL_THICK), 2);
+    for (int k = 0; k < kOvOpacityCount; ++k) ComboAdd(dlg, SD_T_MOPA, ComboLabel(1, kOvOpacities[k]).c_str(), kOvOpacities[k]);
+    c->voices.clear();
+    TmrEnumVoices(c->voices);
+    for (int set = 0; set < 2; ++set) {   // 結束音效 / 預先提醒音效：發音人、語速 (-2 ~ 5，用文字表示)、音量
+        ComboAdd(dlg, TSND(set, 5), T(S_TMR_VOICE_DEF), 0);
+        for (size_t k = 0; k < c->voices.size(); ++k) ComboAdd(dlg, TSND(set, 5), c->voices[k].second.c_str(), (int)k + 1);
+        for (int v = -2; v <= 5; ++v) ComboAdd(dlg, TSND(set, 6), T(kTmrRateText[v + 2]), v);
+        for (int v = 100; v >= 10; v -= 10) ComboAdd(dlg, TSND(set, 7), ComboLabel(1, v).c_str(), v);
+        SendDlgItemMessageW(dlg, TSND(set, 1), EM_LIMITTEXT, 1000, 0);
+        SendDlgItemMessageW(dlg, TSND(set, 4), EM_LIMITTEXT, 200, 0);
+    }
+    for (int k = 0; k < 5; ++k) {   // 預設時間按鈕 (時間由設定檔的 TimerPresets 決定)
+        HWND b = GetDlgItem(dlg, SD_T_PRE0 + k);
+        if (k < (int)g_tmrPresetSec.size()) SetWindowTextW(b, TmrFmtPreset(g_tmrPresetSec[(size_t)k]).c_str());
+        else ShowWindow(b, SW_HIDE);
+    }
+    SendDlgItemMessageW(dlg, SD_T_NAME, EM_LIMITTEXT, 40, 0);
+    SendDlgItemMessageW(dlg, SD_T_H, EM_LIMITTEXT, 3, 0);
+    SendDlgItemMessageW(dlg, SD_T_M, EM_LIMITTEXT, 2, 0);
+    SendDlgItemMessageW(dlg, SD_T_S, EM_LIMITTEXT, 2, 0);
+    SendDlgItemMessageW(dlg, SD_T_REPEAT, EM_LIMITTEXT, 4, 0);
+    SendDlgItemMessageW(dlg, SD_T_PRESEC, EM_LIMITTEXT, 4, 0);
+    SendDlgItemMessageW(dlg, SD_T_PREFLASH, EM_LIMITTEXT, 4, 0);
+    for (int v = 0; v < 24; ++v) {   // 鬧鐘時間：時 (0 ~ 23)、分、秒 (0 ~ 59) 都是下拉式選單
+        wchar_t tb2[8];
+        wsprintfW(tb2, L"%02d", v);
+        ComboAdd(dlg, SD_T_AH, tb2, v);
+    }
+    for (int v = 0; v < 60; ++v) {
+        wchar_t tb2[8];
+        wsprintfW(tb2, L"%02d", v);
+        ComboAdd(dlg, SD_T_AM, tb2, v);
+        ComboAdd(dlg, SD_T_AS, tb2, v);
+    }
+    for (int v = 0; v <= 100; v += 10) ComboAdd(dlg, SD_T_BGOP, ComboLabel(1, v).c_str(), v);   // 背景透明度 0% ~ 100%
+    ComboAdd(dlg, SD_T_AREP, T(S_TMR_ALARM_ONCE), 0);
+    ComboAdd(dlg, SD_T_AREP, T(S_TMR_ALARM_WEEK), 1);
+    for (int k = 0; k < 7; ++k) SetWindowTextW(GetDlgItem(dlg, SD_T_AD0 + k), T(S_TMR_DAY0 + k));
+    SendDlgItemMessageW(dlg, SD_T_PMSG, EM_LIMITTEXT, 200, 0);
+    SendDlgItemMessageW(dlg, SD_T_MSG, EM_LIMITTEXT, 200, 0);
+    SendDlgItemMessageW(dlg, SD_T_MDUR, EM_LIMITTEXT, 4, 0);
+    SendDlgItemMessageW(dlg, SD_T_MTEXT, EM_LIMITTEXT, 7, 0);
+    SendDlgItemMessageW(dlg, SD_T_MOLC, EM_LIMITTEXT, 7, 0);
+    SendDlgItemMessageW(dlg, SD_T_MBG, EM_LIMITTEXT, 7, 0);
+    TmrPageLoad(dlg, c);
+}
+
+// 從計時器視窗的設定按鈕開啟時，選取該計時器
+static void TmrConsumeSelReq(HWND dlg, SetCtx* c) {
+    if (g_tmrSelReq < 0) return;
+    c->tmrSel = std::max(0, std::min(g_tmrCount - 1, g_tmrSelReq));
+    g_tmrSelReq = -1;
+    TmrPageLoad(dlg, c);
 }
 
 static void ImgNotifyDlg(int idx) {
@@ -6127,9 +10102,11 @@ static void SelectPage(HWND dlg, SetCtx* c, int page) {
     c->page = page;
     SendDlgItemMessageW(dlg, SD_NAV, LB_SETCURSEL, (WPARAM)page, 0);
     for (size_t i = 0; i < c->pageOf.size(); ++i) {
-        if (c->pageOf[i].second < 0) continue;
+        int pg = c->pageOf[i].second;
+        if (pg < 0) continue;
+        bool show = (pg >= 1000) ? TmrPgVisible(c, c->pageOf[i].first, pg, page) : (pg == page);   // 1000 + n = 倒數/計時器頁的第 n 個標籤頁，1100 + n = 第 n 個標籤頁且只在倒數模式顯示
         HWND h = GetDlgItem(dlg, c->pageOf[i].first);
-        if (h) ShowWindow(h, c->pageOf[i].second == page ? SW_SHOWNA : SW_HIDE);
+        if (h) ShowWindow(h, show ? SW_SHOWNA : SW_HIDE);
     }
     bool mon = (page == SP_MON), about = (page == SP_ABOUT);
     if (mon != g_monPreview) {
@@ -6171,6 +10148,10 @@ static void MonPageInit(HWND dlg, SetCtx* c) {
     SetDlgItemTextW(dlg, MD_SEP, s.separator.c_str());
     SendDlgItemMessageW(dlg, MD_SEP, EM_LIMITTEXT, 12, 0);
     EnableWindow(GetDlgItem(dlg, MD_SEP), s.layout == 1);   // 分隔文字只有橫式用得到
+    ComboAdd(dlg, MD_LIMSTYLE, T(S_MON_LS_TEXT), 0);
+    ComboAdd(dlg, MD_LIMSTYLE, T(S_MON_LS_SOLID), 1);
+    ComboAdd(dlg, MD_LIMSTYLE, T(S_MON_LS_HOLLOW), 2);
+    SendDlgItemMessageW(dlg, MD_LIMSTYLE, CB_SETCURSEL, (WPARAM)((s.limitStyle >= 0 && s.limitStyle <= 2) ? s.limitStyle : 0), 0);
     ComboAdd(dlg, MD_METHOD, T(S_METHOD_CYC), 0);
     ComboAdd(dlg, MD_METHOD, T(S_METHOD_TIME), 1);
     ComboAdd(dlg, MD_METHOD, T(S_METHOD_EST), 2);
@@ -6198,7 +10179,7 @@ static void MonPageInit(HWND dlg, SetCtx* c) {
 
 static void SetupSettingsDlg(HWND dlg, SetCtx* c) {
     // 左側選單
-    static const int navText[SP_COUNT] = { S_CAT_WINDOW, S_CAT_PRIO, S_CAT_CPU, S_M_MON, S_M_IMG, S_CAT_OTHER, S_ABOUT_TITLE };
+    static const int navText[SP_COUNT] = { S_CAT_WINDOW, S_CAT_PRIO, S_CAT_CPU, S_M_MON, S_M_IMG, S_M_TMR, S_CAT_OTHER, S_ABOUT_TITLE };
     for (int i = 0; i < SP_COUNT; ++i) SendDlgItemMessageW(dlg, SD_NAV, LB_ADDSTRING, 0, (LPARAM)T(navText[i]));
     // 遊戲視窗
     ComboAdd(dlg, SD_W_LOCKSTYLE, T(S_LOCKSTYLE_0), 0);
@@ -6252,6 +10233,8 @@ static void SetupSettingsDlg(HWND dlg, SetCtx* c) {
     LoadSetVals(dlg, c->base);
     MonPageInit(dlg, c);
     ImgPageInit(dlg, c);
+    TmrPageInit(dlg, c);
+    TmrConsumeSelReq(dlg, c);
     // 關於：診斷記錄用等寬字型、連結用底線字型
     c->font = CreateFontW(-MulDiv(9, OverlayDpi(), 72), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
                           OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, FIXED_PITCH | FF_MODERN, L"Consolas");
@@ -6323,8 +10306,15 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         SetupSettingsDlg(dlg, c);
         return FALSE;   // 焦點已自行設定
     case WM_SD_SELPAGE:
-        if (c) SelectPage(dlg, c, (int)wp);
+        if (c) {
+            SelectPage(dlg, c, (int)wp);
+            if ((int)wp == SP_TMR) TmrConsumeSelReq(dlg, c);
+        }
         return TRUE;
+    case WM_SD_TMRCHANGED:
+        if (c) TmrPageLoad(dlg, c);
+        return TRUE;
+
     case WM_SD_IMGCHANGED:
         if (c) {
             if ((int)wp < 0) ImgPageLoad(dlg, c);
@@ -6363,6 +10353,9 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
     case WM_CTLCOLORSTATIC: {
         int id = GetDlgCtrlID((HWND)lp);
         if (c && id == SD_I_COLORSW && c->imgSw) return (INT_PTR)c->imgSw;
+        if (c && id == SD_T_MTEXTSW && c->tmSw[0]) return (INT_PTR)c->tmSw[0];
+        if (c && id == SD_T_MOLSW && c->tmSw[1]) return (INT_PTR)c->tmSw[1];
+        if (c && id == SD_T_MBGSW && c->tmSw[2]) return (INT_PTR)c->tmSw[2];
         if (c && id == MD_TEXTSWATCH && c->sw[0]) return (INT_PTR)c->sw[0];
         if (c && id == MD_OUTSWATCH && c->sw[1]) return (INT_PTR)c->sw[1];
         if (c && id == MD_BGSWATCH && c->sw[2]) return (INT_PTR)c->sw[2];
@@ -6385,6 +10378,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         int id = LOWORD(wp);
         int code = HIWORD(wp);
         if (c && ImgPageCommand(dlg, c, id, code)) return TRUE;   // 圖片置頂頁
+        if (c && TmrPageCommand(dlg, c, id, code)) return TRUE;   // 倒數/計時器頁
         if (id == SD_NAV && code == LBN_SELCHANGE) {
             int sel = (int)SendDlgItemMessageW(dlg, SD_NAV, LB_GETCURSEL, 0, 0);
             if (c && sel >= 0 && sel != c->page) SelectPage(dlg, c, sel);
@@ -6440,6 +10434,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         }
         if (id == MD_APPLY && c) {
             ImgPageApplyEdits(dlg, c);
+            TmrPageApplyEdits(dlg, c);
             bool lc = false;
             if (CommitSettings(dlg, c, false, &lc) && lc) {   // 變更語言後重新建立視窗，套用新語言
                 c->reopen = true;
@@ -6449,6 +10444,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         }
         if (id == IDOK && c) {
             ImgPageApplyEdits(dlg, c);
+            TmrPageApplyEdits(dlg, c);
             bool lc = false;
             if (!CommitSettings(dlg, c, true, &lc)) return TRUE;
             EndDialog(dlg, IDOK);
@@ -6470,6 +10466,14 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
             }
             if (c->imgSw) DeleteObject(c->imgSw);
             c->imgSw = NULL;
+            for (int i = 0; i < 3; ++i) {
+                if (c->tmSw[i]) DeleteObject(c->tmSw[i]);
+                c->tmSw[i] = NULL;
+            }
+            for (int i = 0; i < kTmrCount; ++i) {   // 關閉設定視窗時，停止測試中的訊息 / 音效
+                if (g_tmrRun[i].sndTest) TmrSoundStop(i);
+                if (g_tmrRun[i].msgTest) TmrStopAlarm(i);
+            }
             if (c->font) {
                 DeleteObject(c->font);
                 c->font = NULL;
@@ -6500,7 +10504,7 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     t.push_back(0);
     t.push_back(0);                 // x, y
     t.push_back(416);
-    t.push_back(396);               // cx, cy (對話框單位)
+    t.push_back(404);               // cx, cy (對話框單位)
     t.push_back(0);                 // 選單
     t.push_back(0);                 // 類別
     TmplStr(t, T(S_SET_TITLE));
@@ -6527,7 +10531,7 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     const DWORD LISTBOX = LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_BORDER | WS_TABSTOP;
 
     // 左側選單
-    raw(-1, LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | WS_BORDER | WS_TABSTOP, 8, 8, 78, 358, SD_NAV, LST, L"");   // 自行繪製：文字垂直置中
+    raw(-1, LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | WS_BORDER | WS_TABSTOP, 8, 8, 78, 366, SD_NAV, LST, L"");   // 自行繪製：文字垂直置中
 
     // ---- 遊戲視窗 ----
     auto win = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_WINDOW, st, x, y, cx, cy, id, cls, text); };
@@ -6606,39 +10610,41 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     mon(LISTBOX, 230, 36, 86, 86, MD_ORDER, LST, L"");
 
     // 顯示設定：排列方式 (橫式可設定分隔文字)、更新頻率、CPU 使用率算法
-    mon(BS_GROUPBOX, 8, 130, 314, 84, NOID, BTN, T(S_MON_DISPLAY));
+    mon(BS_GROUPBOX, 8, 130, 314, 92, NOID, BTN, T(S_MON_DISPLAY));
     mon(SS_LEFT, 16, 144, 68, 10, NOID, STC, T(S_MON_LAYOUT));
     mon(COMBO, 88, 142, 100, 80, MD_LAYOUT, CMB, L"");
     mon(SS_LEFT, 194, 144, 44, 10, NOID, STC, T(S_MON_SEPARATOR));
     mon(HEXEDIT_PLAIN, 240, 142, 72, 12, MD_SEP, EDT, L"");
-    mon(SS_LEFT, 16, 162, 68, 10, NOID, STC, T(S_MON_INTERVAL));
-    mon(COMBO, 88, 160, 224, 80, MD_INTERVAL, CMB, L"");
-    mon(SS_LEFT, 16, 180, 68, 10, NOID, STC, T(S_MON_METHOD));
-    mon(COMBO, 88, 178, 224, 80, MD_METHOD, CMB, L"");
-    mon(SS_LEFT, 16, 198, 68, 10, NOID, STC, T(S_MON_LATMETHOD));
-    mon(COMBO, 88, 196, 224, 80, MD_LATMETHOD, CMB, L"");
+    mon(SS_LEFT, 16, 160, 68, 10, NOID, STC, T(S_MON_INTERVAL));
+    mon(COMBO, 88, 158, 224, 80, MD_INTERVAL, CMB, L"");
+    mon(SS_LEFT, 16, 176, 68, 10, NOID, STC, T(S_MON_LIMITSTYLE));
+    mon(COMBO, 88, 174, 224, 80, MD_LIMSTYLE, CMB, L"");
+    mon(SS_LEFT, 16, 192, 68, 10, NOID, STC, T(S_MON_METHOD));
+    mon(COMBO, 88, 190, 224, 80, MD_METHOD, CMB, L"");
+    mon(SS_LEFT, 16, 208, 68, 10, NOID, STC, T(S_MON_LATMETHOD));
+    mon(COMBO, 88, 206, 224, 80, MD_LATMETHOD, CMB, L"");
 
     // 外觀
-    mon(BS_GROUPBOX, 8, 218, 314, 114, NOID, BTN, T(S_MON_STYLE));
-    mon(SS_LEFT, 16, 234, 90, 10, NOID, STC, T(S_MON_FONTSIZE));
-    mon(COMBO, 110, 232, 90, 80, MD_FONT, CMB, L"");
-    mon(SS_LEFT, 16, 250, 90, 10, NOID, STC, T(S_LBL_TEXTCOLOR));
-    mon(HEXEDIT, 110, 248, 52, 12, MD_TEXTCOLOR, EDT, L"");
-    mon(WS_BORDER | SS_LEFT, 168, 248, 14, 12, MD_TEXTSWATCH, STC, L"");
-    mon(SS_LEFT, 16, 266, 90, 10, NOID, STC, T(S_LBL_OUTLINECOLOR));
-    mon(HEXEDIT, 110, 264, 52, 12, MD_OUTLINE, EDT, L"");
-    mon(WS_BORDER | SS_LEFT, 168, 264, 14, 12, MD_OUTSWATCH, STC, L"");
-    mon(SS_LEFT, 16, 282, 90, 10, NOID, STC, T(S_MON_OPACITY));
-    mon(COMBO, 110, 280, 90, 80, MD_OPACITY, CMB, L"");
-    mon(SS_LEFT, 16, 298, 90, 10, NOID, STC, T(S_LBL_BGCOLOR));
-    mon(HEXEDIT, 110, 296, 52, 12, MD_BGCOLOR, EDT, L"");
-    mon(WS_BORDER | SS_LEFT, 168, 296, 14, 12, MD_BGSWATCH, STC, L"");
-    mon(CHK, 16, 312, 290, 12, MD_LOCKNOBG, BTN, T(S_MON_LOCKNOBG));
+    mon(BS_GROUPBOX, 8, 226, 314, 114, NOID, BTN, T(S_MON_STYLE));
+    mon(SS_LEFT, 16, 242, 90, 10, NOID, STC, T(S_MON_FONTSIZE));
+    mon(COMBO, 110, 240, 90, 80, MD_FONT, CMB, L"");
+    mon(SS_LEFT, 16, 258, 90, 10, NOID, STC, T(S_LBL_TEXTCOLOR));
+    mon(HEXEDIT, 110, 256, 52, 12, MD_TEXTCOLOR, EDT, L"");
+    mon(WS_BORDER | SS_LEFT, 168, 256, 14, 12, MD_TEXTSWATCH, STC, L"");
+    mon(SS_LEFT, 16, 274, 90, 10, NOID, STC, T(S_LBL_OUTLINECOLOR));
+    mon(HEXEDIT, 110, 272, 52, 12, MD_OUTLINE, EDT, L"");
+    mon(WS_BORDER | SS_LEFT, 168, 272, 14, 12, MD_OUTSWATCH, STC, L"");
+    mon(SS_LEFT, 16, 290, 90, 10, NOID, STC, T(S_MON_OPACITY));
+    mon(COMBO, 110, 288, 90, 80, MD_OPACITY, CMB, L"");
+    mon(SS_LEFT, 16, 306, 90, 10, NOID, STC, T(S_LBL_BGCOLOR));
+    mon(HEXEDIT, 110, 304, 52, 12, MD_BGCOLOR, EDT, L"");
+    mon(WS_BORDER | SS_LEFT, 168, 304, 14, 12, MD_BGSWATCH, STC, L"");
+    mon(CHK, 16, 320, 290, 12, MD_LOCKNOBG, BTN, T(S_MON_LOCKNOBG));
 
     // 其他
-    mon(CHK, 8, 338, 314, 12, MD_FGONLY, BTN, T(S_MON_FGONLY_DLG));
-    mon(CHK, 8, 354, 220, 12, MD_LOCK, BTN, T(S_MON_LOCK));
-    mon(BS_PUSHBUTTON | WS_TABSTOP, 236, 352, 86, 14, MD_RESETPOS, BTN, T(S_MON_RESETPOS));
+    mon(CHK, 8, 346, 314, 12, MD_FGONLY, BTN, T(S_MON_FGONLY_DLG));
+    mon(CHK, 8, 362, 220, 12, MD_LOCK, BTN, T(S_MON_LOCK));
+    mon(BS_PUSHBUTTON | WS_TABSTOP, 236, 360, 86, 14, MD_RESETPOS, BTN, T(S_MON_RESETPOS));
 
     // ---- 圖片置頂 ----
     auto img = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_IMG, st, x, y, cx, cy, id, cls, text); };
@@ -6647,7 +10653,9 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     img(CHK, 8, 20, 314, 12, SD_I_LOCKALL, BTN, T(S_IMG_LOCKALL));
     img(BS_GROUPBOX, 8, 36, 314, 262, NOID, BTN, T(S_IMG_GROUPBOX));
     img(SS_LEFT, 16, 52, 60, 10, NOID, STC, T(S_IMG_SEL));
-    img(COMBO, 80, 50, 232, 120, SD_I_SEL, CMB, L"");
+    img(COMBO, 80, 50, 150, 120, SD_I_SEL, CMB, L"");
+    img(BS_PUSHBUTTON | WS_TABSTOP, 234, 49, 38, 14, SD_I_ADD, BTN, T(S_GRP_ADD));
+    img(BS_PUSHBUTTON | WS_TABSTOP, 274, 49, 38, 14, SD_I_DEL, BTN, T(S_GRP_DEL));
     img(CHK, 16, 68, 90, 12, SD_I_ENABLE, BTN, T(S_IMG_ENABLE));
     img(CHK, 110, 68, 130, 12, SD_I_LOCK, BTN, T(S_IMG_LOCK));
     img(SS_LEFT, 16, 86, 60, 10, NOID, STC, T(S_IMG_NAME));
@@ -6685,6 +10693,123 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     img(BS_PUSHBUTTON | WS_TABSTOP, 16, 246, 130, 14, SD_I_RESETSIZE, BTN, T(S_IMG_RESETSIZE));
     img(SS_LEFT, 16, 266, 296, 30, NOID, STC, T(S_IMG_NOTE));
 
+    // ---- 倒數/計時器 ----
+    auto tmr = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_TMR, st, x, y, cx, cy, id, cls, text); };
+    auto tb = [&](int tab, DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(1000 + tab, st, x, y, cx, cy, id, cls, text); };
+    tmr(CHK, 8, 6, 314, 12, SD_T_MASTER, BTN, T(S_TMR_MASTER));
+    tmr(SS_LEFT, 8, 24, 60, 10, NOID, STC, T(S_TMR_SEL));
+    tmr(COMBO, 70, 22, 170, 120, SD_T_SEL, CMB, L"");
+    tmr(BS_PUSHBUTTON | WS_TABSTOP, 244, 21, 38, 14, SD_T_ADD, BTN, T(S_GRP_ADD));
+    tmr(BS_PUSHBUTTON | WS_TABSTOP, 284, 21, 38, 14, SD_T_DEL, BTN, T(S_GRP_DEL));
+    {   // 標籤列 (自己畫的經典樣式)：連同頁面的外框一起，中間用區域挖空，內容的控制項疊在上面
+        TmrRegisterTabBar();
+        TmplItemCls(t, WS_CHILD | WS_VISIBLE, (short)(8 + OX), 40, 314, 316, SD_T_TAB, L"ClientManagerTabBar", L"");
+        ++n;
+        c->pageOf.push_back(std::make_pair((WORD)SD_T_TAB, (int)SP_TMR));
+    }
+    // 一組音效設定 (結束音效 / 預先提醒音效)：y0 = 第一列的位置；回傳下一個可用的 y
+    auto sndset = [&](int tab, int set, int y0, bool withLoop) -> int {
+        tb(tab, CHK, 16, y0, 296, 12, (WORD)TSND(set, 0), BTN, T(S_TMR_SND_FILE));
+        tb(tab, HEXEDIT_PLAIN, 30, y0 + 16, 200, 12, (WORD)TSND(set, 1), EDT, L"");
+        tb(tab, BS_PUSHBUTTON | WS_TABSTOP, 236, y0 + 15, 76, 14, (WORD)TSND(set, 2), BTN, T(S_IMG_BROWSE));
+        tb(tab, CHK, 16, y0 + 36, 296, 12, (WORD)TSND(set, 3), BTN, T(S_TMR_SND_TTS));
+        tb(tab, SS_LEFT, 30, y0 + 54, 60, 10, NOID, STC, T(S_TMR_TTS_TEXT));
+        tb(tab, HEXEDIT_PLAIN, 92, y0 + 52, 220, 12, (WORD)TSND(set, 4), EDT, L"");
+        tb(tab, SS_LEFT, 30, y0 + 72, 60, 10, NOID, STC, T(S_TMR_VOICE));
+        tb(tab, COMBO, 92, y0 + 70, 220, 150, (WORD)TSND(set, 5), CMB, L"");
+        tb(tab, SS_LEFT, 30, y0 + 90, 60, 10, NOID, STC, T(S_TMR_RATE));
+        tb(tab, COMBO, 92, y0 + 88, 140, 120, (WORD)TSND(set, 6), CMB, L"");
+        tb(tab, SS_LEFT, 16, y0 + 108, 74, 10, NOID, STC, T(S_TMR_VOL));
+        tb(tab, COMBO, 92, y0 + 106, 100, 120, (WORD)TSND(set, 7), CMB, L"");
+        int y = y0 + 126;
+        if (withLoop) {
+            tb(tab, CHK, 16, y, 296, 12, (WORD)TSND(set, 8), BTN, T(S_TMR_LOOP));
+            y += 18;
+        }
+        tb(tab, BS_PUSHBUTTON | WS_TABSTOP, 16, y, 90, 14, (WORD)TSND(set, 9), BTN, T(S_TMR_SND_TEST));
+        tb(tab, BS_PUSHBUTTON | WS_TABSTOP, 110, y, 60, 14, (WORD)TSND(set, 10), BTN, T(S_TMR_SND_STOP));
+        return y + 22;
+    };
+    // 基本 (tb(100, ...) = 只在倒數模式顯示，tb(200, ...) = 只在鬧鐘模式顯示)。每一列的間距都是 18
+    tb(0, CHK, 16, 62, 150, 12, SD_T_ENABLE, BTN, T(S_TMR_ENABLE));
+    tb(0, CHK, 170, 62, 150, 12, SD_T_LOCK, BTN, T(S_TMR_LOCK));
+    tb(0, SS_LEFT, 16, 82, 60, 10, NOID, STC, T(S_TMR_NAME));
+    tb(0, HEXEDIT_PLAIN, 80, 80, 232, 12, SD_T_NAME, EDT, L"");
+    tb(0, SS_LEFT, 16, 100, 60, 10, NOID, STC, T(S_TMR_MODE));
+    tb(0, COMBO, 80, 98, 232, 60, SD_T_MODE, CMB, L"");
+    tb(0, SS_LEFT, 16, 118, 60, 10, NOID, STC, T(S_TMR_M_FACE));
+    tb(0, COMBO, 80, 116, 232, 150, SD_T_MFACE, CMB, L"");
+    tb(0, SS_LEFT, 16, 136, 60, 10, NOID, STC, T(S_TMR_FONT));
+    tb(0, COMBO, 80, 134, 100, 100, SD_T_FONT, CMB, L"");
+    tb(0, SS_LEFT, 16, 154, 62, 10, NOID, STC, T(S_TMR_BGOP));
+    tb(0, COMBO, 80, 152, 100, 120, SD_T_BGOP, CMB, L"");
+    tb(0, CHK, 16, 172, 296, 12, SD_T_MINI, BTN, T(S_TMR_MINI));
+    tb(0, SS_LEFT, 28, 188, 284, 22, NOID, STC, T(S_TMR_MININOTE));
+    tb(100, SS_ETCHEDHORZ, 16, 210, 296, 2, NOID, STC, L"");
+    tb(100, SS_LEFT, 16, 224, 60, 10, NOID, STC, T(S_TMR_DUR));
+    tb(100, NUMEDIT, 80, 222, 30, 12, SD_T_H, EDT, L"");
+    tb(100, SS_LEFT, 113, 224, 16, 10, NOID, STC, T(S_TMR_H));
+    tb(100, NUMEDIT, 132, 222, 24, 12, SD_T_M, EDT, L"");
+    tb(100, SS_LEFT, 159, 224, 16, 10, NOID, STC, T(S_TMR_MIN));
+    tb(100, NUMEDIT, 178, 222, 24, 12, SD_T_S, EDT, L"");
+    tb(100, SS_LEFT, 205, 224, 16, 10, NOID, STC, T(S_TMR_SEC));
+    tb(100, SS_LEFT, 16, 244, 60, 10, NOID, STC, T(S_TMR_PRESET));
+    for (int k = 0; k < 5; ++k) tb(100, BS_PUSHBUTTON | WS_TABSTOP, 80 + k * 46, 242, 42, 14, (WORD)(SD_T_PRE0 + k), BTN, L"");
+    tb(100, SS_LEFT, 16, 264, 60, 10, NOID, STC, T(S_TMR_RUNMODE));
+    tb(100, COMBO, 80, 262, 232, 60, SD_T_RUNMODE, CMB, L"");
+    tb(100, SS_LEFT, 28, 282, 126, 10, NOID, STC, T(S_TMR_REPEAT));
+    tb(100, NUMEDIT, 158, 280, 40, 12, SD_T_REPEAT, EDT, L"");
+    tb(100, CHK, 28, 298, 284, 12, SD_T_NOTIFYEACH, BTN, T(S_TMR_NOTIFYEACH));
+    tb(200, SS_ETCHEDHORZ, 16, 210, 296, 2, NOID, STC, L"");
+    tb(200, SS_LEFT, 16, 224, 60, 10, NOID, STC, T(S_TMR_ALARM_TIME));
+    tb(200, COMBO, 80, 222, 36, 120, SD_T_AH, CMB, L"");
+    tb(200, SS_LEFT, 119, 224, 6, 10, NOID, STC, L":");
+    tb(200, COMBO, 128, 222, 36, 120, SD_T_AM, CMB, L"");
+    tb(200, SS_LEFT, 167, 224, 6, 10, NOID, STC, L":");
+    tb(200, COMBO, 176, 222, 36, 120, SD_T_AS, CMB, L"");
+    tb(200, SS_LEFT, 218, 224, 96, 10, NOID, STC, T(S_TMR_ALARM_24H));
+    tb(200, SS_LEFT, 16, 244, 60, 10, NOID, STC, T(S_TMR_ALARM_REP));
+    tb(200, COMBO, 80, 242, 232, 60, SD_T_AREP, CMB, L"");
+    for (int k = 0; k < 7; ++k) tb(200, CHK, 16 + k * 43, 262, 42, 12, (WORD)(SD_T_AD0 + k), BTN, L"");
+    // 預先提醒
+    tb(1, SS_LEFT, 16, 64, 210, 10, (WORD)SD_T_PRELBL, STC, T(S_TMR_PRESEC));
+    tb(1, NUMEDIT, 230, 62, 36, 12, SD_T_PRESEC, EDT, L"");
+    tb(1, SS_LEFT, 16, 82, 210, 10, NOID, STC, T(S_TMR_PREFLASH));
+    tb(1, NUMEDIT, 230, 80, 36, 12, SD_T_PREFLASH, EDT, L"");
+    tb(1, SS_LEFT, 16, 100, 60, 10, NOID, STC, T(S_TMR_PRE_MSG));
+    tb(1, HEXEDIT_PLAIN, 80, 98, 232, 12, SD_T_PMSG, EDT, L"");
+    tb(1, BS_PUSHBUTTON | WS_TABSTOP, 16, 116, 100, 14, SD_T_PMTEST, BTN, T(S_TMR_TEST_MSG));
+    int preEnd = sndset(1, 1, 138, false);
+    tb(1, SS_LEFT, 16, preEnd, 296, 36, NOID, STC, T(S_TMR_PRE_NOTE));
+    tb(1, SS_LEFT, 16, preEnd + 36, 296, 30, NOID, STC, T(S_TMR_SND_NOTE));
+    // 結束通知 (字型在基本分頁)
+    tb(2, SS_LEFT, 16, 64, 60, 10, NOID, STC, T(S_TMR_MSG_TEXT));
+    tb(2, HEXEDIT_PLAIN, 80, 62, 232, 12, SD_T_MSG, EDT, L"");
+    tb(2, SS_LEFT, 16, 82, 60, 10, NOID, STC, T(S_TMR_MSG_POS));
+    tb(2, COMBO, 80, 80, 150, 60, SD_T_MPOS, CMB, L"");
+    tb(2, BS_PUSHBUTTON | WS_TABSTOP, 234, 79, 78, 14, SD_T_MRESET, BTN, T(S_TMR_POS_RESET));
+    tb(2, SS_LEFT, 16, 100, 60, 10, NOID, STC, T(S_TMR_M_SIZE));
+    tb(2, COMBO, 80, 98, 100, 120, SD_T_MSIZE, CMB, L"");
+    tb(2, SS_LEFT, 16, 118, 60, 10, NOID, STC, T(S_TMR_M_TEXTC));
+    tb(2, HEXEDIT_PLAIN, 80, 116, 46, 12, SD_T_MTEXT, EDT, L"");
+    tb(2, WS_BORDER | SS_LEFT, 130, 116, 14, 12, SD_T_MTEXTSW, STC, L"");
+    tb(2, SS_LEFT, 16, 136, 60, 10, NOID, STC, T(S_TMR_M_OUTLINE));
+    tb(2, HEXEDIT_PLAIN, 80, 134, 46, 12, SD_T_MOLC, EDT, L"");
+    tb(2, WS_BORDER | SS_LEFT, 130, 134, 14, 12, SD_T_MOLSW, STC, L"");
+    tb(2, COMBO, 152, 134, 60, 60, SD_T_MOL, CMB, L"");
+    tb(2, SS_LEFT, 16, 154, 60, 10, NOID, STC, T(S_TMR_M_BG));
+    tb(2, HEXEDIT_PLAIN, 80, 152, 46, 12, SD_T_MBG, EDT, L"");
+    tb(2, WS_BORDER | SS_LEFT, 130, 152, 14, 12, SD_T_MBGSW, STC, L"");
+    tb(2, SS_LEFT, 16, 172, 60, 10, NOID, STC, T(S_TMR_M_OPACITY));
+    tb(2, COMBO, 80, 170, 100, 120, SD_T_MOPA, CMB, L"");
+    tb(2, SS_LEFT, 16, 190, 204, 10, NOID, STC, T(S_TMR_M_DUR));
+    tb(2, NUMEDIT, 224, 188, 36, 12, SD_T_MDUR, EDT, L"");
+    tb(2, BS_PUSHBUTTON | WS_TABSTOP, 16, 208, 100, 14, SD_T_MTEST, BTN, T(S_TMR_M_TEST));
+    tb(2, SS_LEFT, 16, 230, 296, 36, NOID, STC, T(S_TMR_M_NOTE));
+    // 結束音效
+    int sndEnd = sndset(3, 0, 62, true);
+    tb(3, SS_LEFT, 16, sndEnd, 296, 44, NOID, STC, T(S_TMR_SND_NOTE));
+
     // ---- 其他 ----
     auto oth = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_OTHER, st, x, y, cx, cy, id, cls, text); };
     oth(SS_LEFT, 8, 12, 120, 10, NOID, STC, T(S_M_DBLCLICK));
@@ -6696,19 +10821,19 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     auto abt = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_ABOUT, st, x, y, cx, cy, id, cls, text); };
     std::wstring verText = L"Mabinogi Client Manager  v" APP_VERSION_WSTR;
     const DWORD LOGEDIT = ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | ES_AUTOHSCROLL | WS_VSCROLL | WS_HSCROLL | WS_BORDER | WS_TABSTOP;
-    abt(BS_GROUPBOX, 8, 6, 314, 120, NOID, BTN, T(S_ABOUT_GROUP));
+    abt(BS_GROUPBOX, 8, 6, 314, 154, NOID, BTN, T(S_ABOUT_GROUP));
     abt(SS_LEFT, 14, 18, 302, 10, NOID, STC, verText.c_str());
     abt(SS_LEFT | SS_NOTIFY, 14, 29, 175, 10, AB_LINK, STC, APP_URL_WSTR);   // 版本號下一行：GitHub 連結 (點了開啟網址)
-    abt(SS_LEFT, 14, 44, 302, 78, NOID, STC, T(S_ABOUT_TEXT));
-    abt(BS_GROUPBOX, 8, 130, 314, 226, NOID, BTN, T(S_MON_DEBUG));
-    abt(LOGEDIT, 14, 142, 302, 190, AB_LOG, EDT, L"");
+    abt(SS_LEFT, 14, 44, 302, 112, NOID, STC, T(S_ABOUT_TEXT));
+    abt(BS_GROUPBOX, 8, 164, 314, 192, NOID, BTN, T(S_MON_DEBUG));
+    abt(LOGEDIT, 14, 176, 302, 156, AB_LOG, EDT, L"");
     abt(BS_PUSHBUTTON | WS_TABSTOP, 14, 336, 50, 14, AB_COPY, BTN, T(S_DLG_COPY));
     abt(BS_PUSHBUTTON | WS_TABSTOP, 68, 336, 64, 14, AB_PAUSE, BTN, T(S_DLG_STOP_UPDATE));
 
     // ---- 確定 / 取消 / 套用 (每頁都顯示) ----
-    raw(-1, BS_DEFPUSHBUTTON | WS_TABSTOP, 256, 374, 48, 14, IDOK, BTN, T(S_DLG_OK));
-    raw(-1, BS_PUSHBUTTON | WS_TABSTOP, 308, 374, 48, 14, IDCANCEL, BTN, T(S_DLG_CANCEL));
-    raw(-1, BS_PUSHBUTTON | WS_TABSTOP, 360, 374, 48, 14, MD_APPLY, BTN, T(S_DLG_APPLY));
+    raw(-1, BS_DEFPUSHBUTTON | WS_TABSTOP, 256, 382, 48, 14, IDOK, BTN, T(S_DLG_OK));
+    raw(-1, BS_PUSHBUTTON | WS_TABSTOP, 308, 382, 48, 14, IDCANCEL, BTN, T(S_DLG_CANCEL));
+    raw(-1, BS_PUSHBUTTON | WS_TABSTOP, 360, 382, 48, 14, MD_APPLY, BTN, T(S_DLG_APPLY));
     t[cditPos] = (WORD)n;
 }
 
@@ -6722,6 +10847,9 @@ static void ShowSettingsDialog(int page = -1) {
     ctx.before = CaptureOv();   // 開啟視窗時的監控設定 (按取消時回復)
     ctx.sw[0] = ctx.sw[1] = ctx.sw[2] = NULL;
     ctx.imgSw = NULL;
+    ctx.tmSw[0] = ctx.tmSw[1] = ctx.tmSw[2] = NULL;
+    ctx.tmrSel = 0;
+    ctx.tmrTab = 0;
     ctx.dragIdx = -1;
     ctx.insertPos = -1;
     ctx.page = (page >= 0 && page < SP_COUNT) ? page : SP_WINDOW;
@@ -6759,6 +10887,8 @@ static void BuildMonitorMenu(HMENU parent) {
     HMENU mon = CreatePopupMenu();
     AppendMenuW(mon, MF_STRING | Chk(g_ovEnabled), ID_OV_ENABLE, T(S_MON_ENABLE));
     AppendMenuW(mon, MF_STRING | Chk(g_ovLocked), ID_OV_LOCK, T(S_MON_LOCK));
+    AppendMenuW(mon, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(mon, MF_STRING, ID_OV_SETTINGS, T(S_MON_SETTINGS));
     AppendMenuW(parent, MF_POPUP, (UINT_PTR)mon, T(S_M_MON));
 }
 
@@ -6767,7 +10897,7 @@ static void BuildImageMenu(HMENU parent) {
     AppendMenuW(m, MF_STRING | Chk(g_imgMaster), ID_IMG_MASTER, T(S_IMG_MASTER));
     AppendMenuW(m, MF_STRING | Chk(g_imgLockAll), ID_IMG_LOCKALL, T(S_IMG_LOCKALL));
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
-    for (int i = 0; i < kImgGroups; ++i) {
+    for (int i = 0; i < g_imgCount; ++i) {
         wchar_t b[64];
         wsprintfW(b, T(S_IMG_GROUP), i + 1);
         std::wstring s = b;
@@ -6784,6 +10914,32 @@ static void BuildImageMenu(HMENU parent) {
     AppendMenuW(parent, MF_POPUP, (UINT_PTR)m, T(S_M_IMG));
 }
 
+static void BuildTimerMenu(HMENU parent) {
+    HMENU m = CreatePopupMenu();
+    AppendMenuW(m, MF_STRING | Chk(g_tmrMaster), ID_TMR_MASTER, T(S_TMR_MASTER));
+    AppendMenuW(m, MF_STRING, ID_TMR_SETTINGS, T(S_TMR_SETTINGS));
+    if (TmrAnyMini()) {   // 有計時器正在微型化 / 滑鼠穿透：提供從選單恢復互動的方法
+        AppendMenuW(m, MF_SEPARATOR, 0, NULL);
+        AppendMenuW(m, MF_STRING, ID_TMR_RESTORE, T(S_TMR_RESTORE));
+    }
+    AppendMenuW(parent, MF_POPUP, (UINT_PTR)m, T(S_M_TMR));
+}
+
+static void HandleTimerCommand(int id) {
+    if (id == ID_TMR_SETTINGS) {
+        ShowSettingsDialog(SP_TMR);
+        return;
+    }
+    if (id == ID_TMR_MASTER) {
+        g_tmrMaster = !g_tmrMaster;
+        SaveInt(L"TimerMaster", g_tmrMaster ? 1 : 0);
+        TmrSyncAll();
+    } else if (id == ID_TMR_RESTORE) {
+        TmrRestoreInteraction();
+    }
+    TmrNotifyDlg();   // 設定視窗開啟時同步更新畫面上的勾選
+}
+
 static void HandleImageCommand(int id) {
     if (id == ID_IMG_SETTINGS) {
         ShowSettingsDialog(SP_IMG);
@@ -6797,7 +10953,7 @@ static void HandleImageCommand(int id) {
         g_imgLockAll = !g_imgLockAll;
         SaveInt(L"ImgLockAll", g_imgLockAll ? 1 : 0);
         ImgSyncAll();
-    } else if (id >= ID_IMG_GROUP_BASE && id < ID_IMG_GROUP_BASE + kImgGroups) {
+    } else if (id >= ID_IMG_GROUP_BASE && id < ID_IMG_GROUP_BASE + g_imgCount) {
         int i = id - ID_IMG_GROUP_BASE;
         g_img[i].enabled = !g_img[i].enabled;
         SaveIntS(ImgSec(i), L"Enabled", g_img[i].enabled ? 1 : 0);
@@ -6807,6 +10963,10 @@ static void HandleImageCommand(int id) {
 }
 
 static void HandleOverlayCommand(int id) {
+    if (id == ID_OV_SETTINGS) {   // 效能監控設定...：開啟設定視窗的「效能監控」頁
+        ShowSettingsDialog(SP_MON);
+        return;
+    }
     if (g_monDlgOpen) {   // 設定視窗開啟期間，監控選項請在設定視窗內調整
         if (g_monDlgHwnd) SetForegroundWindow(g_monDlgHwnd);
         return;
@@ -6906,6 +11066,7 @@ static void HideToast() {
 }
 
 static void ShowToast(const std::wstring& text) {
+    SndDbgLog(L"ShowToast：%ls", text.c_str());
     if (!g_toastTip) {
         g_toastTip = CreateWindowExW(WS_EX_TOPMOST, TOOLTIPS_CLASSW, NULL, WS_POPUP | TTS_NOPREFIX | TTS_ALWAYSTIP,
                                      CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, g_hWnd, NULL, g_hInst, NULL);
@@ -7334,6 +11495,7 @@ static void ShowMenu(HWND hwnd) {
     BuildMonitorMenu(m);
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     BuildImageMenu(m);
+    BuildTimerMenu(m);
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
 
     HMENU rs = CreatePopupMenu();
@@ -7450,6 +11612,8 @@ static void HandleCommand(int id) {
             HandleOverlayCommand(id);
         } else if (id >= ID_IMG_MASTER && id <= ID_IMG_LAST) {
             HandleImageCommand(id);
+        } else if (id >= ID_TMR_MASTER && id <= ID_TMR_LAST) {
+            HandleTimerCommand(id);
         } else if (id >= ID_LANG_BASE && id <= ID_LANG_BASE + kLangCount) {
             g_langSetting = id - ID_LANG_BASE;
             ApplyLanguage();
@@ -7484,6 +11648,12 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             ModeCheck();
         } else if (wp == 7) {
             UpdateMouseClip();
+        } else if (wp == 20) {
+            TmrTick();           // 倒數/計時器：計時中每 33 毫秒更新一次
+        } else if (wp == 21) {
+            TmrCheckCovered();   // 計時工具：被工作列 / 遊戲視窗蓋住時重新置頂
+        } else if (wp == 22) {
+            TmrHoverPoll();      // 計時工具：鎖定位置時，滑鼠不在圖示上就讓點擊穿透
         } else if (wp == 9) {
             ImgCheckCovered();   // 圖片置頂：被工作列 / 遊戲視窗蓋住時重新置頂
         } else if (wp == 8) {
@@ -7495,6 +11665,14 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_DISPLAYCHANGE:
         ImgSyncAll();   // 螢幕解析度 / 數量改變：重新修正圖片的位置
+        TmrDisplayChange();
+        return 0;
+    case MM_MCINOTIFY:
+        TmrOnMci(wp, lp);   // 倒數/計時器：音效檔播放結束 (循環播放時重新播放)
+        return 0;
+    case WM_TMR_OPENSET:    // 計時器視窗的設定按鈕
+        g_tmrSelReq = (int)wp;
+        ShowSettingsDialog(SP_TMR);
         return 0;
     case WM_UI_REAPPLY:
         ApplyBaseSettings((DWORD)wp);
@@ -7605,6 +11783,8 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
 
     LoadSettings();
     ApplyLanguage();
+    TmrLoadSettings();   // 預設的提示訊息依介面語言，所以要在語言套用之後讀取
+    SndDbgStart();       // 聲音除錯 (ini 的 SoundDebug=1 才會啟用)
 
     g_wake = CreateEventW(NULL, FALSE, FALSE, NULL);
     g_pauseAck = CreateEventW(NULL, TRUE, FALSE, NULL);
@@ -7664,6 +11844,8 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     g_engine = std::thread(EngineThread);
     CreateOverlayWindow();
     ImgSyncAll();
+    TmrSyncAll();
+    SndDbgDumpTimers();
     StartMonitor();
     UpdateFpsSession();
     UpdateOverlayVisibility();
@@ -7674,6 +11856,8 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         DispatchMessageW(&msg);
     }
 
+    SndDbgStop();
+    TmrShutdown();
     ImgShutdown();
     ReleaseMouseClip();                              // 結束本工具前先放掉滑鼠範圍限制
     if (g_menuTip) DestroyWindow(g_menuTip);
