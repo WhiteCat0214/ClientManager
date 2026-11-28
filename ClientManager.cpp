@@ -97,7 +97,10 @@ enum {
     ID_TMR_MASTER = 1700,      // 倒數/計時器：總開關 / 設定 / 恢復互動
     ID_TMR_SETTINGS,
     ID_TMR_RESTORE,
-    ID_TMR_LAST = 1799
+    ID_TMR_LAST = 1799,
+    ID_MAG_MASTER = 1800,      // 放大鏡：總開關 / 設定
+    ID_MAG_SETTINGS,
+    ID_MAG_LAST = 1899
 };
 
 static const int kRatios[] = { 30, 50, 70, 80, 90, 95, 98 };
@@ -203,6 +206,7 @@ static void ImgSaveMissing();
 static bool g_imgMaster = false;       // 圖片置頂總開關 (不改變各組的啟用設定)
 static bool g_imgLockAll = false;      // 圖片置頂全域鎖定
 static void TmrSaveMissing();
+static void MagSaveMissing();
 static bool g_tmrMaster = false;       // 倒數/計時器總開關 (不改變各組的啟用設定)
 static std::wstring g_tmrPresets = L"1:00,5:00,10:00,30:00,1:00:00";   // 預設時間按鈕 (逗號分隔，最多 5 個)
 static std::atomic<bool> g_ovLatency(true);         // 顯示網路延遲
@@ -580,6 +584,28 @@ enum StrId {
     S_TMR_ALARM_24H,
     S_TMR_BGOP,
     S_TMR_POS_RIGHT,
+    S_M_MAG,
+    S_MAG_MASTER,
+    S_MAG_SETTINGS,
+    S_MAG_G_MAIN,
+    S_MAG_RANGE,
+    S_MAG_ZOOM,
+    S_MAG_SIZE_FMT,
+    S_MAG_ALGO,
+    S_MAG_ALGO_NN,
+    S_MAG_ALGO_SMOOTH,
+    S_MAG_GAP,
+    S_MAG_FPS,
+    S_MAG_G_AID,
+    S_MAG_CROSS,
+    S_MAG_CROSS_COLOR,
+    S_MAG_CROSS_WIDTH,
+    S_MAG_INFO,
+    S_MAG_NOTE,
+    S_MAG_AVOID,
+    S_MAG_GAP_ACTUAL,
+    S_MAG_RANGE_ACTUAL,
+    S_MAG_G_RESULT,
     S__COUNT
 };
 
@@ -699,10 +725,10 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"設定...", L"设置...", L"Settings...", L"設定...", L"설정..." },   // M_SETTINGS
     { L"關於", L"关于", L"About", L"バージョン情報", L"정보" },   // ABOUT_TITLE
     { L"程式說明", L"程序说明", L"Description", L"プログラムの説明", L"프로그램 설명" },   // ABOUT_GROUP
-    { L"瑪奇 (Mabinogi) Client.exe 的常駐管理工具 (顯示於通知區域)\n\n【主要功能說明】\n  ．視窗無邊框 / 鎖定大小位置 / 還原 (類似 Kisara 的偽全屏)\n  ．限制CPU使用率 (類似 BES, Battle Encoder Shirase 的CPU限制軟體)\n  ．優先權與親和性設定 (類似 Process Lasso 的程式優先權及CPU親和性的調整)\n  ．效能監控 (類似 XBOX Gamebar 的效能監控，另外加上資源監視器的網路TCP連線延遲資訊)\n  ．圖片置頂 (類似 gifcot 的圖片置頂，把圖片固定顯示在畫面最上層，常用來當料理尺)\n  ．計時工具 (倒計時 / 正計時 / 鬧鐘，快結束與結束時以文字 / 聲音 / 語音提醒)",
-      L"玛奇 (Mabinogi) Client.exe 的常驻管理工具 (显示于通知区域)\n\n【主要功能说明】\n  ．窗口无边框 / 锁定大小位置 / 还原 (类似 Kisara 的伪全屏)\n  ．限制CPU使用率 (类似 BES, Battle Encoder Shirase 的CPU限制软件)\n  ．优先级与亲和性设置 (类似 Process Lasso 的程序优先级及CPU亲和性的调整)\n  ．性能监控 (类似 XBOX Game Bar 的性能监控，另外加上资源监视器的网络TCP连接延迟信息)\n  ．图片置顶 (类似 gifcot 的图片置顶，把图片固定显示在画面最上层，常用来当料理尺)\n  ．计时工具 (倒计时 / 正计时 / 闹钟，快结束与结束时以文字 / 声音 / 语音提醒)",
-      L"A resident manager for Mabinogi's Client.exe (shown in the notification area)\n\n[Main features]\n  - Borderless window / lock size and position / restore (like Kisara's pseudo fullscreen)\n  - CPU usage limiting (like BES, Battle Encoder Shirase)\n  - Priority and affinity settings (like Process Lasso)\n  - Performance monitor (like the Xbox Game Bar, plus the TCP connection latency from Resource Monitor)\n  - Always-on-top images (like gifcot; pins an image above all windows, often used as a cooking ruler)\n  - Timer tools (countdown / stopwatch / alarm clock, with text / sound / voice reminders near the end and at the end)",
-      L"マビノギ (Mabinogi) Client.exe の常駐管理ツール (通知領域に表示)\n\n【主な機能】\n  ・ウィンドウのボーダーレス化 / サイズと位置のロック / 元に戻す (Kisara の疑似フルスクリーンに類似)\n  ・CPU 使用率の制限 (BES, Battle Encoder Shirase に類似)\n  ・優先度とアフィニティの設定 (Process Lasso に類似)\n  ・パフォーマンス モニター (Xbox Game Bar に類似、リソース モニターの TCP 接続遅延情報も追加)\n  ・画像の最前面表示 (gifcot に類似、画像を常に最前面に固定表示。料理ゲージとしてよく使用)\n  ・タイマー ツール (カウントダウン / ストップウォッチ / アラーム、終了間際と終了時に文字 / 音声 / 読み上げで通知)", L"마비노기 (Mabinogi) Client.exe 상주 관리 도구 (알림 영역에 표시)\n\n[주요 기능]\n  - 창 테두리 없애기 / 크기·위치 고정 / 복원 (Kisara의 의사 전체 화면과 유사)\n  - CPU 사용률 제한 (BES, Battle Encoder Shirase와 유사)\n  - 우선순위 및 선호도 설정 (Process Lasso와 유사)\n  - 성능 모니터 (Xbox Game Bar와 유사하며, 리소스 모니터의 TCP 연결 지연 정보를 추가)\n  - 이미지 항상 위에 표시 (gifcot과 유사, 이미지를 화면 최상단에 고정 표시하며 요리 자로 자주 사용)\n  - 타이머 도구 (카운트다운 / 스톱워치 / 알람, 종료 직전과 종료 시 텍스트 / 소리 / 음성으로 알림)" },   // ABOUT_TEXT
+    { L"瑪奇 (Mabinogi) Client.exe 的常駐管理工具 (顯示於通知區域)\n\n【主要功能說明】\n  ．視窗無邊框 / 鎖定大小位置 / 還原 (類似 Kisara 的偽全屏)\n  ．限制CPU使用率 (類似 BES, Battle Encoder Shirase 的CPU限制軟體)\n  ．優先權與親和性設定 (類似 Process Lasso 的程式優先權及CPU親和性的調整)\n  ．效能監控 (類似 XBOX Gamebar 的效能監控，另外加上資源監視器的網路TCP連線延遲資訊)\n  ．圖片置頂 (類似 gifcot 的圖片置頂，把圖片固定顯示在畫面最上層，常用來當料理尺)\n  ．計時工具 (倒計時 / 正計時 / 鬧鐘，快結束與結束時以文字 / 聲音 / 語音提醒)\n  ．放大鏡 (即時放大滑鼠指標附近的畫面，可顯示十字準線與座標 / 色碼)",
+      L"玛奇 (Mabinogi) Client.exe 的常驻管理工具 (显示于通知区域)\n\n【主要功能说明】\n  ．窗口无边框 / 锁定大小位置 / 还原 (类似 Kisara 的伪全屏)\n  ．限制CPU使用率 (类似 BES, Battle Encoder Shirase 的CPU限制软件)\n  ．优先级与亲和性设置 (类似 Process Lasso 的程序优先级及CPU亲和性的调整)\n  ．性能监控 (类似 XBOX Game Bar 的性能监控，另外加上资源监视器的网络TCP连接延迟信息)\n  ．图片置顶 (类似 gifcot 的图片置顶，把图片固定显示在画面最上层，常用来当料理尺)\n  ．计时工具 (倒计时 / 正计时 / 闹钟，快结束与结束时以文字 / 声音 / 语音提醒)\n  ．放大镜 (实时放大鼠标指针附近的画面，可显示十字准线与坐标 / 色码)",
+      L"A resident manager for Mabinogi's Client.exe (shown in the notification area)\n\n[Main features]\n  - Borderless window / lock size and position / restore (like Kisara's pseudo fullscreen)\n  - CPU usage limiting (like BES, Battle Encoder Shirase)\n  - Priority and affinity settings (like Process Lasso)\n  - Performance monitor (like the Xbox Game Bar, plus the TCP connection latency from Resource Monitor)\n  - Always-on-top images (like gifcot; pins an image above all windows, often used as a cooking ruler)\n  - Timer tools (countdown / stopwatch / alarm clock, with text / sound / voice reminders near the end and at the end)\n  - Magnifier (live zoom around the mouse pointer, with optional crosshair and coordinates / color code)",
+      L"マビノギ (Mabinogi) Client.exe の常駐管理ツール (通知領域に表示)\n\n【主な機能】\n  ・ウィンドウのボーダーレス化 / サイズと位置のロック / 元に戻す (Kisara の疑似フルスクリーンに類似)\n  ・CPU 使用率の制限 (BES, Battle Encoder Shirase に類似)\n  ・優先度とアフィニティの設定 (Process Lasso に類似)\n  ・パフォーマンス モニター (Xbox Game Bar に類似、リソース モニターの TCP 接続遅延情報も追加)\n  ・画像の最前面表示 (gifcot に類似、画像を常に最前面に固定表示。料理ゲージとしてよく使用)\n  ・タイマー ツール (カウントダウン / ストップウォッチ / アラーム、終了間際と終了時に文字 / 音声 / 読み上げで通知)\n  ・拡大鏡 (マウスポインター付近をリアルタイムで拡大、十字線と座標 / 色コードの表示も可能)", L"마비노기 (Mabinogi) Client.exe 상주 관리 도구 (알림 영역에 표시)\n\n[주요 기능]\n  - 창 테두리 없애기 / 크기·위치 고정 / 복원 (Kisara의 의사 전체 화면과 유사)\n  - CPU 사용률 제한 (BES, Battle Encoder Shirase와 유사)\n  - 우선순위 및 선호도 설정 (Process Lasso와 유사)\n  - 성능 모니터 (Xbox Game Bar와 유사하며, 리소스 모니터의 TCP 연결 지연 정보를 추가)\n  - 이미지 항상 위에 표시 (gifcot과 유사, 이미지를 화면 최상단에 고정 표시하며 요리 자로 자주 사용)\n  - 타이머 도구 (카운트다운 / 스톱워치 / 알람, 종료 직전과 종료 시 텍스트 / 소리 / 음성으로 알림)\n  - 돋보기 (마우스 포인터 주변을 실시간으로 확대, 십자선과 좌표 / 색상 코드 표시 가능)" },   // ABOUT_TEXT
     { L"停止更新", L"停止更新", L"Stop updating", L"更新を停止", L"갱신 중지" },   // DLG_STOP_UPDATE
     { L"自動更新", L"自动更新", L"Auto update", L"自動更新", L"자동 갱신" },   // DLG_AUTO_UPDATE
     { L"隱藏遊戲工作列", L"隐藏游戏任务栏", L"Hide game taskbar button", L"ゲームのタスクバー ボタンを隠す", L"게임 작업 표시줄 버튼 숨기기" },   // M_HIDE_TASKBAR
@@ -869,6 +895,28 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"(24小時制)", L"(24小时制)", L"(24-hour clock)", L"(24時間制)", L"(24시간제)" },   // TMR_ALARM_24H
     { L"背景透明度", L"背景透明度", L"Background transparency", L"背景の透明度", L"배경 투명도" },   // TMR_BGOP
     { L"跟隨計時器視窗右方", L"跟随计时器窗口右方", L"Right of the timer window", L"タイマーの右に表示", L"타이머 창 오른쪽" },   // TMR_POS_RIGHT
+    { L"放大鏡", L"放大镜", L"Magnifier", L"拡大鏡", L"돋보기" },   // M_MAG
+    { L"啟用放大鏡", L"启用放大镜", L"Enable magnifier", L"拡大鏡を有効にする", L"돋보기 사용" },   // MAG_MASTER
+    { L"放大鏡設定...", L"放大镜设置...", L"Magnifier settings...", L"拡大鏡の設定...", L"돋보기 설정..." },   // MAG_SETTINGS
+    { L"擷取與顯示", L"捕获与显示", L"Capture and display", L"キャプチャと表示", L"캡처 및 표시" },   // MAG_G_MAIN
+    { L"擷取範圍 (像素)", L"捕获范围 (像素)", L"Capture area (px)", L"キャプチャ範囲 (ピクセル)", L"캡처 범위 (픽셀)" },   // MAG_RANGE
+    { L"放大倍率", L"放大倍率", L"Magnification", L"拡大倍率", L"확대 배율" },   // MAG_ZOOM
+    { L"視窗大小 (擷取範圍 × 倍率)：%d × %d 像素 (上限 %d)", L"窗口大小 (捕获范围 × 倍率)：%d × %d 像素 (上限 %d)", L"Window size (area × zoom): %d × %d px (max %d)", L"ウィンドウサイズ (範囲 × 倍率)：%d × %d ピクセル (上限 %d)", L"창 크기 (범위 × 배율): %d × %d 픽셀 (상한 %d)" },   // MAG_SIZE_FMT
+    { L"縮放演算法", L"缩放算法", L"Scaling", L"拡大アルゴリズム", L"확대 알고리즘" },   // MAG_ALGO
+    { L"最近鄰 (無模糊)", L"最近邻 (无模糊)", L"Nearest neighbor (sharp)", L"最近傍 (ぼかしなし)", L"최근접 이웃 (선명)" },   // MAG_ALGO_NN
+    { L"平滑", L"平滑", L"Smooth", L"スムーズ", L"부드럽게" },   // MAG_ALGO_SMOOTH
+    { L"與滑鼠的距離 (像素)", L"与鼠标的距离 (像素)", L"Distance from pointer (px)", L"ポインターからの距離 (ピクセル)", L"포인터와의 거리 (픽셀)" },   // MAG_GAP
+    { L"更新頻率", L"刷新频率", L"Update rate", L"更新頻度", L"업데이트 빈도" },   // MAG_FPS
+    { L"輔助顯示", L"辅助显示", L"Overlays", L"補助表示", L"보조 표시" },   // MAG_G_AID
+    { L"顯示中心十字準線", L"显示中心十字准线", L"Show center crosshair", L"中心の十字線を表示", L"중앙 십자선 표시" },   // MAG_CROSS
+    { L"顏色 (RRGGBB)", L"颜色 (RRGGBB)", L"Color (RRGGBB)", L"色 (RRGGBB)", L"색상 (RRGGBB)" },   // MAG_CROSS_COLOR
+    { L"粗細", L"粗细", L"Thickness", L"太さ", L"두께" },   // MAG_CROSS_WIDTH
+    { L"顯示指標座標與色碼 (RGB / HEX)", L"显示指针坐标与色码 (RGB / HEX)", L"Show pointer coordinates and color (RGB / HEX)", L"ポインターの座標と色コード (RGB / HEX) を表示", L"포인터 좌표와 색상 코드 (RGB / HEX) 표시" },   // MAG_INFO
+    { L"放大鏡出現在滑鼠朝向螢幕中心的那一側，碰到螢幕邊界時自動翻到另一側；多螢幕時以滑鼠所在螢幕的中心為準。與滑鼠的距離小於擷取範圍的一半時，會自動拉開，避免擷取到放大鏡自己。放大鏡不會擋住點擊。座標與色碼顯示在放大鏡視窗外側 (朝向螢幕中心的上方或下方)，寬度自動調整。需要 Windows 10 2004 以上；遊戲使用全螢幕 (獨佔) 模式時，可能擷取不到畫面。", L"放大镜出现在鼠标朝向屏幕中心的那一侧，碰到屏幕边界时自动翻到另一侧；多显示器时以鼠标所在屏幕的中心为准。与鼠标的距离小于捕获范围的一半时，会自动拉开，避免捕获到放大镜自己。放大镜不会挡住点击。坐标与色码显示在放大镜窗口外侧 (朝向屏幕中心的上方或下方)，宽度自动调整。需要 Windows 10 2004 以上；游戏使用全屏 (独占) 模式时，可能捕获不到画面。", L"The magnifier appears on the side of the pointer that faces the screen center and flips to the other side at screen edges; with multiple monitors, the center of the monitor under the pointer is used. If the distance is less than half the capture area, it is increased automatically so the magnifier never captures itself. It never blocks clicks. Coordinates and color are shown outside the magnifier, above or below it on the side facing the screen center, and the box widens to fit the text. Requires Windows 10 2004 or later; the screen may not be capturable while the game runs in exclusive fullscreen mode.", L"拡大鏡は、ポインターから見て画面の中心に向かう側に表示され、画面の端では反対側に切り替わります。複数のモニターでは、ポインターがあるモニターの中心を基準にします。距離がキャプチャ範囲の半分より小さい場合は、拡大鏡自身をキャプチャしないよう自動的に離します。クリックを妨げません。座標と色コードは拡大鏡の外側 (画面の中心に向かう上側または下側) に表示され、幅は文字に合わせて自動調整されます。Windows 10 2004 以降が必要です。ゲームが排他フルスクリーンの場合、画面をキャプチャできないことがあります。", L"돋보기는 포인터에서 화면 중앙을 향하는 쪽에 나타나며, 화면 가장자리에서는 반대쪽으로 바뀝니다. 다중 모니터에서는 포인터가 있는 모니터의 중앙을 기준으로 합니다. 거리가 캡처 범위의 절반보다 작으면 돋보기가 자기 자신을 캡처하지 않도록 자동으로 늘립니다. 클릭을 가리지 않습니다. 좌표와 색상 코드는 돋보기 바깥 (화면 중앙을 향하는 위쪽 또는 아래쪽)에 표시되며 너비는 글자에 맞게 자동 조절됩니다. Windows 10 2004 이상이 필요하며, 게임이 독점 전체 화면일 때는 화면을 캡처하지 못할 수 있습니다." },   // MAG_NOTE
+    { L"避免擷取到放大鏡視窗 (距離不足時自動拉開)", L"避免捕获到放大镜窗口 (距离不足时自动拉开)", L"Avoid capturing the magnifier (widen the distance if needed)", L"拡大鏡自身をキャプチャしない (距離が足りない場合は自動で離す)", L"돋보기 자체를 캡처하지 않음 (거리가 부족하면 자동으로 늘림)" },   // MAG_AVOID
+    { L"實際與滑鼠距離：%d 像素", L"实际与鼠标距离：%d 像素", L"Actual distance from pointer: %d px", L"実際のポインターとの距離：%d ピクセル", L"실제 포인터와의 거리: %d 픽셀" },   // MAG_GAP_ACTUAL
+    { L"擷取範圍：%d × %d 像素", L"捕获范围：%d × %d 像素", L"Capture area: %d × %d px", L"キャプチャ範囲：%d × %d ピクセル", L"캡처 범위: %d × %d 픽셀" },   // MAG_RANGE_ACTUAL
+    { L"實際數值", L"实际数值", L"Resulting values", L"実際の値", L"실제 값" },   // MAG_G_RESULT
 };
 
 static inline const wchar_t* T(int id) { return kStr[id][g_lang - 1]; }
@@ -1456,6 +1504,7 @@ static void SaveAllSettings() {
     SaveInt(L"ImgLockAll", g_imgLockAll ? 1 : 0);
     ImgSaveMissing();
     TmrSaveMissing();
+    MagSaveMissing();
 }
 
 // ini 的 MouseClipMargin：預設 15，範圍 0 ~ 200。每次啟動與每次從選單開啟「限制滑鼠移動範圍」時重新讀取
@@ -8439,9 +8488,670 @@ static void OverlayChanged() {
     OverlayRefresh();
 }
 
+// ===========================================================================
+//  放大鏡：即時放大滑鼠指標附近的區域
+//  * 以 GDI 從螢幕擷取「指標為中心」的 擷取範圍 x 擷取範圍 像素，再用 GDI+ 放大成 視窗大小 = 擷取範圍 x 倍率 的方形視窗
+//  * 視窗是逐像素透明的分層視窗，滑鼠穿透、不搶焦點，並用 SetWindowDisplayAffinity 排除在擷取之外 (不會擷取到自己)
+//  * 位置：出現在「滑鼠朝向所在螢幕中心」的那一側 (水平 / 垂直各自判斷)，碰到螢幕邊界時翻到另一側
+//  * 只有啟用時才有視窗與計時器；畫面沒有變化 (滑鼠沒動、像素沒變) 時不重繪，不佔 CPU
+//  * 只在 UI 執行緒使用
+// ===========================================================================
+static const int kMagMinRange = 10, kMagMaxRange = 200;
+static const int kMagMinZoom10 = 15, kMagMaxZoom10 = 160;   // 倍率以 10 倍的整數儲存：1.5x ~ 16x
+static const int kMagZoomPresets[] = { 15, 20, 25, 30, 40, 50, 60, 80, 100, 120, 160 };
+static const int kMagZoomPresetCount = (int)(sizeof(kMagZoomPresets) / sizeof(kMagZoomPresets[0]));
+static const int kMagFpsPresets[] = { 15, 30, 60 };
+static const int kMagFpsPresetCount = (int)(sizeof(kMagFpsPresets) / sizeof(kMagFpsPresets[0]));
+
+struct MagCfg {
+    bool master;           // 總開關
+    int range;             // 擷取範圍 (邊長，像素)
+    int zoom10;            // 放大倍率 x 10
+    int smooth;            // 0 = 最近鄰 (無模糊)，1 = 平滑
+    int gap;               // 與滑鼠的距離 (像素)
+    int fps;               // 更新頻率 (每秒幾次)
+    bool cross;            // 中心十字準線
+    unsigned crossColor;   // 0xRRGGBB
+    int crossWidth;        // 十字準線粗細 (像素)
+    bool info;             // 顯示指標座標與色碼
+    int maxSize;           // 視窗大小上限 (像素，設定檔)
+    bool layered;          // 擷取時包含分層視窗 (設定檔)
+    bool avoid;            // 距離小於擷取範圍的一半時自動拉開，避免擷取到放大鏡視窗 (設定檔)
+};
+static MagCfg g_mag = { false, 50, 40, 0, 24, 15, false, 0xFF0000u, 1, false, 600, false, true };
+
+// 視窗大小 = 擷取範圍 x 倍率，不可超過上限：超過時縮小擷取範圍 (倍率不變)
+static int MagEffRange() {
+    int lim = g_mag.maxSize * 10 / std::max(1, g_mag.zoom10);
+    return std::max(5, std::min(g_mag.range, lim));
+}
+
+static int MagWinSize() {
+    return std::max(8, (MagEffRange() * g_mag.zoom10 + 5) / 10);
+}
+
+// 實際與滑鼠的距離：開啟 MagAvoidOverlap 時，距離小於擷取範圍的一半就自動拉開，讓擷取範圍不包含放大鏡視窗
+static int MagEffGap() {
+    int gap = g_mag.gap;
+    if (g_mag.avoid) gap = std::max(gap, MagEffRange() / 2 + 1);
+    return gap;
+}
+
+static std::wstring MagZoomNum(int z10) {   // 設定檔的格式：4 / 1.5
+    wchar_t b[24];
+    if (z10 % 10 == 0) wsprintfW(b, L"%d", z10 / 10);
+    else wsprintfW(b, L"%d.%d", z10 / 10, z10 % 10);
+    return b;
+}
+
+static std::wstring MagZoomText(int z10) {   // 顯示用：4x / 1.5x
+    return MagZoomNum(z10) + L"x";
+}
+
+static int MagParseZoom(const wchar_t* s, int def) {   // 接受 4、1.5、2,5；只取小數第一位
+    int ip = 0, frac = 0;
+    bool any = false;
+    while (*s == L' ') ++s;
+    while (*s >= L'0' && *s <= L'9') {
+        ip = std::min(1000, ip * 10 + (*s - L'0'));
+        any = true;
+        ++s;
+    }
+    if (*s == L'.' || *s == L',') {
+        ++s;
+        if (*s >= L'0' && *s <= L'9') {
+            frac = *s - L'0';
+            any = true;
+        }
+    }
+    if (!any) return def;
+    return std::max(kMagMinZoom10, std::min(kMagMaxZoom10, ip * 10 + frac));
+}
+
+static void MagLoadSettings() {
+    g_mag.master = IniBool(L"MagMaster", 0);
+    g_mag.range = IniInt(L"MagRange", 50, kMagMinRange, kMagMaxRange);
+    wchar_t zb[32];
+    zb[0] = 0;
+    GetPrivateProfileStringW(L"Settings", L"MagZoom", L"4", zb, 32, g_iniPath.c_str());
+    g_mag.zoom10 = MagParseZoom(zb, 40);
+    g_mag.smooth = IniInt(L"MagSmooth", 0, 0, 1);
+    g_mag.gap = IniInt(L"MagGap", 24, 0, 200);
+    g_mag.fps = IniInt(L"MagFps", 15, 5, 60);
+    g_mag.cross = IniBool(L"MagCross", 0);
+    g_mag.crossColor = IniColor(L"MagCrossColor", 0xFF0000u);
+    g_mag.crossWidth = IniInt(L"MagCrossWidth", 1, 1, 5);
+    g_mag.info = IniBool(L"MagInfo", 0);
+    g_mag.maxSize = IniInt(L"MagMaxSize", 600, 100, 1200);
+    g_mag.layered = IniBool(L"MagCaptureLayered", 0);
+    g_mag.avoid = IniBool(L"MagAvoidOverlap", 1);
+}
+
+static void MagSaveAll() {
+    SaveInt(L"MagMaster", g_mag.master ? 1 : 0);
+    SaveInt(L"MagRange", g_mag.range);
+    SaveString(L"MagZoom", MagZoomNum(g_mag.zoom10));
+    SaveInt(L"MagSmooth", g_mag.smooth);
+    SaveInt(L"MagGap", g_mag.gap);
+    SaveInt(L"MagFps", g_mag.fps);
+    SaveInt(L"MagCross", g_mag.cross ? 1 : 0);
+    SaveString(L"MagCrossColor", Hex6(g_mag.crossColor));
+    SaveInt(L"MagCrossWidth", g_mag.crossWidth);
+    SaveInt(L"MagInfo", g_mag.info ? 1 : 0);
+    SaveInt(L"MagAvoidOverlap", g_mag.avoid ? 1 : 0);
+}
+
+// 設定檔裡還沒有的項目補上完整的預設值 (已經有的不動，保留使用者加的註解)
+static void MagSaveMissing() {
+    if (!IniHasS(L"Settings", L"MagMaster")) SaveInt(L"MagMaster", g_mag.master ? 1 : 0);
+    if (!IniHasS(L"Settings", L"MagRange")) SaveInt(L"MagRange", g_mag.range);
+    if (!IniHasS(L"Settings", L"MagZoom")) SaveString(L"MagZoom", MagZoomNum(g_mag.zoom10));
+    if (!IniHasS(L"Settings", L"MagSmooth")) SaveInt(L"MagSmooth", g_mag.smooth);
+    if (!IniHasS(L"Settings", L"MagGap")) SaveInt(L"MagGap", g_mag.gap);
+    if (!IniHasS(L"Settings", L"MagFps")) SaveInt(L"MagFps", g_mag.fps);
+    if (!IniHasS(L"Settings", L"MagCross")) SaveInt(L"MagCross", g_mag.cross ? 1 : 0);
+    if (!IniHasS(L"Settings", L"MagCrossColor")) SaveString(L"MagCrossColor", Hex6(g_mag.crossColor));
+    if (!IniHasS(L"Settings", L"MagCrossWidth")) SaveInt(L"MagCrossWidth", g_mag.crossWidth);
+    if (!IniHasS(L"Settings", L"MagInfo")) SaveInt(L"MagInfo", g_mag.info ? 1 : 0);
+    if (!IniHasS(L"Settings", L"MagMaxSize")) SaveInt(L"MagMaxSize", g_mag.maxSize);
+    if (!IniHasS(L"Settings", L"MagCaptureLayered")) SaveInt(L"MagCaptureLayered", g_mag.layered ? 1 : 0);
+    if (!IniHasS(L"Settings", L"MagAvoidOverlap")) SaveInt(L"MagAvoidOverlap", g_mag.avoid ? 1 : 0);
+}
+
+// ---- 執行階段 ----
+static HWND g_magHwnd = NULL;
+static bool g_magClassReg = false, g_magAffOk = false, g_magDirty = true, g_magHaveLast = false, g_magShown = false;
+static HDC g_magDc = NULL;          // 放大鏡視窗的畫面 (32bpp 預乘 Alpha DIB)
+static HBITMAP g_magDib = NULL;
+static HGDIOBJ g_magOld = NULL;
+static void* g_magBits = NULL;
+static int g_magDibW = 0;
+static HDC g_magCapDc = NULL;       // 螢幕擷取 (範圍 x 範圍)
+static HBITMAP g_magCapDib = NULL;
+static HGDIOBJ g_magCapOld = NULL;
+static void* g_magCapBits = NULL;
+static int g_magCapN = 0;
+static std::vector<unsigned> g_magPrev;   // 上一次擷取的像素：沒有變化就不重繪
+static POINT g_magLast = { 0, 0 };
+static unsigned g_magTick = 0;
+static HWND g_magInfoHwnd = NULL;   // 座標 / 色碼的小視窗 (放大鏡視窗外側)
+static bool g_magInfoShown = false, g_magInfoAffOk = false;
+static HDC g_magInfoDc = NULL;
+static HBITMAP g_magInfoDib = NULL;
+static HGDIOBJ g_magInfoOld = NULL;
+static void* g_magInfoBits = NULL;
+static int g_magInfoDibW = 0, g_magInfoDibH = 0;
+static int g_magInfoFp = 0, g_magInfoW = 0, g_magInfoH = 0;   // 字體大小與能容納所有文字的固定大小
+
+// 排除在擷取之外 (Windows 10 2004 以上)；較舊的系統退而求其次，只讓視窗在擷取畫面中變黑
+static bool MagSetAffinity(HWND h) {
+    typedef BOOL (WINAPI* pfnSetWDA)(HWND, DWORD);
+    static pfnSetWDA fn = (pfnSetWDA)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowDisplayAffinity");
+    if (!fn) return false;
+    if (fn(h, 0x00000011)) return true;   // WDA_EXCLUDEFROMCAPTURE
+    return fn(h, 0x00000001) != FALSE;    // WDA_MONITOR
+}
+
+static void MagInfoFreeDib() {
+    if (g_magInfoDc) {
+        if (g_magInfoDib) {
+            SelectObject(g_magInfoDc, g_magInfoOld);
+            DeleteObject(g_magInfoDib);
+        }
+        DeleteDC(g_magInfoDc);
+    }
+    g_magInfoDc = NULL;
+    g_magInfoDib = NULL;
+    g_magInfoOld = NULL;
+    g_magInfoBits = NULL;
+    g_magInfoDibW = 0;
+    g_magInfoDibH = 0;
+}
+
+static void MagFreeDibs() {
+    MagInfoFreeDib();
+    if (g_magDc) {
+        if (g_magDib) {
+            SelectObject(g_magDc, g_magOld);
+            DeleteObject(g_magDib);
+        }
+        DeleteDC(g_magDc);
+    }
+    g_magDc = NULL;
+    g_magDib = NULL;
+    g_magOld = NULL;
+    g_magBits = NULL;
+    g_magDibW = 0;
+    if (g_magCapDc) {
+        if (g_magCapDib) {
+            SelectObject(g_magCapDc, g_magCapOld);
+            DeleteObject(g_magCapDib);
+        }
+        DeleteDC(g_magCapDc);
+    }
+    g_magCapDc = NULL;
+    g_magCapDib = NULL;
+    g_magCapOld = NULL;
+    g_magCapBits = NULL;
+    g_magCapN = 0;
+    std::vector<unsigned>().swap(g_magPrev);
+}
+
+static bool MagEnsureCap(int n) {
+    if (g_magCapDib && g_magCapN == n) return true;
+    if (!g_magCapDc) {
+        HDC s = GetDC(NULL);
+        g_magCapDc = CreateCompatibleDC(s);
+        ReleaseDC(NULL, s);
+        if (!g_magCapDc) return false;
+    }
+    if (g_magCapDib) {
+        SelectObject(g_magCapDc, g_magCapOld);
+        DeleteObject(g_magCapDib);
+        g_magCapDib = NULL;
+        g_magCapBits = NULL;
+    }
+    void* bits = NULL;
+    HBITMAP d = CreateDib32(g_magCapDc, n, n, &bits);
+    if (!d || !bits) {
+        if (d) DeleteObject(d);
+        g_magCapN = 0;
+        return false;
+    }
+    g_magCapDib = d;
+    g_magCapBits = bits;
+    g_magCapOld = SelectObject(g_magCapDc, d);
+    g_magCapN = n;
+    g_magPrev.clear();
+    return true;
+}
+
+static bool MagEnsureWinDib(int w) {
+    if (g_magDib && g_magDibW == w) return true;
+    if (!g_magDc) {
+        HDC s = GetDC(NULL);
+        g_magDc = CreateCompatibleDC(s);
+        ReleaseDC(NULL, s);
+        if (!g_magDc) return false;
+    }
+    if (g_magDib) {
+        SelectObject(g_magDc, g_magOld);
+        DeleteObject(g_magDib);
+        g_magDib = NULL;
+        g_magBits = NULL;
+    }
+    void* bits = NULL;
+    HBITMAP d = CreateDib32(g_magDc, w, w, &bits);
+    if (!d || !bits) {
+        if (d) DeleteObject(d);
+        g_magDibW = 0;
+        return false;
+    }
+    g_magDib = d;
+    g_magBits = bits;
+    g_magOld = SelectObject(g_magDc, d);
+    g_magDibW = w;
+    return true;
+}
+
+// 滑鼠所在螢幕的範圍
+static RECT MagMonRect(POINT pt) {
+    HMONITOR hm = MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO mi;
+    ZeroMemory(&mi, sizeof(mi));
+    mi.cbSize = sizeof(mi);
+    RECT mr;
+    if (GetMonitorInfoW(hm, &mi)) {
+        mr = mi.rcMonitor;
+    } else {
+        mr.left = 0;
+        mr.top = 0;
+        mr.right = GetSystemMetrics(SM_CXSCREEN);
+        mr.bottom = GetSystemMetrics(SM_CYSCREEN);
+    }
+    return mr;
+}
+
+// 視窗的左上角：出現在滑鼠朝向所在螢幕中心的那一側 (水平 / 垂直各自判斷)；
+// 放不下就翻到另一側，兩側都放不下才夾在螢幕範圍內。
+// 距離小於擷取範圍的一半時自動拉開 (MagAvoidOverlap)，這樣擷取範圍不會包含放大鏡視窗
+static POINT MagPlace(POINT pt, int w) {
+    RECT mr = MagMonRect(pt);
+    int gap = MagEffGap();
+    auto axis = [&](int p, int lo, int hi) -> int {
+        int c = (lo + hi) / 2;
+        bool toPos = (p < c);                                // 滑鼠在中心的前 / 上方 -> 放大鏡放在後 / 下方 (朝向中心)
+        int a = toPos ? p + gap : p - gap - w;               // 優先的位置
+        int b = toPos ? p - gap - w : p + gap;               // 另一側
+        if (a >= lo && a + w <= hi) return a;
+        if (b >= lo && b + w <= hi) return b;
+        int v = a;
+        if (v + w > hi) v = hi - w;
+        if (v < lo) v = lo;
+        return v;
+    };
+    POINT r;
+    r.x = axis(pt.x, mr.left, mr.right);
+    r.y = axis(pt.y, mr.top, mr.bottom);
+    return r;
+}
+
+// 座標 / 色碼視窗的左上角：在放大鏡視窗的外側，和放大鏡的位置規則相同 (朝向螢幕中心的上方或下方)，
+// 水平置中對齊放大鏡；放不下就翻到另一側
+static POINT MagPlaceInfo(POINT pt, POINT sq, int w, int iw, int ih) {
+    RECT mr = MagMonRect(pt);
+    const int sp = 4;
+    bool below = (pt.y < (mr.top + mr.bottom) / 2);
+    int yb = sq.y + w + sp, ya = sq.y - sp - ih;
+    int y = below ? yb : ya, y2 = below ? ya : yb;
+    if (!(y >= mr.top && y + ih <= mr.bottom)) {
+        if (y2 >= mr.top && y2 + ih <= mr.bottom) {
+            y = y2;
+        } else {
+            if (y + ih > mr.bottom) y = mr.bottom - ih;
+            if (y < mr.top) y = mr.top;
+        }
+    }
+    int x = sq.x + (w - iw) / 2;
+    if (x + iw > mr.right) x = mr.right - iw;
+    if (x < mr.left) x = mr.left;
+    POINT r;
+    r.x = x;
+    r.y = y;
+    return r;
+}
+
+// ---- 座標 / 色碼：放大鏡視窗外側的小視窗 (半透明深色背景，寬度固定為能容納所有文字) ----
+static bool MagEnsureInfoWindow() {
+    if (g_magInfoHwnd) return true;
+    DWORD ex = WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT;
+    HWND h = CreateWindowExW(ex, L"MabinogiClientManagerMagnifier", L"ClientManagerMagnifierInfo", WS_POPUP, 0, 0, 1, 1, NULL, NULL, g_hInst, NULL);
+    if (!h) return false;
+    g_magInfoHwnd = h;
+    g_magInfoShown = false;
+    g_magInfoAffOk = MagSetAffinity(h);
+    ExcludeFromPeek(h);
+    return true;
+}
+
+static void MagInfoHide() {
+    if (g_magInfoHwnd && g_magInfoShown) {
+        ShowWindow(g_magInfoHwnd, SW_HIDE);
+        g_magInfoShown = false;
+    }
+}
+
+static void MagInfoDestroy() {
+    if (g_magInfoHwnd) {
+        DestroyWindow(g_magInfoHwnd);
+        g_magInfoHwnd = NULL;
+    }
+    g_magInfoShown = false;
+    g_magInfoAffOk = false;
+    MagInfoFreeDib();
+}
+
+static bool MagEnsureInfoDib(int w, int h) {
+    if (g_magInfoDib && g_magInfoDibW == w && g_magInfoDibH == h) return true;
+    if (!g_magInfoDc) {
+        HDC s = GetDC(NULL);
+        g_magInfoDc = CreateCompatibleDC(s);
+        ReleaseDC(NULL, s);
+        if (!g_magInfoDc) return false;
+    }
+    if (g_magInfoDib) {
+        SelectObject(g_magInfoDc, g_magInfoOld);
+        DeleteObject(g_magInfoDib);
+        g_magInfoDib = NULL;
+        g_magInfoBits = NULL;
+    }
+    void* bits = NULL;
+    HBITMAP d = CreateDib32(g_magInfoDc, w, h, &bits);
+    if (!d || !bits) {
+        if (d) DeleteObject(d);
+        g_magInfoDibW = 0;
+        g_magInfoDibH = 0;
+        return false;
+    }
+    g_magInfoDib = d;
+    g_magInfoBits = bits;
+    g_magInfoOld = SelectObject(g_magInfoDc, d);
+    g_magInfoDibW = w;
+    g_magInfoDibH = h;
+    return true;
+}
+
+static const int kMagInfoPadX = 8, kMagInfoPadY = 5;
+
+// 座標 / 色碼用等寬字型，數字補空白對齊，這樣不論數值是 0 或 255，每個字的位置都固定
+static const wchar_t* MagInfoFace() {
+    static const wchar_t* face = NULL;
+    if (!face) {
+        Gdiplus::FontFamily ff(L"Consolas");
+        face = ff.IsAvailable() ? L"Consolas" : L"Courier New";
+    }
+    return face;
+}
+
+// 以最長的可能文字 (負號、5 位數座標、RGB 255,255,255) 量出固定的視窗大小，座標變化時視窗不會忽大忽小
+static void MagInfoMetrics(int fp) {
+    if (g_magInfoFp == fp && g_magInfoW > 0) return;
+    Gdiplus::Bitmap tmp(1, 1, PixelFormat32bppPARGB);
+    Gdiplus::Graphics mg(&tmp);
+    Gdiplus::Font font(MagInfoFace(), (Gdiplus::REAL)fp, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
+    const Gdiplus::StringFormat* sf = Gdiplus::StringFormat::GenericTypographic();
+    Gdiplus::RectF r1, r2;
+    mg.MeasureString(L"X: -0000  Y: -0000", -1, &font, Gdiplus::PointF(0.0f, 0.0f), sf, &r1);
+    mg.MeasureString(L"RGB 255,255,255 #FFFFFF", -1, &font, Gdiplus::PointF(0.0f, 0.0f), sf, &r2);
+    float w1 = r1.Width, w2 = (float)(fp - 1 + 4) + r2.Width;
+    g_magInfoW = (int)(std::max(w1, w2) + 0.999f) + kMagInfoPadX * 2;
+    g_magInfoH = (fp + 4) * 2 + kMagInfoPadY * 2;
+    g_magInfoFp = fp;
+}
+
+static void MagRenderInfo(POINT pt, POINT sq, int w, int pr, int pg, int pb) {
+    int fp = std::max(11, MulDiv(13, OverlayDpi(), 96));
+    MagInfoMetrics(fp);
+    int iw = g_magInfoW, ih = g_magInfoH;
+    if (!MagEnsureInfoWindow() || !MagEnsureInfoDib(iw, ih)) return;
+    {
+        Gdiplus::Bitmap target(iw, ih, iw * 4, PixelFormat32bppPARGB, (BYTE*)g_magInfoBits);
+        Gdiplus::Graphics gfx(&target);
+        gfx.SetCompositingMode(Gdiplus::CompositingModeSourceCopy);
+        gfx.Clear(Gdiplus::Color(0, 0, 0, 0));
+        gfx.SetCompositingMode(Gdiplus::CompositingModeSourceOver);
+        gfx.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+        Gdiplus::GraphicsPath bg;
+        TmrRoundRect(bg, 0.0f, 0.0f, (float)iw, (float)ih, 6.0f);
+        Gdiplus::SolidBrush bb(Gdiplus::Color(200, 20, 20, 20));
+        gfx.FillPath(&bb, &bg);
+        Gdiplus::Font font(MagInfoFace(), (Gdiplus::REAL)fp, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
+        const Gdiplus::StringFormat* sf = Gdiplus::StringFormat::GenericTypographic();
+        Gdiplus::SolidBrush tb(Gdiplus::Color(255, 255, 255, 255));
+        gfx.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAliasGridFit);
+        int lh = fp + 4;
+        int ty = kMagInfoPadY;
+        wchar_t l1[64], l2[64];
+        wsprintfW(l1, L"X: %d  Y: %d", (int)pt.x, (int)pt.y);
+        wsprintfW(l2, L"RGB %3d,%3d,%3d #%02X%02X%02X", pr, pg, pb, pr, pg, pb);
+        Gdiplus::RectF m1, m2;
+        gfx.MeasureString(l1, -1, &font, Gdiplus::PointF(0.0f, 0.0f), sf, &m1);
+        gfx.MeasureString(l2, -1, &font, Gdiplus::PointF(0.0f, 0.0f), sf, &m2);
+        int ss = fp - 1;
+        float x1 = ((float)iw - m1.Width) / 2.0f;                       // 兩行文字都水平置中
+        float x2 = ((float)iw - ((float)(ss + 4) + m2.Width)) / 2.0f;   // 第二行：色塊 + 文字一起置中
+        int tx2 = (int)(x2 + 0.5f);
+        gfx.DrawString(l1, -1, &font, Gdiplus::PointF((Gdiplus::REAL)x1, (Gdiplus::REAL)ty), sf, &tb);
+        int sy = ty + lh;
+        Gdiplus::SolidBrush swb(Gdiplus::Color(255, (BYTE)pr, (BYTE)pg, (BYTE)pb));
+        gfx.FillRectangle(&swb, tx2, sy + 1, ss, ss);
+        Gdiplus::Pen swp(Gdiplus::Color(255, 255, 255, 255), 1.0f);
+        gfx.DrawRectangle(&swp, tx2, sy + 1, ss - 1, ss - 1);
+        gfx.DrawString(l2, -1, &font, Gdiplus::PointF((Gdiplus::REAL)(tx2 + ss + 4), (Gdiplus::REAL)sy), sf, &tb);
+        gfx.Flush(Gdiplus::FlushIntentionSync);
+    }
+    POINT pos = MagPlaceInfo(pt, sq, w, iw, ih);
+    SIZE size;
+    size.cx = iw;
+    size.cy = ih;
+    POINT src;
+    src.x = 0;
+    src.y = 0;
+    BLENDFUNCTION bf;
+    bf.BlendOp = AC_SRC_OVER;
+    bf.BlendFlags = 0;
+    bf.SourceConstantAlpha = 255;
+    bf.AlphaFormat = AC_SRC_ALPHA;
+    HDC sdc = GetDC(NULL);
+    UpdateLayeredWindow(g_magInfoHwnd, sdc, &pos, &size, g_magInfoDc, &src, 0, &bf, ULW_ALPHA);
+    ReleaseDC(NULL, sdc);
+    if (!g_magInfoShown) {
+        ShowWindow(g_magInfoHwnd, SW_SHOWNA);
+        SetWindowPos(g_magInfoHwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        g_magInfoShown = true;
+    }
+    if (!g_magInfoAffOk) g_magInfoAffOk = MagSetAffinity(g_magInfoHwnd);
+}
+
+// 繪製：擷取的像素放大 -> 十字準線 -> 座標 / 色碼 -> 深色圓弧外框，再用 UpdateLayeredWindow 更新視窗
+static void MagRender(POINT pt, int range, int w) {
+    if (!MagEnsureWinDib(w)) return;
+    int half = range / 2;
+    const unsigned* px = (const unsigned*)g_magCapBits;
+    unsigned pv = px[(size_t)half * (size_t)range + (size_t)half];   // 指標所在的像素
+    int pr = (int)((pv >> 16) & 0xFF), pg = (int)((pv >> 8) & 0xFF), pb = (int)(pv & 0xFF);
+    {
+        Gdiplus::Bitmap target(w, w, w * 4, PixelFormat32bppPARGB, (BYTE*)g_magBits);
+        Gdiplus::Graphics gfx(&target);
+        gfx.SetCompositingMode(Gdiplus::CompositingModeSourceCopy);
+        gfx.Clear(Gdiplus::Color(0, 0, 0, 0));
+        gfx.SetCompositingMode(Gdiplus::CompositingModeSourceOver);
+        gfx.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+        float fw = (float)w;
+        float R = std::max(6.0f, std::min(16.0f, fw * 0.1f));       // 外框圓角
+        float B = (float)std::max(2, std::min(4, w / 40));           // 外框粗細
+        Gdiplus::GraphicsPath outer;
+        TmrRoundRect(outer, 0.0f, 0.0f, fw, fw, R);
+        gfx.SetClip(&outer);
+
+        {   // 放大的畫面：視窗大小 = 擷取範圍 x 倍率，指標所在的像素位於 (half, half)
+            Gdiplus::Bitmap cap(range, range, range * 4, PixelFormat32bppRGB, (BYTE*)g_magCapBits);
+            gfx.SetInterpolationMode(g_mag.smooth ? Gdiplus::InterpolationModeHighQualityBicubic : Gdiplus::InterpolationModeNearestNeighbor);
+            gfx.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
+            Gdiplus::ImageAttributes ia;
+            ia.SetWrapMode(Gdiplus::WrapModeTileFlipXY);   // 平滑縮放時避免邊緣出現半透明的框
+            gfx.DrawImage(&cap, Gdiplus::Rect(0, 0, w, w), 0, 0, range, range, Gdiplus::UnitPixel, &ia);
+        }
+
+        if (g_mag.cross) {   // 十字準線：穿過指標所在像素的中心
+            int cw = std::max(1, std::min(5, g_mag.crossWidth));
+            float cf = ((float)half + 0.5f) * fw / (float)range;
+            int c0 = (int)cf - (cw - 1) / 2;
+            Gdiplus::SolidBrush cbr(Gdiplus::Color(255, (BYTE)((g_mag.crossColor >> 16) & 0xFF), (BYTE)((g_mag.crossColor >> 8) & 0xFF), (BYTE)(g_mag.crossColor & 0xFF)));
+            gfx.FillRectangle(&cbr, c0, 0, cw, w);
+            gfx.FillRectangle(&cbr, 0, c0, w, cw);
+        }
+
+        {   // 深色圓弧外框
+            gfx.ResetClip();
+            Gdiplus::GraphicsPath ring;
+            TmrRoundRect(ring, B * 0.5f, B * 0.5f, fw - B, fw - B, std::max(1.0f, R - B * 0.5f));
+            Gdiplus::Pen pen(Gdiplus::Color(255, 30, 30, 30), B);
+            gfx.DrawPath(&pen, &ring);
+        }
+        gfx.Flush(Gdiplus::FlushIntentionSync);
+    }
+    POINT pos = MagPlace(pt, w);
+    SIZE size;
+    size.cx = w;
+    size.cy = w;
+    POINT src;
+    src.x = 0;
+    src.y = 0;
+    BLENDFUNCTION bf;
+    bf.BlendOp = AC_SRC_OVER;
+    bf.BlendFlags = 0;
+    bf.SourceConstantAlpha = 255;
+    bf.AlphaFormat = AC_SRC_ALPHA;
+    HDC sdc = GetDC(NULL);
+    UpdateLayeredWindow(g_magHwnd, sdc, &pos, &size, g_magDc, &src, 0, &bf, ULW_ALPHA);
+    ReleaseDC(NULL, sdc);
+    if (!g_magShown) {
+        ShowWindow(g_magHwnd, SW_SHOWNA);
+        SetWindowPos(g_magHwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        g_magShown = true;
+    }
+    if (!g_magAffOk) g_magAffOk = MagSetAffinity(g_magHwnd);   // 內容更新後再試一次 (建立視窗時可能失敗)
+    if (g_mag.info) MagRenderInfo(pt, pos, w, pr, pg, pb);
+    else MagInfoHide();
+}
+
+// 定時更新 (只在啟用時有計時器)：擷取 -> 和上一次比較 -> 有變化才重繪；只有滑鼠移動時只搬移視窗
+static void MagTick() {
+    if (!g_magHwnd || !g_mag.master) return;
+    if (g_magShown && (++g_magTick % 60) == 0) {   // 偶爾重新置頂
+        SetWindowPos(g_magHwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        if (g_magInfoShown) SetWindowPos(g_magInfoHwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+    POINT pt;
+    if (!GetCursorPos(&pt)) return;
+    int range = MagEffRange(), w = MagWinSize();
+    if (!MagEnsureCap(range)) return;
+    HDC sdc = GetDC(NULL);
+    if (!sdc) return;
+    int half = range / 2;
+    BitBlt(g_magCapDc, 0, 0, range, range, sdc, pt.x - half, pt.y - half, g_mag.layered ? (SRCCOPY | CAPTUREBLT) : SRCCOPY);
+    ReleaseDC(NULL, sdc);
+    size_t n = (size_t)range * (size_t)range;
+    const unsigned* cur = (const unsigned*)g_magCapBits;
+    bool changed = (g_magPrev.size() != n) || memcmp(g_magPrev.data(), cur, n * sizeof(unsigned)) != 0;
+    bool moved = !g_magHaveLast || pt.x != g_magLast.x || pt.y != g_magLast.y;
+    if (!changed && !moved && !g_magDirty) return;
+    if (changed) g_magPrev.assign(cur, cur + n);
+    g_magLast = pt;
+    g_magHaveLast = true;
+    bool full = changed || g_magDirty || (g_mag.info && moved) || !g_magShown;
+    g_magDirty = false;
+    if (full) {
+        MagRender(pt, range, w);
+    } else {
+        POINT pos = MagPlace(pt, w);
+        SetWindowPos(g_magHwnd, NULL, pos.x, pos.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+}
+
+static LRESULT CALLBACK MagProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+    case WM_TIMER:
+        if (wp == 1) MagTick();
+        return 0;
+    case WM_NCHITTEST:
+        return HTTRANSPARENT;
+    case WM_MOUSEACTIVATE:
+        return MA_NOACTIVATE;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+static bool MagEnsureWindow() {
+    if (g_magHwnd) return true;
+    if (!g_magClassReg) {
+        WNDCLASSEXW wc;
+        ZeroMemory(&wc, sizeof(wc));
+        wc.cbSize = sizeof(wc);
+        wc.lpfnWndProc = MagProc;
+        wc.hInstance = g_hInst;
+        wc.lpszClassName = L"MabinogiClientManagerMagnifier";
+        RegisterClassExW(&wc);
+        g_magClassReg = true;
+    }
+    DWORD ex = WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT;   // 滑鼠穿透
+    HWND h = CreateWindowExW(ex, L"MabinogiClientManagerMagnifier", L"ClientManagerMagnifier", WS_POPUP, 0, 0, 1, 1, NULL, NULL, g_hInst, NULL);
+    if (!h) return false;
+    g_magHwnd = h;
+    g_magShown = false;
+    g_magHaveLast = false;
+    g_magDirty = true;
+    g_magAffOk = MagSetAffinity(h);
+    ExcludeFromPeek(h);
+    return true;
+}
+
+static void MagDestroy() {
+    MagInfoDestroy();
+    if (g_magHwnd) {
+        KillTimer(g_magHwnd, 1);
+        DestroyWindow(g_magHwnd);
+        g_magHwnd = NULL;
+    }
+    g_magShown = false;
+    g_magHaveLast = false;
+    g_magDirty = true;
+    g_magAffOk = false;
+    MagFreeDibs();
+}
+
+// 把目前的設定套用到視窗：沒啟用就釋放視窗與所有暫存 (不佔記憶體與 CPU)
+static void MagSync() {
+    if (!g_mag.master) {
+        MagDestroy();
+        return;
+    }
+    if (!ImgEnsureGdip() || !MagEnsureWindow()) return;
+    if (!g_mag.info) MagInfoDestroy();   // 沒有要顯示座標 / 色碼：釋放小視窗
+    g_magDirty = true;
+    SetTimer(g_magHwnd, 1, (UINT)std::max(16, 1000 / std::max(1, g_mag.fps)), NULL);
+    MagTick();
+}
+
+static void MagShutdown() {
+    MagDestroy();
+}
+
 // 設定視窗的頁面 (左側選單)
-enum SetPage { SP_WINDOW = 0, SP_PRIO, SP_CPU, SP_MON, SP_IMG, SP_TMR, SP_OTHER, SP_ABOUT, SP_COUNT };
+enum SetPage { SP_WINDOW = 0, SP_PRIO, SP_CPU, SP_MON, SP_IMG, SP_TMR, SP_MAG, SP_OTHER, SP_ABOUT, SP_COUNT };
 #define WM_SD_SELPAGE (WM_APP + 10)   // 切換到指定的頁面 (wp = 頁面)
+#define WM_SD_MAGCHANGED (WM_APP + 14)   // 放大鏡：總開關在視窗外被變更 (選單)，重新載入此頁
 #define WM_SD_TMRCHANGED (WM_APP + 13)   // 倒數/計時器：總開關等在視窗外被變更 (選單)，重新載入此頁
 #define WM_SD_IMGCHANGED (WM_APP + 11)   // 圖片置頂：圖片被拖曳 / 縮放 / 微調 (wp = 組別，-1 = 全部重新載入)
 
@@ -8743,6 +9453,10 @@ enum TmrDlgIds {
 };
 #define TSND(set, idx) (SD_T_SND0 + (set) * 16 + (idx))   // 音效控制項：組別 (0 = 結束音效、1 = 預先提醒音效)、項目 (0 檔案、1 路徑、2 瀏覽、3 朗讀、4 朗讀內容、5 發音人、6 語速、7 音量、8 循環、9 測試、10 停止)
 
+enum MagDlgIds {
+    SD_M_MASTER = 6300, SD_M_RANGE, SD_M_ZOOM, SD_M_SIZE, SD_M_ALGO, SD_M_GAP, SD_M_FPS, SD_M_CROSS, SD_M_CROSSCOLOR, SD_M_CROSSSW, SD_M_CROSSW, SD_M_INFO, SD_M_AVOID
+};
+
 static HWND g_setDlg = NULL;   // 設定視窗
 
 // 非監控頁的設定值 (視窗上的內容 / 開啟或上次套用時的基準值)
@@ -8758,6 +9472,7 @@ struct SetCtx : MonDlgCtx {
     int page;
     int imgSel;                   // 圖片置頂頁：目前選擇的組別 (0 ~ 9)
     HBRUSH imgSw;                 // 圖片置頂頁：自訂顏色的色塊預覽用的筆刷
+    HBRUSH magSw;                 // 放大鏡頁：十字準線顏色的色塊預覽用的筆刷
     int tmrSel, tmrTab;           // 倒數/計時器頁：目前選擇的計時器 (0 ~ 4) 與標籤頁 (0 = 基本，1 = 結束通知，2 = 音效)
     HBRUSH tmSw[3];               // 倒數/計時器頁：訊息的文字 / 外框 / 背景顏色的色塊預覽用的筆刷
     std::vector<std::pair<std::wstring, std::wstring> > voices;   // 系統上的 SAPI 語音 (代碼, 名稱)
@@ -9361,6 +10076,205 @@ static void ImgPageInit(HWND dlg, SetCtx* c) {
     SendDlgItemMessageW(dlg, SD_I_X, EM_LIMITTEXT, 7, 0);
     SendDlgItemMessageW(dlg, SD_I_Y, EM_LIMITTEXT, 7, 0);
     ImgPageLoad(dlg, c);
+}
+
+// ---------------------------------------------------------------------------
+//  放大鏡頁：此頁的變更立即生效並寫入 ini (不經過下方的「確定 / 取消 / 套用」)，做法同圖片置頂頁
+//  視窗大小 = 擷取範圍 x 倍率，超過上限時自動縮小擷取範圍
+// ---------------------------------------------------------------------------
+static void MagNotifyDlg() {
+    if (g_setDlg) PostMessageW(g_setDlg, WM_SD_MAGCHANGED, 0, 0);
+}
+
+static std::wstring MagNum(int v) {
+    wchar_t b[24];
+    wsprintfW(b, L"%d", v);
+    return b;
+}
+
+static std::wstring MagUnitText(const wchar_t* fmt, int v) {
+    wchar_t b[48];
+    wsprintfW(b, fmt, v);
+    return b;
+}
+
+static void MagUpdateSwatch(HWND dlg, SetCtx* c) {
+    wchar_t b[32];
+    b[0] = 0;
+    GetDlgItemTextW(dlg, SD_M_CROSSCOLOR, b, 32);
+    bool ok = false;
+    unsigned int v = ParseHexColor(b, 0, &ok);
+    COLORREF col = ok ? RGB((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF) : RGB(200, 200, 200);
+    if (c->magSw) DeleteObject(c->magSw);
+    c->magSw = CreateSolidBrush(col);
+    InvalidateRect(GetDlgItem(dlg, SD_M_CROSSSW), NULL, TRUE);
+}
+
+static void MagPageLoadSize(HWND dlg) {
+    int w = MagWinSize(), r = MagEffRange();
+    wchar_t b[256];
+    wsprintfW(b, T(S_MAG_RANGE_ACTUAL), r, r);   // 實際的擷取範圍 (超過視窗大小上限時會比設定的小)
+    std::wstring s = b;
+    wsprintfW(b, T(S_MAG_SIZE_FMT), w, w, g_mag.maxSize);
+    s += L"\n";
+    s += b;
+    wsprintfW(b, T(S_MAG_GAP_ACTUAL), MagEffGap());   // 實際與滑鼠的距離 (可能比設定的距離大)
+    s += L"\n";
+    s += b;
+    SetDlgItemTextW(dlg, SD_M_SIZE, s.c_str());
+}
+
+static void MagPageLoad(HWND dlg, SetCtx* c) {
+    DlgSetChecked(dlg, SD_M_MASTER, g_mag.master);
+    ImgSetEditText(dlg, SD_M_RANGE, MagNum(g_mag.range));
+    ComboSelectValue(dlg, SD_M_ZOOM, g_mag.zoom10, MagZoomText(g_mag.zoom10));
+    ComboSelectValue(dlg, SD_M_ALGO, g_mag.smooth, L"?");
+    ImgSetEditText(dlg, SD_M_GAP, MagNum(g_mag.gap));
+    ComboSelectValue(dlg, SD_M_FPS, g_mag.fps, MagUnitText(L"%d fps", g_mag.fps));
+    DlgSetChecked(dlg, SD_M_CROSS, g_mag.cross);
+    ImgSetEditText(dlg, SD_M_CROSSCOLOR, HexColorText(g_mag.crossColor));
+    MagUpdateSwatch(dlg, c);
+    ComboSelectValue(dlg, SD_M_CROSSW, g_mag.crossWidth, MagUnitText(L"%d px", g_mag.crossWidth));
+    DlgSetChecked(dlg, SD_M_INFO, g_mag.info);
+    DlgSetChecked(dlg, SD_M_AVOID, g_mag.avoid);
+    EnableWindow(GetDlgItem(dlg, SD_M_CROSSCOLOR), g_mag.cross);
+    EnableWindow(GetDlgItem(dlg, SD_M_CROSSW), g_mag.cross);
+    MagPageLoadSize(dlg);
+}
+
+// 超過視窗大小上限時縮小擷取範圍 (倍率不變)；回傳 true = 有縮小
+static bool MagClampRange() {
+    int eff = MagEffRange();
+    if (g_mag.range <= eff) return false;
+    g_mag.range = eff;
+    return true;
+}
+
+// 輸入欄位 (擷取範圍 / 與滑鼠的距離 / 十字準線顏色) 的內容套用到設定；格式不對的欄位還原成目前的值
+static void MagPageApplyEdits(HWND dlg, SetCtx* c) {
+    bool changed = false;
+    BOOL ok = FALSE;
+    UINT rv = GetDlgItemInt(dlg, SD_M_RANGE, &ok, FALSE);
+    if (ok) {
+        int r = (int)std::max<UINT>((UINT)kMagMinRange, std::min<UINT>((UINT)kMagMaxRange, rv));
+        if (r != g_mag.range) {
+            g_mag.range = r;
+            changed = true;
+        }
+    }
+    UINT gv = GetDlgItemInt(dlg, SD_M_GAP, &ok, FALSE);
+    if (ok) {
+        int g = (int)std::min<UINT>(200, gv);
+        if (g != g_mag.gap) {
+            g_mag.gap = g;
+            changed = true;
+        }
+    }
+    wchar_t cb[32];
+    cb[0] = 0;
+    GetDlgItemTextW(dlg, SD_M_CROSSCOLOR, cb, 32);
+    bool cok = false;
+    unsigned int cv = ParseHexColor(cb, g_mag.crossColor, &cok);
+    if (cok && cv != g_mag.crossColor) {
+        g_mag.crossColor = cv;
+        changed = true;
+    }
+    if (MagClampRange()) changed = true;
+    if (changed) {
+        MagSaveAll();
+        MagSync();
+    }
+    MagPageLoad(dlg, c);   // 顯示修正後的實際數值
+}
+
+static bool MagPageCommand(HWND dlg, SetCtx* c, int id, int code) {
+    if (id < SD_M_MASTER || id > SD_M_AVOID) return false;
+    if (id == SD_M_CROSSCOLOR && code == EN_CHANGE) {
+        MagUpdateSwatch(dlg, c);
+        return true;
+    }
+    if (id == SD_M_CROSSSW) return true;
+    bool click = (code == BN_CLICKED);
+    bool sel = (code == CBN_SELCHANGE);
+    switch (id) {
+    case SD_M_MASTER:
+        if (click) {
+            g_mag.master = DlgChecked(dlg, id);
+            SaveInt(L"MagMaster", g_mag.master ? 1 : 0);
+            MagSync();
+        }
+        break;
+    case SD_M_ZOOM:
+        if (sel) {
+            g_mag.zoom10 = std::max(kMagMinZoom10, std::min(kMagMaxZoom10, ComboValue(dlg, id, g_mag.zoom10)));
+            MagClampRange();
+            MagSaveAll();
+            MagSync();
+            MagPageLoad(dlg, c);
+        }
+        break;
+    case SD_M_ALGO:
+        if (sel) {
+            g_mag.smooth = ComboValue(dlg, id, g_mag.smooth) == 1 ? 1 : 0;
+            MagSaveAll();
+            MagSync();
+        }
+        break;
+    case SD_M_FPS:
+        if (sel) {
+            g_mag.fps = std::max(5, std::min(60, ComboValue(dlg, id, g_mag.fps)));
+            MagSaveAll();
+            MagSync();
+        }
+        break;
+    case SD_M_CROSS:
+        if (click) {
+            g_mag.cross = DlgChecked(dlg, id);
+            EnableWindow(GetDlgItem(dlg, SD_M_CROSSCOLOR), g_mag.cross);
+            EnableWindow(GetDlgItem(dlg, SD_M_CROSSW), g_mag.cross);
+            MagSaveAll();
+            MagSync();
+        }
+        break;
+    case SD_M_CROSSW:
+        if (sel) {
+            g_mag.crossWidth = std::max(1, std::min(5, ComboValue(dlg, id, g_mag.crossWidth)));
+            MagSaveAll();
+            MagSync();
+        }
+        break;
+    case SD_M_INFO:
+        if (click) {
+            g_mag.info = DlgChecked(dlg, id);
+            MagSaveAll();
+            MagSync();
+        }
+        break;
+    case SD_M_AVOID:
+        if (click) {
+            g_mag.avoid = DlgChecked(dlg, id);
+            MagSaveAll();
+            MagSync();
+            MagPageLoad(dlg, c);   // 更新「實際與滑鼠距離」
+        }
+        break;
+    default:   // 輸入欄位：離開欄位時套用
+        if (code == EN_KILLFOCUS) MagPageApplyEdits(dlg, c);
+        break;
+    }
+    return true;
+}
+
+static void MagPageInit(HWND dlg, SetCtx* c) {
+    for (int k = 0; k < kMagZoomPresetCount; ++k) ComboAdd(dlg, SD_M_ZOOM, MagZoomText(kMagZoomPresets[k]).c_str(), kMagZoomPresets[k]);
+    ComboAdd(dlg, SD_M_ALGO, T(S_MAG_ALGO_NN), 0);
+    ComboAdd(dlg, SD_M_ALGO, T(S_MAG_ALGO_SMOOTH), 1);
+    for (int k = 0; k < kMagFpsPresetCount; ++k) ComboAdd(dlg, SD_M_FPS, MagUnitText(L"%d fps", kMagFpsPresets[k]).c_str(), kMagFpsPresets[k]);
+    for (int k = 1; k <= 5; ++k) ComboAdd(dlg, SD_M_CROSSW, MagUnitText(L"%d px", k).c_str(), k);
+    SendDlgItemMessageW(dlg, SD_M_RANGE, EM_LIMITTEXT, 3, 0);
+    SendDlgItemMessageW(dlg, SD_M_GAP, EM_LIMITTEXT, 3, 0);
+    SendDlgItemMessageW(dlg, SD_M_CROSSCOLOR, EM_LIMITTEXT, 7, 0);
+    MagPageLoad(dlg, c);
 }
 
 // ---------------------------------------------------------------------------
@@ -10179,7 +11093,7 @@ static void MonPageInit(HWND dlg, SetCtx* c) {
 
 static void SetupSettingsDlg(HWND dlg, SetCtx* c) {
     // 左側選單
-    static const int navText[SP_COUNT] = { S_CAT_WINDOW, S_CAT_PRIO, S_CAT_CPU, S_M_MON, S_M_IMG, S_M_TMR, S_CAT_OTHER, S_ABOUT_TITLE };
+    static const int navText[SP_COUNT] = { S_CAT_WINDOW, S_CAT_PRIO, S_CAT_CPU, S_M_MON, S_M_IMG, S_M_TMR, S_M_MAG, S_CAT_OTHER, S_ABOUT_TITLE };
     for (int i = 0; i < SP_COUNT; ++i) SendDlgItemMessageW(dlg, SD_NAV, LB_ADDSTRING, 0, (LPARAM)T(navText[i]));
     // 遊戲視窗
     ComboAdd(dlg, SD_W_LOCKSTYLE, T(S_LOCKSTYLE_0), 0);
@@ -10235,6 +11149,7 @@ static void SetupSettingsDlg(HWND dlg, SetCtx* c) {
     ImgPageInit(dlg, c);
     TmrPageInit(dlg, c);
     TmrConsumeSelReq(dlg, c);
+    MagPageInit(dlg, c);
     // 關於：診斷記錄用等寬字型、連結用底線字型
     c->font = CreateFontW(-MulDiv(9, OverlayDpi(), 72), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
                           OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, FIXED_PITCH | FF_MODERN, L"Consolas");
@@ -10314,6 +11229,9 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
     case WM_SD_TMRCHANGED:
         if (c) TmrPageLoad(dlg, c);
         return TRUE;
+    case WM_SD_MAGCHANGED:
+        if (c) MagPageLoad(dlg, c);
+        return TRUE;
 
     case WM_SD_IMGCHANGED:
         if (c) {
@@ -10353,6 +11271,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
     case WM_CTLCOLORSTATIC: {
         int id = GetDlgCtrlID((HWND)lp);
         if (c && id == SD_I_COLORSW && c->imgSw) return (INT_PTR)c->imgSw;
+        if (c && id == SD_M_CROSSSW && c->magSw) return (INT_PTR)c->magSw;
         if (c && id == SD_T_MTEXTSW && c->tmSw[0]) return (INT_PTR)c->tmSw[0];
         if (c && id == SD_T_MOLSW && c->tmSw[1]) return (INT_PTR)c->tmSw[1];
         if (c && id == SD_T_MBGSW && c->tmSw[2]) return (INT_PTR)c->tmSw[2];
@@ -10379,6 +11298,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         int code = HIWORD(wp);
         if (c && ImgPageCommand(dlg, c, id, code)) return TRUE;   // 圖片置頂頁
         if (c && TmrPageCommand(dlg, c, id, code)) return TRUE;   // 倒數/計時器頁
+        if (c && MagPageCommand(dlg, c, id, code)) return TRUE;   // 放大鏡頁
         if (id == SD_NAV && code == LBN_SELCHANGE) {
             int sel = (int)SendDlgItemMessageW(dlg, SD_NAV, LB_GETCURSEL, 0, 0);
             if (c && sel >= 0 && sel != c->page) SelectPage(dlg, c, sel);
@@ -10435,6 +11355,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         if (id == MD_APPLY && c) {
             ImgPageApplyEdits(dlg, c);
             TmrPageApplyEdits(dlg, c);
+            MagPageApplyEdits(dlg, c);
             bool lc = false;
             if (CommitSettings(dlg, c, false, &lc) && lc) {   // 變更語言後重新建立視窗，套用新語言
                 c->reopen = true;
@@ -10445,6 +11366,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         if (id == IDOK && c) {
             ImgPageApplyEdits(dlg, c);
             TmrPageApplyEdits(dlg, c);
+            MagPageApplyEdits(dlg, c);
             bool lc = false;
             if (!CommitSettings(dlg, c, true, &lc)) return TRUE;
             EndDialog(dlg, IDOK);
@@ -10466,6 +11388,8 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
             }
             if (c->imgSw) DeleteObject(c->imgSw);
             c->imgSw = NULL;
+            if (c->magSw) DeleteObject(c->magSw);
+            c->magSw = NULL;
             for (int i = 0; i < 3; ++i) {
                 if (c->tmSw[i]) DeleteObject(c->tmSw[i]);
                 c->tmSw[i] = NULL;
@@ -10810,6 +11734,35 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     int sndEnd = sndset(3, 0, 62, true);
     tb(3, SS_LEFT, 16, sndEnd, 296, 44, NOID, STC, T(S_TMR_SND_NOTE));
 
+    // ---- 放大鏡 ----
+    auto mag = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_MAG, st, x, y, cx, cy, id, cls, text); };
+    mag(BS_GROUPBOX, 8, 6, 314, 140, NOID, BTN, T(S_MAG_G_MAIN));
+    mag(CHK, 16, 20, 298, 12, SD_M_MASTER, BTN, T(S_MAG_MASTER));
+    mag(SS_LEFT, 16, 40, 130, 10, NOID, STC, T(S_MAG_RANGE));
+    mag(HEXEDIT_PLAIN | ES_NUMBER, 150, 38, 36, 12, SD_M_RANGE, EDT, L"");
+    mag(SS_LEFT, 192, 40, 60, 10, NOID, STC, L"(10 ~ 200)");
+    mag(SS_LEFT, 16, 58, 130, 10, NOID, STC, T(S_MAG_ZOOM));
+    mag(COMBO, 150, 56, 60, 120, SD_M_ZOOM, CMB, L"");
+    mag(SS_LEFT, 16, 76, 130, 10, NOID, STC, T(S_MAG_GAP));
+    mag(HEXEDIT_PLAIN | ES_NUMBER, 150, 74, 36, 12, SD_M_GAP, EDT, L"");
+    mag(SS_LEFT, 192, 76, 60, 10, NOID, STC, L"(0 ~ 200)");
+    mag(CHK, 16, 92, 298, 12, SD_M_AVOID, BTN, T(S_MAG_AVOID));
+    mag(SS_LEFT, 16, 112, 130, 10, NOID, STC, T(S_MAG_ALGO));
+    mag(COMBO, 150, 110, 160, 60, SD_M_ALGO, CMB, L"");
+    mag(SS_LEFT, 16, 130, 130, 10, NOID, STC, T(S_MAG_FPS));
+    mag(COMBO, 150, 128, 60, 60, SD_M_FPS, CMB, L"");
+    mag(BS_GROUPBOX, 8, 152, 314, 46, NOID, BTN, T(S_MAG_G_RESULT));
+    mag(SS_LEFT, 16, 166, 298, 28, SD_M_SIZE, STC, L"");
+    mag(BS_GROUPBOX, 8, 204, 314, 88, NOID, BTN, T(S_MAG_G_AID));
+    mag(CHK, 16, 218, 298, 12, SD_M_CROSS, BTN, T(S_MAG_CROSS));
+    mag(SS_LEFT, 30, 236, 116, 10, NOID, STC, T(S_MAG_CROSS_COLOR));
+    mag(HEXEDIT, 150, 234, 46, 12, SD_M_CROSSCOLOR, EDT, L"");
+    mag(WS_BORDER | SS_LEFT, 200, 234, 14, 12, SD_M_CROSSSW, STC, L"");
+    mag(SS_LEFT, 30, 254, 116, 10, NOID, STC, T(S_MAG_CROSS_WIDTH));
+    mag(COMBO, 150, 252, 60, 80, SD_M_CROSSW, CMB, L"");
+    mag(CHK, 16, 272, 298, 12, SD_M_INFO, BTN, T(S_MAG_INFO));
+    mag(SS_LEFT, 8, 298, 314, 76, NOID, STC, T(S_MAG_NOTE));
+
     // ---- 其他 ----
     auto oth = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_OTHER, st, x, y, cx, cy, id, cls, text); };
     oth(SS_LEFT, 8, 12, 120, 10, NOID, STC, T(S_M_DBLCLICK));
@@ -10821,12 +11774,12 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     auto abt = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_ABOUT, st, x, y, cx, cy, id, cls, text); };
     std::wstring verText = L"Mabinogi Client Manager  v" APP_VERSION_WSTR;
     const DWORD LOGEDIT = ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | ES_AUTOHSCROLL | WS_VSCROLL | WS_HSCROLL | WS_BORDER | WS_TABSTOP;
-    abt(BS_GROUPBOX, 8, 6, 314, 154, NOID, BTN, T(S_ABOUT_GROUP));
+    abt(BS_GROUPBOX, 8, 6, 314, 168, NOID, BTN, T(S_ABOUT_GROUP));
     abt(SS_LEFT, 14, 18, 302, 10, NOID, STC, verText.c_str());
     abt(SS_LEFT | SS_NOTIFY, 14, 29, 175, 10, AB_LINK, STC, APP_URL_WSTR);   // 版本號下一行：GitHub 連結 (點了開啟網址)
-    abt(SS_LEFT, 14, 44, 302, 112, NOID, STC, T(S_ABOUT_TEXT));
-    abt(BS_GROUPBOX, 8, 164, 314, 192, NOID, BTN, T(S_MON_DEBUG));
-    abt(LOGEDIT, 14, 176, 302, 156, AB_LOG, EDT, L"");
+    abt(SS_LEFT, 14, 44, 302, 126, NOID, STC, T(S_ABOUT_TEXT));
+    abt(BS_GROUPBOX, 8, 178, 314, 178, NOID, BTN, T(S_MON_DEBUG));
+    abt(LOGEDIT, 14, 190, 302, 142, AB_LOG, EDT, L"");
     abt(BS_PUSHBUTTON | WS_TABSTOP, 14, 336, 50, 14, AB_COPY, BTN, T(S_DLG_COPY));
     abt(BS_PUSHBUTTON | WS_TABSTOP, 68, 336, 64, 14, AB_PAUSE, BTN, T(S_DLG_STOP_UPDATE));
 
@@ -10847,6 +11800,7 @@ static void ShowSettingsDialog(int page = -1) {
     ctx.before = CaptureOv();   // 開啟視窗時的監控設定 (按取消時回復)
     ctx.sw[0] = ctx.sw[1] = ctx.sw[2] = NULL;
     ctx.imgSw = NULL;
+    ctx.magSw = NULL;
     ctx.tmSw[0] = ctx.tmSw[1] = ctx.tmSw[2] = NULL;
     ctx.tmrSel = 0;
     ctx.tmrTab = 0;
@@ -10923,6 +11877,26 @@ static void BuildTimerMenu(HMENU parent) {
         AppendMenuW(m, MF_STRING, ID_TMR_RESTORE, T(S_TMR_RESTORE));
     }
     AppendMenuW(parent, MF_POPUP, (UINT_PTR)m, T(S_M_TMR));
+}
+
+static void BuildMagMenu(HMENU parent) {
+    HMENU m = CreatePopupMenu();
+    AppendMenuW(m, MF_STRING | Chk(g_mag.master), ID_MAG_MASTER, T(S_MAG_MASTER));
+    AppendMenuW(m, MF_STRING, ID_MAG_SETTINGS, T(S_MAG_SETTINGS));
+    AppendMenuW(parent, MF_POPUP, (UINT_PTR)m, T(S_M_MAG));
+}
+
+static void HandleMagCommand(int id) {
+    if (id == ID_MAG_SETTINGS) {
+        ShowSettingsDialog(SP_MAG);
+        return;
+    }
+    if (id == ID_MAG_MASTER) {
+        g_mag.master = !g_mag.master;
+        SaveInt(L"MagMaster", g_mag.master ? 1 : 0);
+        MagSync();
+    }
+    MagNotifyDlg();   // 設定視窗開啟時同步更新畫面上的勾選
 }
 
 static void HandleTimerCommand(int id) {
@@ -11496,6 +12470,7 @@ static void ShowMenu(HWND hwnd) {
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     BuildImageMenu(m);
     BuildTimerMenu(m);
+    BuildMagMenu(m);
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
 
     HMENU rs = CreatePopupMenu();
@@ -11614,6 +12589,8 @@ static void HandleCommand(int id) {
             HandleImageCommand(id);
         } else if (id >= ID_TMR_MASTER && id <= ID_TMR_LAST) {
             HandleTimerCommand(id);
+        } else if (id >= ID_MAG_MASTER && id <= ID_MAG_LAST) {
+            HandleMagCommand(id);
         } else if (id >= ID_LANG_BASE && id <= ID_LANG_BASE + kLangCount) {
             g_langSetting = id - ID_LANG_BASE;
             ApplyLanguage();
@@ -11665,6 +12642,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_DISPLAYCHANGE:
         ImgSyncAll();   // 螢幕解析度 / 數量改變：重新修正圖片的位置
+        g_magDirty = true;
         TmrDisplayChange();
         return 0;
     case MM_MCINOTIFY:
@@ -11784,6 +12762,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     LoadSettings();
     ApplyLanguage();
     TmrLoadSettings();   // 預設的提示訊息依介面語言，所以要在語言套用之後讀取
+    MagLoadSettings();
     SndDbgStart();       // 聲音除錯 (ini 的 SoundDebug=1 才會啟用)
 
     g_wake = CreateEventW(NULL, FALSE, FALSE, NULL);
@@ -11845,6 +12824,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     CreateOverlayWindow();
     ImgSyncAll();
     TmrSyncAll();
+    MagSync();
     SndDbgDumpTimers();
     StartMonitor();
     UpdateFpsSession();
@@ -11857,6 +12837,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     }
 
     SndDbgStop();
+    MagShutdown();
     TmrShutdown();
     ImgShutdown();
     ReleaseMouseClip();                              // 結束本工具前先放掉滑鼠範圍限制
