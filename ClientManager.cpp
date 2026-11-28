@@ -100,7 +100,10 @@ enum {
     ID_TMR_LAST = 1799,
     ID_MAG_MASTER = 1800,      // 放大鏡：總開關 / 設定
     ID_MAG_SETTINGS,
-    ID_MAG_LAST = 1899
+    ID_MAG_LAST = 1899,
+    ID_MK_MASTER = 1900,       // 滑鼠鍵：總開關 / 設定
+    ID_MK_SETTINGS,
+    ID_MK_LAST = 1999
 };
 
 static const int kRatios[] = { 30, 50, 70, 80, 90, 95, 98 };
@@ -207,6 +210,7 @@ static bool g_imgMaster = false;       // 圖片置頂總開關 (不改變各組
 static bool g_imgLockAll = false;      // 圖片置頂全域鎖定
 static void TmrSaveMissing();
 static void MagSaveMissing();
+static void MkSaveMissing();
 static bool g_tmrMaster = false;       // 倒數/計時器總開關 (不改變各組的啟用設定)
 static std::wstring g_tmrPresets = L"1:00,5:00,10:00,30:00,1:00:00";   // 預設時間按鈕 (逗號分隔，最多 5 個)
 static std::atomic<bool> g_ovLatency(true);         // 顯示網路延遲
@@ -606,6 +610,28 @@ enum StrId {
     S_MAG_GAP_ACTUAL,
     S_MAG_RANGE_ACTUAL,
     S_MAG_G_RESULT,
+    S_M_MK,
+    S_MK_MASTER,
+    S_MK_SETTINGS,
+    S_MK_G_MAIN,
+    S_MK_KEYSET,
+    S_MK_SET_ARROWS,
+    S_MK_SET_WASD,
+    S_MK_SET_NUMPAD,
+    S_MK_GAMEONLY,
+    S_MK_G_HOLD,
+    S_MK_HOLD_MS,
+    S_MK_START,
+    S_MK_ACCEL,
+    S_MK_MAX,
+    S_MK_CURVE,
+    S_MK_CURVE_LIN,
+    S_MK_CURVE_EXP,
+    S_MK_G_MOD,
+    S_MK_MOD_ENABLE,
+    S_MK_SLOW,
+    S_MK_FAST,
+    S_MK_NOTE,
     S__COUNT
 };
 
@@ -725,10 +751,10 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"設定...", L"设置...", L"Settings...", L"設定...", L"설정..." },   // M_SETTINGS
     { L"關於", L"关于", L"About", L"バージョン情報", L"정보" },   // ABOUT_TITLE
     { L"程式說明", L"程序说明", L"Description", L"プログラムの説明", L"프로그램 설명" },   // ABOUT_GROUP
-    { L"瑪奇 (Mabinogi) Client.exe 的常駐管理工具 (顯示於通知區域)\n\n【主要功能說明】\n  ．視窗無邊框 / 鎖定大小位置 / 還原 (類似 Kisara 的偽全屏)\n  ．限制CPU使用率 (類似 BES, Battle Encoder Shirase 的CPU限制軟體)\n  ．優先權與親和性設定 (類似 Process Lasso 的程式優先權及CPU親和性的調整)\n  ．效能監控 (類似 XBOX Gamebar 的效能監控，另外加上資源監視器的網路TCP連線延遲資訊)\n  ．圖片置頂 (類似 gifcot 的圖片置頂，把圖片固定顯示在畫面最上層，常用來當料理尺)\n  ．計時工具 (倒計時 / 正計時 / 鬧鐘，快結束與結束時以文字 / 聲音 / 語音提醒)\n  ．放大鏡 (即時放大滑鼠指標附近的畫面，可顯示十字準線與座標 / 色碼)",
-      L"玛奇 (Mabinogi) Client.exe 的常驻管理工具 (显示于通知区域)\n\n【主要功能说明】\n  ．窗口无边框 / 锁定大小位置 / 还原 (类似 Kisara 的伪全屏)\n  ．限制CPU使用率 (类似 BES, Battle Encoder Shirase 的CPU限制软件)\n  ．优先级与亲和性设置 (类似 Process Lasso 的程序优先级及CPU亲和性的调整)\n  ．性能监控 (类似 XBOX Game Bar 的性能监控，另外加上资源监视器的网络TCP连接延迟信息)\n  ．图片置顶 (类似 gifcot 的图片置顶，把图片固定显示在画面最上层，常用来当料理尺)\n  ．计时工具 (倒计时 / 正计时 / 闹钟，快结束与结束时以文字 / 声音 / 语音提醒)\n  ．放大镜 (实时放大鼠标指针附近的画面，可显示十字准线与坐标 / 色码)",
-      L"A resident manager for Mabinogi's Client.exe (shown in the notification area)\n\n[Main features]\n  - Borderless window / lock size and position / restore (like Kisara's pseudo fullscreen)\n  - CPU usage limiting (like BES, Battle Encoder Shirase)\n  - Priority and affinity settings (like Process Lasso)\n  - Performance monitor (like the Xbox Game Bar, plus the TCP connection latency from Resource Monitor)\n  - Always-on-top images (like gifcot; pins an image above all windows, often used as a cooking ruler)\n  - Timer tools (countdown / stopwatch / alarm clock, with text / sound / voice reminders near the end and at the end)\n  - Magnifier (live zoom around the mouse pointer, with optional crosshair and coordinates / color code)",
-      L"マビノギ (Mabinogi) Client.exe の常駐管理ツール (通知領域に表示)\n\n【主な機能】\n  ・ウィンドウのボーダーレス化 / サイズと位置のロック / 元に戻す (Kisara の疑似フルスクリーンに類似)\n  ・CPU 使用率の制限 (BES, Battle Encoder Shirase に類似)\n  ・優先度とアフィニティの設定 (Process Lasso に類似)\n  ・パフォーマンス モニター (Xbox Game Bar に類似、リソース モニターの TCP 接続遅延情報も追加)\n  ・画像の最前面表示 (gifcot に類似、画像を常に最前面に固定表示。料理ゲージとしてよく使用)\n  ・タイマー ツール (カウントダウン / ストップウォッチ / アラーム、終了間際と終了時に文字 / 音声 / 読み上げで通知)\n  ・拡大鏡 (マウスポインター付近をリアルタイムで拡大、十字線と座標 / 色コードの表示も可能)", L"마비노기 (Mabinogi) Client.exe 상주 관리 도구 (알림 영역에 표시)\n\n[주요 기능]\n  - 창 테두리 없애기 / 크기·위치 고정 / 복원 (Kisara의 의사 전체 화면과 유사)\n  - CPU 사용률 제한 (BES, Battle Encoder Shirase와 유사)\n  - 우선순위 및 선호도 설정 (Process Lasso와 유사)\n  - 성능 모니터 (Xbox Game Bar와 유사하며, 리소스 모니터의 TCP 연결 지연 정보를 추가)\n  - 이미지 항상 위에 표시 (gifcot과 유사, 이미지를 화면 최상단에 고정 표시하며 요리 자로 자주 사용)\n  - 타이머 도구 (카운트다운 / 스톱워치 / 알람, 종료 직전과 종료 시 텍스트 / 소리 / 음성으로 알림)\n  - 돋보기 (마우스 포인터 주변을 실시간으로 확대, 십자선과 좌표 / 색상 코드 표시 가능)" },   // ABOUT_TEXT
+    { L"瑪奇 (Mabinogi) Client.exe 的常駐管理工具 (顯示於通知區域)\n\n【主要功能說明】\n  ．視窗無邊框 / 鎖定大小位置 / 還原 (類似 Kisara 的偽全屏)\n  ．限制CPU使用率 (類似 BES, Battle Encoder Shirase 的CPU限制軟體)\n  ．優先權與親和性設定 (類似 Process Lasso 的程式優先權及CPU親和性的調整)\n  ．效能監控 (類似 XBOX Gamebar 的效能監控，另外加上資源監視器的網路TCP連線延遲資訊)\n  ．圖片置頂 (類似 gifcot 的圖片置頂，把圖片固定顯示在畫面最上層，常用來當料理尺)\n  ．計時工具 (倒計時 / 正計時 / 鬧鐘，快結束與結束時以文字 / 聲音 / 語音提醒)\n  ．放大鏡 (即時放大滑鼠指標附近的畫面，可顯示十字準線與座標 / 色碼)\n  ．滑鼠鍵 (用鍵盤的方向鍵 / WASD / 數字鍵控制滑鼠移動，長按時依時間加速)",
+      L"玛奇 (Mabinogi) Client.exe 的常驻管理工具 (显示于通知区域)\n\n【主要功能说明】\n  ．窗口无边框 / 锁定大小位置 / 还原 (类似 Kisara 的伪全屏)\n  ．限制CPU使用率 (类似 BES, Battle Encoder Shirase 的CPU限制软件)\n  ．优先级与亲和性设置 (类似 Process Lasso 的程序优先级及CPU亲和性的调整)\n  ．性能监控 (类似 XBOX Game Bar 的性能监控，另外加上资源监视器的网络TCP连接延迟信息)\n  ．图片置顶 (类似 gifcot 的图片置顶，把图片固定显示在画面最上层，常用来当料理尺)\n  ．计时工具 (倒计时 / 正计时 / 闹钟，快结束与结束时以文字 / 声音 / 语音提醒)\n  ．放大镜 (实时放大鼠标指针附近的画面，可显示十字准线与坐标 / 色码)\n  ．鼠标键 (用键盘的方向键 / WASD / 数字键控制鼠标移动，长按时按时间加速)",
+      L"A resident manager for Mabinogi's Client.exe (shown in the notification area)\n\n[Main features]\n  - Borderless window / lock size and position / restore (like Kisara's pseudo fullscreen)\n  - CPU usage limiting (like BES, Battle Encoder Shirase)\n  - Priority and affinity settings (like Process Lasso)\n  - Performance monitor (like the Xbox Game Bar, plus the TCP connection latency from Resource Monitor)\n  - Always-on-top images (like gifcot; pins an image above all windows, often used as a cooking ruler)\n  - Timer tools (countdown / stopwatch / alarm clock, with text / sound / voice reminders near the end and at the end)\n  - Magnifier (live zoom around the mouse pointer, with optional crosshair and coordinates / color code)\n  - Mouse keys (move the pointer with the keyboard: arrow keys / WASD / numpad, accelerating while held)",
+      L"マビノギ (Mabinogi) Client.exe の常駐管理ツール (通知領域に表示)\n\n【主な機能】\n  ・ウィンドウのボーダーレス化 / サイズと位置のロック / 元に戻す (Kisara の疑似フルスクリーンに類似)\n  ・CPU 使用率の制限 (BES, Battle Encoder Shirase に類似)\n  ・優先度とアフィニティの設定 (Process Lasso に類似)\n  ・パフォーマンス モニター (Xbox Game Bar に類似、リソース モニターの TCP 接続遅延情報も追加)\n  ・画像の最前面表示 (gifcot に類似、画像を常に最前面に固定表示。料理ゲージとしてよく使用)\n  ・タイマー ツール (カウントダウン / ストップウォッチ / アラーム、終了間際と終了時に文字 / 音声 / 読み上げで通知)\n  ・拡大鏡 (マウスポインター付近をリアルタイムで拡大、十字線と座標 / 色コードの表示も可能)\n  ・マウスキー (矢印キー / WASD / テンキーでポインターを移動、長押しで加速)", L"마비노기 (Mabinogi) Client.exe 상주 관리 도구 (알림 영역에 표시)\n\n[주요 기능]\n  - 창 테두리 없애기 / 크기·위치 고정 / 복원 (Kisara의 의사 전체 화면과 유사)\n  - CPU 사용률 제한 (BES, Battle Encoder Shirase와 유사)\n  - 우선순위 및 선호도 설정 (Process Lasso와 유사)\n  - 성능 모니터 (Xbox Game Bar와 유사하며, 리소스 모니터의 TCP 연결 지연 정보를 추가)\n  - 이미지 항상 위에 표시 (gifcot과 유사, 이미지를 화면 최상단에 고정 표시하며 요리 자로 자주 사용)\n  - 타이머 도구 (카운트다운 / 스톱워치 / 알람, 종료 직전과 종료 시 텍스트 / 소리 / 음성으로 알림)\n  - 돋보기 (마우스 포인터 주변을 실시간으로 확대, 십자선과 좌표 / 색상 코드 표시 가능)\n  - 마우스 키 (방향키 / WASD / 숫자 키패드로 포인터 이동, 길게 누르면 가속)" },   // ABOUT_TEXT
     { L"停止更新", L"停止更新", L"Stop updating", L"更新を停止", L"갱신 중지" },   // DLG_STOP_UPDATE
     { L"自動更新", L"自动更新", L"Auto update", L"自動更新", L"자동 갱신" },   // DLG_AUTO_UPDATE
     { L"隱藏遊戲工作列", L"隐藏游戏任务栏", L"Hide game taskbar button", L"ゲームのタスクバー ボタンを隠す", L"게임 작업 표시줄 버튼 숨기기" },   // M_HIDE_TASKBAR
@@ -917,6 +943,32 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"實際與滑鼠距離：%d 像素", L"实际与鼠标距离：%d 像素", L"Actual distance from pointer: %d px", L"実際のポインターとの距離：%d ピクセル", L"실제 포인터와의 거리: %d 픽셀" },   // MAG_GAP_ACTUAL
     { L"擷取範圍：%d × %d 像素", L"捕获范围：%d × %d 像素", L"Capture area: %d × %d px", L"キャプチャ範囲：%d × %d ピクセル", L"캡처 범위: %d × %d 픽셀" },   // MAG_RANGE_ACTUAL
     { L"實際數值", L"实际数值", L"Resulting values", L"実際の値", L"실제 값" },   // MAG_G_RESULT
+    { L"滑鼠鍵", L"鼠标键", L"Mouse keys", L"マウスキー", L"마우스 키" },   // M_MK
+    { L"啟用滑鼠鍵", L"启用鼠标键", L"Enable mouse keys", L"マウスキーを有効にする", L"마우스 키 사용" },   // MK_MASTER
+    { L"滑鼠鍵設定...", L"鼠标键设置...", L"Mouse keys settings...", L"マウスキーの設定...", L"마우스 키 설정..." },   // MK_SETTINGS
+    { L"基本", L"基本", L"Basic", L"基本", L"기본" },   // MK_G_MAIN
+    { L"控制按鍵", L"控制按键", L"Control keys", L"操作キー", L"조작 키" },   // MK_KEYSET
+    { L"上下左右方向鍵", L"上下左右方向键", L"Arrow keys", L"矢印キー", L"방향키" },   // MK_SET_ARROWS
+    { L"W A S D", L"W A S D", L"W A S D", L"W A S D", L"W A S D" },   // MK_SET_WASD
+    { L"右方數字鍵 8 2 4 6", L"右侧数字键 8 2 4 6", L"Numpad 8 2 4 6", L"テンキー 8 2 4 6", L"숫자 키패드 8 2 4 6" },   // MK_SET_NUMPAD
+    { L"只在遊戲視窗為前景時啟用", L"只在游戏窗口为前台时启用", L"Only when the game window is in the foreground", L"ゲームウィンドウが最前面のときだけ有効", L"게임 창이 전면일 때만 사용" },   // MK_GAMEONLY
+    { L"長按加速", L"长按加速", L"Hold to accelerate", L"長押し加速", L"길게 눌러 가속" },   // MK_G_HOLD
+    { L"長按判定門檻 (毫秒)", L"长按判定门槛 (毫秒)", L"Hold threshold (ms)", L"長押し判定のしきい値 (ミリ秒)", L"길게 누름 판정 시간 (ms)" },   // MK_HOLD_MS
+    { L"起始速度 (像素 / 秒)", L"起始速度 (像素 / 秒)", L"Start speed (px/s)", L"開始速度 (ピクセル/秒)", L"시작 속도 (픽셀/초)" },   // MK_START
+    { L"加速度 (像素 / 秒²)", L"加速度 (像素 / 秒²)", L"Acceleration (px/s²)", L"加速度 (ピクセル/秒²)", L"가속도 (픽셀/초²)" },   // MK_ACCEL
+    { L"最大速度 (像素 / 秒)", L"最大速度 (像素 / 秒)", L"Max speed (px/s)", L"最大速度 (ピクセル/秒)", L"최대 속도 (픽셀/초)" },   // MK_MAX
+    { L"加速曲線", L"加速曲线", L"Acceleration curve", L"加速カーブ", L"가속 곡선" },   // MK_CURVE
+    { L"線性", L"线性", L"Linear", L"線形", L"선형" },   // MK_CURVE_LIN
+    { L"指數", L"指数", L"Exponential", L"指数", L"지수" },   // MK_CURVE_EXP
+    { L"修飾鍵", L"修饰键", L"Modifier keys", L"修飾キー", L"보조 키" },   // MK_G_MOD
+    { L"啟用修飾鍵 (Shift = 慢速精準移動，Ctrl = 快速移動)", L"启用修饰键 (Shift = 慢速精准移动，Ctrl = 快速移动)", L"Enable modifier keys (Shift = slow, precise; Ctrl = fast)", L"修飾キーを有効にする (Shift = 低速で精密、Ctrl = 高速)", L"보조 키 사용 (Shift = 느리고 정밀, Ctrl = 빠름)" },   // MK_MOD_ENABLE
+    { L"慢速倍率 (%，Shift)", L"慢速倍率 (%，Shift)", L"Slow (%, Shift)", L"低速の倍率 (%、Shift)", L"느린 배율 (%, Shift)" },   // MK_SLOW
+    { L"快速倍率 (%，Ctrl)", L"快速倍率 (%，Ctrl)", L"Fast (%, Ctrl)", L"高速の倍率 (%、Ctrl)", L"빠른 배율 (%, Ctrl)" },   // MK_FAST
+    { L"單擊方向鍵：滑鼠移動 1 像素，用於精準對齊。\n長按方向鍵超過「長按判定門檻」後開始加速：速度從「起始速度」開始，隨按住的時間依「加速度」增加，最高到「最大速度」(線性：每秒增加固定的速度；指數：越按越快)。\n同時按下兩個方向鍵為斜向移動 (斜向速度與單向相同)。修飾鍵的倍率套用在最後的速度上 (Ctrl 不受最大速度限制)。\n啟用後會接管所選的 4 個按鍵 (遊戲與其他程式都收不到)；按住 Alt 或 Windows 鍵時，以及本工具的視窗在前景時，不會接管。",
+      L"单击方向键：鼠标移动 1 像素，用于精准对齐。\n长按方向键超过「长按判定门槛」后开始加速：速度从「起始速度」开始，随按住的时间按「加速度」增加，最高到「最大速度」(线性：每秒增加固定的速度；指数：越按越快)。\n同时按下两个方向键为斜向移动 (斜向速度与单向相同)。修饰键的倍率应用在最后的速度上 (Ctrl 不受最大速度限制)。\n启用后会接管所选的 4 个按键 (游戏与其他程序都收不到)；按住 Alt 或 Windows 键时，以及本工具的窗口在前台时，不会接管。",
+      L"Tap a direction key to move the pointer 1 px, for precise alignment.\nHold it past the hold threshold to start accelerating: the speed begins at the start speed and grows with the time held according to the acceleration, up to the max speed (linear: a fixed amount per second; exponential: faster and faster).\nPressing two direction keys moves diagonally (at the same speed as a single key). The modifier multipliers are applied to the final speed (Ctrl is not limited by the max speed).\nWhile enabled, the four selected keys are taken over (the game and other programs no longer receive them); they are not taken over while Alt or the Windows key is held, or while this tool's own window is in the foreground.",
+      L"方向キーを 1 回押すと、ポインターが 1 ピクセル移動します (正確な位置合わせ用)。\n「長押し判定のしきい値」を超えて押し続けると加速を始めます。速度は「開始速度」から始まり、押している時間に応じて「加速度」で増え、「最大速度」で止まります (線形：毎秒一定量ずつ増加、指数：どんどん速くなる)。\n方向キーを 2 つ同時に押すと斜めに移動します (斜めの速度は 1 方向と同じ)。修飾キーの倍率は最終的な速度に適用されます (Ctrl は最大速度の制限を受けません)。\n有効にすると選択した 4 つのキーを占有します (ゲームや他のプログラムには届きません)。Alt キーまたは Windows キーを押している間と、このツールのウィンドウが最前面にあるときは占有しません。",
+      L"방향 키를 한 번 누르면 포인터가 1픽셀 이동합니다 (정밀한 위치 맞춤용).\n'길게 누름 판정 시간'을 넘겨 계속 누르면 가속이 시작됩니다. 속도는 '시작 속도'에서 출발해 누른 시간에 따라 '가속도'만큼 늘어나며 '최대 속도'에서 멈춥니다 (선형: 초당 일정량 증가, 지수: 점점 더 빨라짐).\n방향 키 두 개를 동시에 누르면 대각선으로 이동합니다 (대각선 속도는 한 방향일 때와 같음). 보조 키 배율은 최종 속도에 적용됩니다 (Ctrl은 최대 속도 제한을 받지 않음).\n사용 중에는 선택한 4개 키를 가로챕니다 (게임과 다른 프로그램은 받지 못함). Alt 키나 Windows 키를 누르고 있을 때와 이 도구의 창이 전면에 있을 때는 가로채지 않습니다." },   // MK_NOTE
 };
 
 static inline const wchar_t* T(int id) { return kStr[id][g_lang - 1]; }
@@ -1505,6 +1557,7 @@ static void SaveAllSettings() {
     ImgSaveMissing();
     TmrSaveMissing();
     MagSaveMissing();
+    MkSaveMissing();
 }
 
 // ini 的 MouseClipMargin：預設 15，範圍 0 ~ 200。每次啟動與每次從選單開啟「限制滑鼠移動範圍」時重新讀取
@@ -9148,10 +9201,257 @@ static void MagShutdown() {
     MagDestroy();
 }
 
+// ---------------------------------------------------------------------------
+//  滑鼠鍵：用鍵盤 (方向鍵 / WASD / 右方數字鍵 8246) 控制滑鼠移動
+//  以全域鍵盤勾點 (WH_KEYBOARD_LL) 接管所選的 4 個按鍵：單擊移動 1 像素，長按超過門檻後依時間加速。
+//  只有總開關開啟時才安裝勾點；只有按著方向鍵時才有計時器，平常不佔 CPU。
+// ---------------------------------------------------------------------------
+static const int kMkHoldMin = 50, kMkHoldMax = 2000;
+static const int kMkStartMin = 10, kMkStartMax = 3000;
+static const int kMkAccelMin = 0, kMkAccelMax = 20000;
+static const int kMkMaxMin = 50, kMkMaxMax = 10000;
+static const int kMkSlowMin = 5, kMkSlowMax = 100;
+static const int kMkFastMin = 100, kMkFastMax = 1000;
+
+struct MkCfg {
+    bool master;       // 總開關
+    int keySet;        // 0 = 上下左右方向鍵，1 = WASD，2 = 右方數字鍵 8246
+    int holdMs;        // 長按判定門檻 (毫秒)
+    int startSpeed;    // 起始速度 (像素 / 秒)
+    int accel;         // 加速度 (像素 / 秒^2)
+    int maxSpeed;      // 最大速度 (像素 / 秒)
+    int curve;         // 0 = 線性，1 = 指數
+    bool mods;         // 修飾鍵：Shift = 慢速，Ctrl = 快速
+    int slowPct;       // Shift 的速度倍率 (%)
+    int fastPct;       // Ctrl 的速度倍率 (%)
+    bool gameOnly;     // 只在遊戲視窗為前景時接管
+};
+static MkCfg g_mk = { false, 0, 300, 200, 1200, 1500, 0, true, 25, 300, false };
+
+static void MkLoadSettings() {
+    g_mk.master = IniBool(L"MouseKeyMaster", 0);
+    g_mk.keySet = IniInt(L"MouseKeySet", 0, 0, 2);
+    g_mk.holdMs = IniInt(L"MouseKeyHoldMs", 300, kMkHoldMin, kMkHoldMax);
+    g_mk.startSpeed = IniInt(L"MouseKeyStartSpeed", 200, kMkStartMin, kMkStartMax);
+    g_mk.accel = IniInt(L"MouseKeyAccel", 1200, kMkAccelMin, kMkAccelMax);
+    g_mk.maxSpeed = IniInt(L"MouseKeyMaxSpeed", 1500, kMkMaxMin, kMkMaxMax);
+    g_mk.curve = IniInt(L"MouseKeyCurve", 0, 0, 1);
+    g_mk.mods = IniBool(L"MouseKeyModifiers", 1);
+    g_mk.slowPct = IniInt(L"MouseKeySlowPercent", 25, kMkSlowMin, kMkSlowMax);
+    g_mk.fastPct = IniInt(L"MouseKeyFastPercent", 300, kMkFastMin, kMkFastMax);
+    g_mk.gameOnly = IniBool(L"MouseKeyGameOnly", 0);
+}
+
+static void MkSaveAll() {
+    SaveInt(L"MouseKeyMaster", g_mk.master ? 1 : 0);
+    SaveInt(L"MouseKeySet", g_mk.keySet);
+    SaveInt(L"MouseKeyHoldMs", g_mk.holdMs);
+    SaveInt(L"MouseKeyStartSpeed", g_mk.startSpeed);
+    SaveInt(L"MouseKeyAccel", g_mk.accel);
+    SaveInt(L"MouseKeyMaxSpeed", g_mk.maxSpeed);
+    SaveInt(L"MouseKeyCurve", g_mk.curve);
+    SaveInt(L"MouseKeyModifiers", g_mk.mods ? 1 : 0);
+    SaveInt(L"MouseKeySlowPercent", g_mk.slowPct);
+    SaveInt(L"MouseKeyFastPercent", g_mk.fastPct);
+    SaveInt(L"MouseKeyGameOnly", g_mk.gameOnly ? 1 : 0);
+}
+
+static void MkSaveMissing() {
+    if (!IniHasS(L"Settings", L"MouseKeyMaster")) SaveInt(L"MouseKeyMaster", g_mk.master ? 1 : 0);
+    if (!IniHasS(L"Settings", L"MouseKeySet")) SaveInt(L"MouseKeySet", g_mk.keySet);
+    if (!IniHasS(L"Settings", L"MouseKeyHoldMs")) SaveInt(L"MouseKeyHoldMs", g_mk.holdMs);
+    if (!IniHasS(L"Settings", L"MouseKeyStartSpeed")) SaveInt(L"MouseKeyStartSpeed", g_mk.startSpeed);
+    if (!IniHasS(L"Settings", L"MouseKeyAccel")) SaveInt(L"MouseKeyAccel", g_mk.accel);
+    if (!IniHasS(L"Settings", L"MouseKeyMaxSpeed")) SaveInt(L"MouseKeyMaxSpeed", g_mk.maxSpeed);
+    if (!IniHasS(L"Settings", L"MouseKeyCurve")) SaveInt(L"MouseKeyCurve", g_mk.curve);
+    if (!IniHasS(L"Settings", L"MouseKeyModifiers")) SaveInt(L"MouseKeyModifiers", g_mk.mods ? 1 : 0);
+    if (!IniHasS(L"Settings", L"MouseKeySlowPercent")) SaveInt(L"MouseKeySlowPercent", g_mk.slowPct);
+    if (!IniHasS(L"Settings", L"MouseKeyFastPercent")) SaveInt(L"MouseKeyFastPercent", g_mk.fastPct);
+    if (!IniHasS(L"Settings", L"MouseKeyGameOnly")) SaveInt(L"MouseKeyGameOnly", g_mk.gameOnly ? 1 : 0);
+}
+
+static HHOOK g_mkHook = NULL;
+static UINT_PTR g_mkTimer = 0;
+static bool g_mkDown[4] = { false, false, false, false };   // 目前按住的方向：上、下、左、右
+static bool g_mkMoving = false;                             // 已超過長按門檻，正在持續移動
+static double g_mkHoldStart = 0, g_mkLast = 0;              // 秒 (QueryPerformanceCounter)
+static double g_mkAccX = 0, g_mkAccY = 0;                   // 不足 1 像素的餘數
+
+static double MkNow() {
+    LARGE_INTEGER q;
+    QueryPerformanceCounter(&q);
+    return (double)q.QuadPart / g_qpcFreq;
+}
+
+static bool MkAnyDown() {
+    return g_mkDown[0] || g_mkDown[1] || g_mkDown[2] || g_mkDown[3];
+}
+
+static void MkStopTimer() {
+    if (g_mkTimer) {
+        KillTimer(NULL, g_mkTimer);
+        g_mkTimer = 0;
+    }
+}
+
+static void MkReset() {
+    for (int i = 0; i < 4; ++i) g_mkDown[i] = false;
+    g_mkMoving = false;
+    g_mkAccX = g_mkAccY = 0;
+    MkStopTimer();
+}
+
+// 這個按鍵是哪個方向 (0 上、1 下、2 左、3 右)；不是所選按鍵組的按鍵回傳 -1
+static int MkDirOf(const KBDLLHOOKSTRUCT* k) {
+    bool ext = (k->flags & LLKHF_EXTENDED) != 0;
+    DWORD vk = k->vkCode;
+    if (g_mk.keySet == 1) {
+        if (vk == 'W') return 0;
+        if (vk == 'S') return 1;
+        if (vk == 'A') return 2;
+        if (vk == 'D') return 3;
+        return -1;
+    }
+    if (g_mk.keySet == 2) {
+        if (vk == VK_NUMPAD8) return 0;
+        if (vk == VK_NUMPAD2) return 1;
+        if (vk == VK_NUMPAD4) return 2;
+        if (vk == VK_NUMPAD6) return 3;
+    }
+    // 方向鍵：獨立的方向鍵有「擴充」旗標；NumLock 關閉時，右方數字鍵 8 2 4 6 會變成沒有擴充旗標的方向鍵
+    if (ext == (g_mk.keySet != 2)) {
+        if (vk == VK_UP) return 0;
+        if (vk == VK_DOWN) return 1;
+        if (vk == VK_LEFT) return 2;
+        if (vk == VK_RIGHT) return 3;
+    }
+    return -1;
+}
+
+// 要讓按鍵照常送給前景視窗的情況：按著 Alt / Windows 鍵 (Alt+方向鍵等系統組合鍵)、本工具自己的視窗在前景 (設定視窗與選單要能用方向鍵操作)、
+// 以及設定了「只在遊戲視窗為前景時啟用」但前景不是遊戲
+static bool MkShouldPass() {
+    if ((GetAsyncKeyState(VK_MENU) & 0x8000) || (GetAsyncKeyState(VK_LWIN) & 0x8000) || (GetAsyncKeyState(VK_RWIN) & 0x8000)) return true;
+    HWND fg = GetForegroundWindow();
+    if (fg) {
+        DWORD pid = 0;
+        GetWindowThreadProcessId(fg, &pid);
+        if (pid == GetCurrentProcessId()) return true;
+    }
+    if (g_mk.gameOnly && !IsGameForeground(fg)) return true;
+    return false;
+}
+
+// 長按超過門檻後經過 t 秒的速度 (像素 / 秒)。指數曲線的起始加速度與線性相同，之後越來越快
+static double MkSpeedAt(double t) {
+    double v0 = (double)g_mk.startSpeed, a = (double)g_mk.accel;
+    double v = v0 + a * t;
+    if (g_mk.curve == 1) v = v0 * std::exp(std::min(50.0, a * t / v0));
+    return std::min(v, (double)std::max(g_mk.maxSpeed, g_mk.startSpeed));
+}
+
+static void MkTap(int d) {
+    static const int dxs[4] = { 0, 0, -1, 1 }, dys[4] = { -1, 1, 0, 0 };
+    POINT p;
+    if (GetCursorPos(&p)) SetCursorPos(p.x + dxs[d], p.y + dys[d]);
+}
+
+static void CALLBACK MkTimerProc(HWND, UINT, UINT_PTR, DWORD) {
+    if (!MkAnyDown()) {
+        MkStopTimer();
+        return;
+    }
+    HWND fg = GetForegroundWindow();
+    if (!fg || (g_mk.gameOnly && !IsGameForeground(fg))) {   // 沒有前景視窗 = 在安全桌面 (UAC / Ctrl+Alt+Del)，收不到放開按鍵的事件，所以直接停止
+        MkReset();
+        return;
+    }
+    double now = MkNow();
+    double dt = std::min(0.1, now - g_mkLast);
+    g_mkLast = now;
+    double heldMs = (now - g_mkHoldStart) * 1000.0;
+    if (heldMs < (double)g_mk.holdMs) return;   // 還在判定門檻內：只有按下時的 1 像素
+    double over = (heldMs - (double)g_mk.holdMs) / 1000.0;
+    if (!g_mkMoving) {
+        g_mkMoving = true;
+        dt = std::min(dt, over);
+    }
+    int dx = (g_mkDown[3] ? 1 : 0) - (g_mkDown[2] ? 1 : 0);
+    int dy = (g_mkDown[1] ? 1 : 0) - (g_mkDown[0] ? 1 : 0);
+    if (dx == 0 && dy == 0) return;
+    double v = MkSpeedAt(over);
+    if (g_mk.mods) {   // 倍率套用在最後的速度上，所以 Ctrl 不受最大速度限制
+        if (GetAsyncKeyState(VK_SHIFT) & 0x8000) v *= g_mk.slowPct / 100.0;
+        else if (GetAsyncKeyState(VK_CONTROL) & 0x8000) v *= g_mk.fastPct / 100.0;
+    }
+    double len = std::sqrt((double)(dx * dx + dy * dy));   // 斜向時速度和單向相同
+    g_mkAccX += dx / len * v * dt;
+    g_mkAccY += dy / len * v * dt;
+    int ix = (int)g_mkAccX, iy = (int)g_mkAccY;
+    if (ix == 0 && iy == 0) return;
+    g_mkAccX -= ix;
+    g_mkAccY -= iy;
+    POINT p;
+    if (GetCursorPos(&p)) SetCursorPos(p.x + ix, p.y + iy);
+}
+
+static LRESULT CALLBACK MkKeyboardProc(int code, WPARAM wp, LPARAM lp) {
+    if (code == HC_ACTION && lp) {
+        const KBDLLHOOKSTRUCT* k = (const KBDLLHOOKSTRUCT*)lp;
+        int d = (k->flags & LLKHF_INJECTED) ? -1 : MkDirOf(k);   // 其他程式模擬的按鍵不處理
+        if (d >= 0) {
+            if (wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN) {
+                if (g_mkDown[d]) return 1;   // 按住時系統送出的重複按鍵：吃掉
+                if (!MkShouldPass()) {
+                    bool first = !MkAnyDown();
+                    g_mkDown[d] = true;
+                    if (first) {
+                        double now = MkNow();
+                        g_mkHoldStart = now;
+                        g_mkLast = now;
+                        g_mkMoving = false;
+                        g_mkAccX = g_mkAccY = 0;
+                        if (!g_mkTimer) g_mkTimer = SetTimer(NULL, 0, 8, MkTimerProc);
+                    }
+                    if (!g_mkMoving) MkTap(d);   // 單擊：移動 1 像素
+                    return 1;
+                }
+            } else if (wp == WM_KEYUP || wp == WM_SYSKEYUP) {
+                if (g_mkDown[d]) {   // 只吃掉自己接管的按鍵的放開事件
+                    g_mkDown[d] = false;
+                    if (!MkAnyDown()) MkReset();
+                    return 1;
+                }
+            }
+        }
+    }
+    return CallNextHookEx(NULL, code, wp, lp);
+}
+
+// 把目前的設定套用：沒啟用就移除勾點 (不佔 CPU)
+static void MkSync() {
+    MkReset();
+    if (g_mk.master) {
+        if (!g_mkHook) g_mkHook = SetWindowsHookExW(WH_KEYBOARD_LL, MkKeyboardProc, g_hInst, 0);
+    } else if (g_mkHook) {
+        UnhookWindowsHookEx(g_mkHook);
+        g_mkHook = NULL;
+    }
+}
+
+static void MkShutdown() {
+    MkReset();
+    if (g_mkHook) {
+        UnhookWindowsHookEx(g_mkHook);
+        g_mkHook = NULL;
+    }
+}
+
 // 設定視窗的頁面 (左側選單)
-enum SetPage { SP_WINDOW = 0, SP_PRIO, SP_CPU, SP_MON, SP_IMG, SP_TMR, SP_MAG, SP_OTHER, SP_ABOUT, SP_COUNT };
+enum SetPage { SP_WINDOW = 0, SP_PRIO, SP_CPU, SP_MON, SP_IMG, SP_TMR, SP_MAG, SP_MK, SP_OTHER, SP_ABOUT, SP_COUNT };
 #define WM_SD_SELPAGE (WM_APP + 10)   // 切換到指定的頁面 (wp = 頁面)
 #define WM_SD_MAGCHANGED (WM_APP + 14)   // 放大鏡：總開關在視窗外被變更 (選單)，重新載入此頁
+#define WM_SD_MKCHANGED (WM_APP + 15)   // 滑鼠鍵：總開關在視窗外被變更 (選單)，重新載入此頁
 #define WM_SD_TMRCHANGED (WM_APP + 13)   // 倒數/計時器：總開關等在視窗外被變更 (選單)，重新載入此頁
 #define WM_SD_IMGCHANGED (WM_APP + 11)   // 圖片置頂：圖片被拖曳 / 縮放 / 微調 (wp = 組別，-1 = 全部重新載入)
 
@@ -9455,6 +9755,10 @@ enum TmrDlgIds {
 
 enum MagDlgIds {
     SD_M_MASTER = 6300, SD_M_RANGE, SD_M_ZOOM, SD_M_SIZE, SD_M_ALGO, SD_M_GAP, SD_M_FPS, SD_M_CROSS, SD_M_CROSSCOLOR, SD_M_CROSSSW, SD_M_CROSSW, SD_M_INFO, SD_M_AVOID
+};
+
+enum MkDlgIds {
+    SD_K_MASTER = 6400, SD_K_SET, SD_K_GAMEONLY, SD_K_HOLD, SD_K_START, SD_K_ACCEL, SD_K_MAX, SD_K_CURVE, SD_K_MODS, SD_K_SLOW, SD_K_FAST
 };
 
 static HWND g_setDlg = NULL;   // 設定視窗
@@ -10278,6 +10582,116 @@ static void MagPageInit(HWND dlg, SetCtx* c) {
 }
 
 // ---------------------------------------------------------------------------
+//  滑鼠鍵頁：此頁的變更立即生效並寫入 ini (不經過下方的「確定 / 取消 / 套用」)，做法同放大鏡頁
+// ---------------------------------------------------------------------------
+static void MkNotifyDlg() {
+    if (g_setDlg) PostMessageW(g_setDlg, WM_SD_MKCHANGED, 0, 0);
+}
+
+static void MkPageLoad(HWND dlg) {
+    DlgSetChecked(dlg, SD_K_MASTER, g_mk.master);
+    ComboSelectValue(dlg, SD_K_SET, g_mk.keySet, L"?");
+    DlgSetChecked(dlg, SD_K_GAMEONLY, g_mk.gameOnly);
+    ImgSetEditText(dlg, SD_K_HOLD, MagNum(g_mk.holdMs));
+    ImgSetEditText(dlg, SD_K_START, MagNum(g_mk.startSpeed));
+    ImgSetEditText(dlg, SD_K_ACCEL, MagNum(g_mk.accel));
+    ImgSetEditText(dlg, SD_K_MAX, MagNum(g_mk.maxSpeed));
+    ComboSelectValue(dlg, SD_K_CURVE, g_mk.curve, L"?");
+    DlgSetChecked(dlg, SD_K_MODS, g_mk.mods);
+    ImgSetEditText(dlg, SD_K_SLOW, MagNum(g_mk.slowPct));
+    ImgSetEditText(dlg, SD_K_FAST, MagNum(g_mk.fastPct));
+    EnableWindow(GetDlgItem(dlg, SD_K_SLOW), g_mk.mods);
+    EnableWindow(GetDlgItem(dlg, SD_K_FAST), g_mk.mods);
+}
+
+// 輸入欄位的內容套用到設定 (超出範圍的數值夾到範圍內，格式不對的欄位還原成目前的值)
+static void MkPageApplyEdits(HWND dlg) {
+    struct Item { int id; int* dst; int lo, hi; };
+    Item items[] = {
+        { SD_K_HOLD, &g_mk.holdMs, kMkHoldMin, kMkHoldMax },
+        { SD_K_START, &g_mk.startSpeed, kMkStartMin, kMkStartMax },
+        { SD_K_ACCEL, &g_mk.accel, kMkAccelMin, kMkAccelMax },
+        { SD_K_MAX, &g_mk.maxSpeed, kMkMaxMin, kMkMaxMax },
+        { SD_K_SLOW, &g_mk.slowPct, kMkSlowMin, kMkSlowMax },
+        { SD_K_FAST, &g_mk.fastPct, kMkFastMin, kMkFastMax },
+    };
+    bool changed = false;
+    for (size_t i = 0; i < sizeof(items) / sizeof(items[0]); ++i) {
+        BOOL ok = FALSE;
+        UINT v = GetDlgItemInt(dlg, items[i].id, &ok, FALSE);
+        if (!ok) continue;
+        int n = (int)std::max<UINT>((UINT)items[i].lo, std::min<UINT>((UINT)items[i].hi, v));
+        if (n != *items[i].dst) {
+            *items[i].dst = n;
+            changed = true;
+        }
+    }
+    if (changed) {
+        MkSaveAll();
+        MkSync();
+    }
+    MkPageLoad(dlg);   // 顯示修正後的實際數值
+}
+
+static bool MkPageCommand(HWND dlg, int id, int code) {
+    if (id < SD_K_MASTER || id > SD_K_FAST) return false;
+    bool click = (code == BN_CLICKED);
+    bool sel = (code == CBN_SELCHANGE);
+    switch (id) {
+    case SD_K_MASTER:
+        if (click) {
+            g_mk.master = DlgChecked(dlg, id);
+            SaveInt(L"MouseKeyMaster", g_mk.master ? 1 : 0);
+            MkSync();
+        }
+        break;
+    case SD_K_SET:
+        if (sel) {
+            g_mk.keySet = std::max(0, std::min(2, ComboValue(dlg, id, g_mk.keySet)));
+            MkSaveAll();
+            MkSync();
+        }
+        break;
+    case SD_K_GAMEONLY:
+        if (click) {
+            g_mk.gameOnly = DlgChecked(dlg, id);
+            MkSaveAll();
+            MkSync();
+        }
+        break;
+    case SD_K_CURVE:
+        if (sel) {
+            g_mk.curve = ComboValue(dlg, id, g_mk.curve) == 1 ? 1 : 0;
+            MkSaveAll();
+        }
+        break;
+    case SD_K_MODS:
+        if (click) {
+            g_mk.mods = DlgChecked(dlg, id);
+            EnableWindow(GetDlgItem(dlg, SD_K_SLOW), g_mk.mods);
+            EnableWindow(GetDlgItem(dlg, SD_K_FAST), g_mk.mods);
+            MkSaveAll();
+        }
+        break;
+    default:   // 輸入欄位：離開欄位時套用
+        if (code == EN_KILLFOCUS) MkPageApplyEdits(dlg);
+        break;
+    }
+    return true;
+}
+
+static void MkPageInit(HWND dlg) {
+    ComboAdd(dlg, SD_K_SET, T(S_MK_SET_ARROWS), 0);
+    ComboAdd(dlg, SD_K_SET, T(S_MK_SET_WASD), 1);
+    ComboAdd(dlg, SD_K_SET, T(S_MK_SET_NUMPAD), 2);
+    ComboAdd(dlg, SD_K_CURVE, T(S_MK_CURVE_LIN), 0);
+    ComboAdd(dlg, SD_K_CURVE, T(S_MK_CURVE_EXP), 1);
+    static const int editIds[] = { SD_K_HOLD, SD_K_START, SD_K_ACCEL, SD_K_MAX, SD_K_SLOW, SD_K_FAST };
+    for (size_t i = 0; i < sizeof(editIds) / sizeof(editIds[0]); ++i) SendDlgItemMessageW(dlg, editIds[i], EM_LIMITTEXT, 5, 0);
+    MkPageLoad(dlg);
+}
+
+// ---------------------------------------------------------------------------
 //  倒數/計時器頁：此頁的變更立即生效並寫入 ini (不經過下方的「確定 / 取消 / 套用」)，做法同圖片置頂頁
 //  上方：全域開關與計時器選擇；下方用標籤頁分成「基本」「預先提醒」「結束通知」「結束音效」
 //  音效設定有兩組 (結束音效、預先提醒音效)，各自獨立，控制項的編號為 TSND(組別, 項目)
@@ -11093,7 +11507,7 @@ static void MonPageInit(HWND dlg, SetCtx* c) {
 
 static void SetupSettingsDlg(HWND dlg, SetCtx* c) {
     // 左側選單
-    static const int navText[SP_COUNT] = { S_CAT_WINDOW, S_CAT_PRIO, S_CAT_CPU, S_M_MON, S_M_IMG, S_M_TMR, S_M_MAG, S_CAT_OTHER, S_ABOUT_TITLE };
+    static const int navText[SP_COUNT] = { S_CAT_WINDOW, S_CAT_PRIO, S_CAT_CPU, S_M_MON, S_M_IMG, S_M_TMR, S_M_MAG, S_M_MK, S_CAT_OTHER, S_ABOUT_TITLE };
     for (int i = 0; i < SP_COUNT; ++i) SendDlgItemMessageW(dlg, SD_NAV, LB_ADDSTRING, 0, (LPARAM)T(navText[i]));
     // 遊戲視窗
     ComboAdd(dlg, SD_W_LOCKSTYLE, T(S_LOCKSTYLE_0), 0);
@@ -11150,6 +11564,7 @@ static void SetupSettingsDlg(HWND dlg, SetCtx* c) {
     TmrPageInit(dlg, c);
     TmrConsumeSelReq(dlg, c);
     MagPageInit(dlg, c);
+    MkPageInit(dlg);
     // 關於：診斷記錄用等寬字型、連結用底線字型
     c->font = CreateFontW(-MulDiv(9, OverlayDpi(), 72), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
                           OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, FIXED_PITCH | FF_MODERN, L"Consolas");
@@ -11232,6 +11647,9 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
     case WM_SD_MAGCHANGED:
         if (c) MagPageLoad(dlg, c);
         return TRUE;
+    case WM_SD_MKCHANGED:
+        MkPageLoad(dlg);
+        return TRUE;
 
     case WM_SD_IMGCHANGED:
         if (c) {
@@ -11299,6 +11717,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         if (c && ImgPageCommand(dlg, c, id, code)) return TRUE;   // 圖片置頂頁
         if (c && TmrPageCommand(dlg, c, id, code)) return TRUE;   // 倒數/計時器頁
         if (c && MagPageCommand(dlg, c, id, code)) return TRUE;   // 放大鏡頁
+        if (MkPageCommand(dlg, id, code)) return TRUE;   // 滑鼠鍵頁
         if (id == SD_NAV && code == LBN_SELCHANGE) {
             int sel = (int)SendDlgItemMessageW(dlg, SD_NAV, LB_GETCURSEL, 0, 0);
             if (c && sel >= 0 && sel != c->page) SelectPage(dlg, c, sel);
@@ -11356,6 +11775,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
             ImgPageApplyEdits(dlg, c);
             TmrPageApplyEdits(dlg, c);
             MagPageApplyEdits(dlg, c);
+            MkPageApplyEdits(dlg);
             bool lc = false;
             if (CommitSettings(dlg, c, false, &lc) && lc) {   // 變更語言後重新建立視窗，套用新語言
                 c->reopen = true;
@@ -11367,6 +11787,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
             ImgPageApplyEdits(dlg, c);
             TmrPageApplyEdits(dlg, c);
             MagPageApplyEdits(dlg, c);
+            MkPageApplyEdits(dlg);
             bool lc = false;
             if (!CommitSettings(dlg, c, true, &lc)) return TRUE;
             EndDialog(dlg, IDOK);
@@ -11763,6 +12184,38 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     mag(CHK, 16, 272, 298, 12, SD_M_INFO, BTN, T(S_MAG_INFO));
     mag(SS_LEFT, 8, 298, 314, 76, NOID, STC, T(S_MAG_NOTE));
 
+    // ---- 滑鼠鍵 ----
+    auto mk = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_MK, st, x, y, cx, cy, id, cls, text); };
+    mk(BS_GROUPBOX, 8, 6, 314, 76, NOID, BTN, T(S_MK_G_MAIN));
+    mk(CHK, 16, 20, 298, 12, SD_K_MASTER, BTN, T(S_MK_MASTER));
+    mk(SS_LEFT, 16, 40, 130, 10, NOID, STC, T(S_MK_KEYSET));
+    mk(COMBO, 150, 38, 160, 60, SD_K_SET, CMB, L"");
+    mk(CHK, 16, 58, 298, 12, SD_K_GAMEONLY, BTN, T(S_MK_GAMEONLY));
+    mk(BS_GROUPBOX, 8, 88, 314, 108, NOID, BTN, T(S_MK_G_HOLD));
+    mk(SS_LEFT, 16, 104, 134, 10, NOID, STC, T(S_MK_HOLD_MS));
+    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 102, 44, 12, SD_K_HOLD, EDT, L"");
+    mk(SS_LEFT, 204, 104, 100, 10, NOID, STC, L"(50 ~ 2000)");
+    mk(SS_LEFT, 16, 122, 134, 10, NOID, STC, T(S_MK_START));
+    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 120, 44, 12, SD_K_START, EDT, L"");
+    mk(SS_LEFT, 204, 122, 100, 10, NOID, STC, L"(10 ~ 3000)");
+    mk(SS_LEFT, 16, 140, 134, 10, NOID, STC, T(S_MK_ACCEL));
+    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 138, 44, 12, SD_K_ACCEL, EDT, L"");
+    mk(SS_LEFT, 204, 140, 100, 10, NOID, STC, L"(0 ~ 20000)");
+    mk(SS_LEFT, 16, 158, 134, 10, NOID, STC, T(S_MK_MAX));
+    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 156, 44, 12, SD_K_MAX, EDT, L"");
+    mk(SS_LEFT, 204, 158, 100, 10, NOID, STC, L"(50 ~ 10000)");
+    mk(SS_LEFT, 16, 176, 134, 10, NOID, STC, T(S_MK_CURVE));
+    mk(COMBO, 154, 174, 90, 60, SD_K_CURVE, CMB, L"");
+    mk(BS_GROUPBOX, 8, 202, 314, 66, NOID, BTN, T(S_MK_G_MOD));
+    mk(CHK, 16, 216, 298, 12, SD_K_MODS, BTN, T(S_MK_MOD_ENABLE));
+    mk(SS_LEFT, 30, 236, 120, 10, NOID, STC, T(S_MK_SLOW));
+    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 234, 44, 12, SD_K_SLOW, EDT, L"");
+    mk(SS_LEFT, 204, 236, 100, 10, NOID, STC, L"(5 ~ 100)");
+    mk(SS_LEFT, 30, 252, 120, 10, NOID, STC, T(S_MK_FAST));
+    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 250, 44, 12, SD_K_FAST, EDT, L"");
+    mk(SS_LEFT, 204, 252, 100, 10, NOID, STC, L"(100 ~ 1000)");
+    mk(SS_LEFT, 8, 274, 314, 98, NOID, STC, T(S_MK_NOTE));
+
     // ---- 其他 ----
     auto oth = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_OTHER, st, x, y, cx, cy, id, cls, text); };
     oth(SS_LEFT, 8, 12, 120, 10, NOID, STC, T(S_M_DBLCLICK));
@@ -11897,6 +12350,26 @@ static void HandleMagCommand(int id) {
         MagSync();
     }
     MagNotifyDlg();   // 設定視窗開啟時同步更新畫面上的勾選
+}
+
+static void BuildMkMenu(HMENU parent) {
+    HMENU m = CreatePopupMenu();
+    AppendMenuW(m, MF_STRING | Chk(g_mk.master), ID_MK_MASTER, T(S_MK_MASTER));
+    AppendMenuW(m, MF_STRING, ID_MK_SETTINGS, T(S_MK_SETTINGS));
+    AppendMenuW(parent, MF_POPUP, (UINT_PTR)m, T(S_M_MK));
+}
+
+static void HandleMkCommand(int id) {
+    if (id == ID_MK_SETTINGS) {
+        ShowSettingsDialog(SP_MK);
+        return;
+    }
+    if (id == ID_MK_MASTER) {
+        g_mk.master = !g_mk.master;
+        SaveInt(L"MouseKeyMaster", g_mk.master ? 1 : 0);
+        MkSync();
+    }
+    MkNotifyDlg();   // 設定視窗開啟時同步更新畫面上的勾選
 }
 
 static void HandleTimerCommand(int id) {
@@ -12471,6 +12944,7 @@ static void ShowMenu(HWND hwnd) {
     BuildImageMenu(m);
     BuildTimerMenu(m);
     BuildMagMenu(m);
+    BuildMkMenu(m);
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
 
     HMENU rs = CreatePopupMenu();
@@ -12591,6 +13065,8 @@ static void HandleCommand(int id) {
             HandleTimerCommand(id);
         } else if (id >= ID_MAG_MASTER && id <= ID_MAG_LAST) {
             HandleMagCommand(id);
+        } else if (id >= ID_MK_MASTER && id <= ID_MK_LAST) {
+            HandleMkCommand(id);
         } else if (id >= ID_LANG_BASE && id <= ID_LANG_BASE + kLangCount) {
             g_langSetting = id - ID_LANG_BASE;
             ApplyLanguage();
@@ -12763,6 +13239,8 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     ApplyLanguage();
     TmrLoadSettings();   // 預設的提示訊息依介面語言，所以要在語言套用之後讀取
     MagLoadSettings();
+    MkLoadSettings();
+    MkSync();
     SndDbgStart();       // 聲音除錯 (ini 的 SoundDebug=1 才會啟用)
 
     g_wake = CreateEventW(NULL, FALSE, FALSE, NULL);
@@ -12837,6 +13315,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     }
 
     SndDbgStop();
+    MkShutdown();
     MagShutdown();
     TmrShutdown();
     ImgShutdown();
