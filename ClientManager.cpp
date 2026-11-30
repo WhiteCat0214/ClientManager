@@ -103,7 +103,10 @@ enum {
     ID_MAG_LAST = 1899,
     ID_MK_MASTER = 1900,       // 滑鼠鍵：總開關 / 設定
     ID_MK_SETTINGS,
-    ID_MK_LAST = 1999
+    ID_MK_LAST = 1999,
+    ID_MIR_MASTER = 2000,      // 畫面鏡像：總開關 / 設定
+    ID_MIR_SETTINGS,
+    ID_MIR_LAST = 2099
 };
 
 static const int kRatios[] = { 30, 50, 70, 80, 90, 95, 98 };
@@ -202,6 +205,7 @@ static HANDLE g_monWake = NULL;
 static bool g_monDlgOpen = false;                   // 設定視窗是否開啟中 (開啟期間，監控的位置與選項要等按下「確定」才寫入 ini)
 static bool g_monPreview = false;                   // 設定視窗正顯示「效能監控」頁 (固定顯示監控畫面做預覽)
 static HWND g_monDlgHwnd = NULL;
+static HWND g_setDlg = NULL;   // 設定視窗
 static void UpdateOverlayVisibility();
 static void ImgUpdateVisibility();
 static void ImgLoadSettings();
@@ -211,6 +215,8 @@ static bool g_imgLockAll = false;      // 圖片置頂全域鎖定
 static void TmrSaveMissing();
 static void MagSaveMissing();
 static void MkSaveMissing();
+static void MirSaveMissing();
+static void MirUpdateVisibility();
 static bool g_tmrMaster = false;       // 倒數/計時器總開關 (不改變各組的啟用設定)
 static std::wstring g_tmrPresets = L"1:00,5:00,10:00,30:00,1:00:00";   // 預設時間按鈕 (逗號分隔，最多 5 個)
 static std::atomic<bool> g_ovLatency(true);         // 顯示網路延遲
@@ -632,6 +638,35 @@ enum StrId {
     S_MK_SLOW,
     S_MK_FAST,
     S_MK_NOTE,
+    S_M_MIR,
+    S_MIR_MASTER,
+    S_MIR_SETTINGS,
+    S_MIR_G_GROUP,
+    S_MIR_G_SRC,
+    S_MIR_G_DST,
+    S_MIR_G_UPD,
+    S_MIR_W,
+    S_MIR_H,
+    S_MIR_SCALE_MODE,
+    S_MIR_SM_FIXED,
+    S_MIR_SM_PROP,
+    S_MIR_EDIT,
+    S_MIR_TOPMOST,
+    S_MIR_THROUGH,
+    S_MIR_BORDER,
+    S_MIR_ONLYCHG,
+    S_MIR_INFO_FMT,
+    S_MIR_REF_FMT,
+    S_MIR_REF_NONE,
+    S_MIR_EXCL_STATUS,
+    S_MIR_EXCL_TOAST,
+    S_MIR_NOTE,
+    S_MIR_EDIT_TITLE,
+    S_MIR_EDIT_HINT,
+    S_MIR_EDIT_SAVE,
+    S_MIR_FRAME_SRC,
+    S_MIR_FRAME_DST,
+    S_MIR_EDIT_PREVIEW,
     S__COUNT
 };
 
@@ -751,10 +786,10 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"設定...", L"设置...", L"Settings...", L"設定...", L"설정..." },   // M_SETTINGS
     { L"關於", L"关于", L"About", L"バージョン情報", L"정보" },   // ABOUT_TITLE
     { L"程式說明", L"程序说明", L"Description", L"プログラムの説明", L"프로그램 설명" },   // ABOUT_GROUP
-    { L"瑪奇 (Mabinogi) Client.exe 的常駐管理工具 (顯示於通知區域)\n\n【主要功能說明】\n  ．視窗無邊框 / 鎖定大小位置 / 還原 (類似 Kisara 的偽全屏)\n  ．限制CPU使用率 (類似 BES, Battle Encoder Shirase 的CPU限制軟體)\n  ．優先權與親和性設定 (類似 Process Lasso 的程式優先權及CPU親和性的調整)\n  ．效能監控 (類似 XBOX Gamebar 的效能監控，另外加上資源監視器的網路TCP連線延遲資訊)\n  ．圖片置頂 (類似 gifcot 的圖片置頂，把圖片固定顯示在畫面最上層，常用來當料理尺)\n  ．計時工具 (倒計時 / 正計時 / 鬧鐘，快結束與結束時以文字 / 聲音 / 語音提醒)\n  ．放大鏡 (即時放大滑鼠指標附近的畫面，可顯示十字準線與座標 / 色碼)\n  ．滑鼠鍵 (用鍵盤的方向鍵 / WASD / 數字鍵控制滑鼠移動，長按時依時間加速)",
-      L"玛奇 (Mabinogi) Client.exe 的常驻管理工具 (显示于通知区域)\n\n【主要功能说明】\n  ．窗口无边框 / 锁定大小位置 / 还原 (类似 Kisara 的伪全屏)\n  ．限制CPU使用率 (类似 BES, Battle Encoder Shirase 的CPU限制软件)\n  ．优先级与亲和性设置 (类似 Process Lasso 的程序优先级及CPU亲和性的调整)\n  ．性能监控 (类似 XBOX Game Bar 的性能监控，另外加上资源监视器的网络TCP连接延迟信息)\n  ．图片置顶 (类似 gifcot 的图片置顶，把图片固定显示在画面最上层，常用来当料理尺)\n  ．计时工具 (倒计时 / 正计时 / 闹钟，快结束与结束时以文字 / 声音 / 语音提醒)\n  ．放大镜 (实时放大鼠标指针附近的画面，可显示十字准线与坐标 / 色码)\n  ．鼠标键 (用键盘的方向键 / WASD / 数字键控制鼠标移动，长按时按时间加速)",
-      L"A resident manager for Mabinogi's Client.exe (shown in the notification area)\n\n[Main features]\n  - Borderless window / lock size and position / restore (like Kisara's pseudo fullscreen)\n  - CPU usage limiting (like BES, Battle Encoder Shirase)\n  - Priority and affinity settings (like Process Lasso)\n  - Performance monitor (like the Xbox Game Bar, plus the TCP connection latency from Resource Monitor)\n  - Always-on-top images (like gifcot; pins an image above all windows, often used as a cooking ruler)\n  - Timer tools (countdown / stopwatch / alarm clock, with text / sound / voice reminders near the end and at the end)\n  - Magnifier (live zoom around the mouse pointer, with optional crosshair and coordinates / color code)\n  - Mouse keys (move the pointer with the keyboard: arrow keys / WASD / numpad, accelerating while held)",
-      L"マビノギ (Mabinogi) Client.exe の常駐管理ツール (通知領域に表示)\n\n【主な機能】\n  ・ウィンドウのボーダーレス化 / サイズと位置のロック / 元に戻す (Kisara の疑似フルスクリーンに類似)\n  ・CPU 使用率の制限 (BES, Battle Encoder Shirase に類似)\n  ・優先度とアフィニティの設定 (Process Lasso に類似)\n  ・パフォーマンス モニター (Xbox Game Bar に類似、リソース モニターの TCP 接続遅延情報も追加)\n  ・画像の最前面表示 (gifcot に類似、画像を常に最前面に固定表示。料理ゲージとしてよく使用)\n  ・タイマー ツール (カウントダウン / ストップウォッチ / アラーム、終了間際と終了時に文字 / 音声 / 読み上げで通知)\n  ・拡大鏡 (マウスポインター付近をリアルタイムで拡大、十字線と座標 / 色コードの表示も可能)\n  ・マウスキー (矢印キー / WASD / テンキーでポインターを移動、長押しで加速)", L"마비노기 (Mabinogi) Client.exe 상주 관리 도구 (알림 영역에 표시)\n\n[주요 기능]\n  - 창 테두리 없애기 / 크기·위치 고정 / 복원 (Kisara의 의사 전체 화면과 유사)\n  - CPU 사용률 제한 (BES, Battle Encoder Shirase와 유사)\n  - 우선순위 및 선호도 설정 (Process Lasso와 유사)\n  - 성능 모니터 (Xbox Game Bar와 유사하며, 리소스 모니터의 TCP 연결 지연 정보를 추가)\n  - 이미지 항상 위에 표시 (gifcot과 유사, 이미지를 화면 최상단에 고정 표시하며 요리 자로 자주 사용)\n  - 타이머 도구 (카운트다운 / 스톱워치 / 알람, 종료 직전과 종료 시 텍스트 / 소리 / 음성으로 알림)\n  - 돋보기 (마우스 포인터 주변을 실시간으로 확대, 십자선과 좌표 / 색상 코드 표시 가능)\n  - 마우스 키 (방향키 / WASD / 숫자 키패드로 포인터 이동, 길게 누르면 가속)" },   // ABOUT_TEXT
+    { L"瑪奇 (Mabinogi) Client.exe 的常駐管理工具 (顯示於通知區域)\n\n【主要功能說明】\n  ．視窗無邊框 / 鎖定大小位置 / 還原 (類似 Kisara 的偽全屏)\n  ．限制CPU使用率 (類似 BES, Battle Encoder Shirase 的CPU限制軟體)\n  ．優先權與親和性設定 (類似 Process Lasso 的程式優先權及CPU親和性的調整)\n  ．效能監控 (類似 XBOX Gamebar 的效能監控，另外加上資源監視器的網路TCP連線延遲資訊)\n  ．圖片置頂 (類似 gifcot 的圖片置頂，把圖片固定顯示在畫面最上層，常用來當料理尺)\n  ．計時工具 (倒計時 / 正計時 / 鬧鐘，快結束與結束時以文字 / 聲音 / 語音提醒)\n  ．放大鏡 (即時放大滑鼠指標附近的畫面，可顯示十字準線與座標 / 色碼)\n  ．滑鼠鍵 (用鍵盤的方向鍵 / WASD / 數字鍵控制滑鼠移動，長按時依時間加速)\n  ．畫面鏡像 (擷取遊戲畫面的指定區塊，即時鏡像顯示到螢幕上的另一個位置)",
+      L"玛奇 (Mabinogi) Client.exe 的常驻管理工具 (显示于通知区域)\n\n【主要功能说明】\n  ．窗口无边框 / 锁定大小位置 / 还原 (类似 Kisara 的伪全屏)\n  ．限制CPU使用率 (类似 BES, Battle Encoder Shirase 的CPU限制软件)\n  ．优先级与亲和性设置 (类似 Process Lasso 的程序优先级及CPU亲和性的调整)\n  ．性能监控 (类似 XBOX Game Bar 的性能监控，另外加上资源监视器的网络TCP连接延迟信息)\n  ．图片置顶 (类似 gifcot 的图片置顶，把图片固定显示在画面最上层，常用来当料理尺)\n  ．计时工具 (倒计时 / 正计时 / 闹钟，快结束与结束时以文字 / 声音 / 语音提醒)\n  ．放大镜 (实时放大鼠标指针附近的画面，可显示十字准线与坐标 / 色码)\n  ．鼠标键 (用键盘的方向键 / WASD / 数字键控制鼠标移动，长按时按时间加速)\n  ．画面镜像 (截取游戏画面的指定区块，实时镜像显示到屏幕上的另一个位置)",
+      L"A resident manager for Mabinogi's Client.exe (shown in the notification area)\n\n[Main features]\n  - Borderless window / lock size and position / restore (like Kisara's pseudo fullscreen)\n  - CPU usage limiting (like BES, Battle Encoder Shirase)\n  - Priority and affinity settings (like Process Lasso)\n  - Performance monitor (like the Xbox Game Bar, plus the TCP connection latency from Resource Monitor)\n  - Always-on-top images (like gifcot; pins an image above all windows, often used as a cooking ruler)\n  - Timer tools (countdown / stopwatch / alarm clock, with text / sound / voice reminders near the end and at the end)\n  - Magnifier (live zoom around the mouse pointer, with optional crosshair and coordinates / color code)\n  - Mouse keys (move the pointer with the keyboard: arrow keys / WASD / numpad, accelerating while held)\n  - Screen mirror (captures a chosen area of the game screen and mirrors it live to another position on the screen)",
+      L"マビノギ (Mabinogi) Client.exe の常駐管理ツール (通知領域に表示)\n\n【主な機能】\n  ・ウィンドウのボーダーレス化 / サイズと位置のロック / 元に戻す (Kisara の疑似フルスクリーンに類似)\n  ・CPU 使用率の制限 (BES, Battle Encoder Shirase に類似)\n  ・優先度とアフィニティの設定 (Process Lasso に類似)\n  ・パフォーマンス モニター (Xbox Game Bar に類似、リソース モニターの TCP 接続遅延情報も追加)\n  ・画像の最前面表示 (gifcot に類似、画像を常に最前面に固定表示。料理ゲージとしてよく使用)\n  ・タイマー ツール (カウントダウン / ストップウォッチ / アラーム、終了間際と終了時に文字 / 音声 / 読み上げで通知)\n  ・拡大鏡 (マウスポインター付近をリアルタイムで拡大、十字線と座標 / 色コードの表示も可能)\n  ・マウスキー (矢印キー / WASD / テンキーでポインターを移動、長押しで加速)\n  ・画面ミラー (ゲーム画面の指定した領域を取得し、画面上の別の位置にリアルタイムでミラー表示)", L"마비노기 (Mabinogi) Client.exe 상주 관리 도구 (알림 영역에 표시)\n\n[주요 기능]\n  - 창 테두리 없애기 / 크기·위치 고정 / 복원 (Kisara의 의사 전체 화면과 유사)\n  - CPU 사용률 제한 (BES, Battle Encoder Shirase와 유사)\n  - 우선순위 및 선호도 설정 (Process Lasso와 유사)\n  - 성능 모니터 (Xbox Game Bar와 유사하며, 리소스 모니터의 TCP 연결 지연 정보를 추가)\n  - 이미지 항상 위에 표시 (gifcot과 유사, 이미지를 화면 최상단에 고정 표시하며 요리 자로 자주 사용)\n  - 타이머 도구 (카운트다운 / 스톱워치 / 알람, 종료 직전과 종료 시 텍스트 / 소리 / 음성으로 알림)\n  - 돋보기 (마우스 포인터 주변을 실시간으로 확대, 십자선과 좌표 / 색상 코드 표시 가능)\n  - 마우스 키 (방향키 / WASD / 숫자 키패드로 포인터 이동, 길게 누르면 가속)\n  - 화면 미러 (게임 화면의 지정한 영역을 캡처해 화면의 다른 위치에 실시간으로 미러 표시)" },   // ABOUT_TEXT
     { L"停止更新", L"停止更新", L"Stop updating", L"更新を停止", L"갱신 중지" },   // DLG_STOP_UPDATE
     { L"自動更新", L"自动更新", L"Auto update", L"自動更新", L"자동 갱신" },   // DLG_AUTO_UPDATE
     { L"隱藏遊戲工作列", L"隐藏游戏任务栏", L"Hide game taskbar button", L"ゲームのタスクバー ボタンを隠す", L"게임 작업 표시줄 버튼 숨기기" },   // M_HIDE_TASKBAR
@@ -969,6 +1004,35 @@ static const wchar_t* const kStr[S__COUNT][5] = {
       L"Tap a direction key to move the pointer 1 px, for precise alignment.\nHold it past the hold threshold to start accelerating: the speed begins at the start speed and grows with the time held according to the acceleration, up to the max speed (linear: a fixed amount per second; exponential: faster and faster).\nPressing two direction keys moves diagonally (at the same speed as a single key). The modifier multipliers are applied to the final speed (Ctrl is not limited by the max speed).\nWhile enabled, the four selected keys are taken over (the game and other programs no longer receive them); they are not taken over while Alt or the Windows key is held, or while this tool's own window is in the foreground.",
       L"方向キーを 1 回押すと、ポインターが 1 ピクセル移動します (正確な位置合わせ用)。\n「長押し判定のしきい値」を超えて押し続けると加速を始めます。速度は「開始速度」から始まり、押している時間に応じて「加速度」で増え、「最大速度」で止まります (線形：毎秒一定量ずつ増加、指数：どんどん速くなる)。\n方向キーを 2 つ同時に押すと斜めに移動します (斜めの速度は 1 方向と同じ)。修飾キーの倍率は最終的な速度に適用されます (Ctrl は最大速度の制限を受けません)。\n有効にすると選択した 4 つのキーを占有します (ゲームや他のプログラムには届きません)。Alt キーまたは Windows キーを押している間と、このツールのウィンドウが最前面にあるときは占有しません。",
       L"방향 키를 한 번 누르면 포인터가 1픽셀 이동합니다 (정밀한 위치 맞춤용).\n'길게 누름 판정 시간'을 넘겨 계속 누르면 가속이 시작됩니다. 속도는 '시작 속도'에서 출발해 누른 시간에 따라 '가속도'만큼 늘어나며 '최대 속도'에서 멈춥니다 (선형: 초당 일정량 증가, 지수: 점점 더 빨라짐).\n방향 키 두 개를 동시에 누르면 대각선으로 이동합니다 (대각선 속도는 한 방향일 때와 같음). 보조 키 배율은 최종 속도에 적용됩니다 (Ctrl은 최대 속도 제한을 받지 않음).\n사용 중에는 선택한 4개 키를 가로챕니다 (게임과 다른 프로그램은 받지 못함). Alt 키나 Windows 키를 누르고 있을 때와 이 도구의 창이 전면에 있을 때는 가로채지 않습니다." },   // MK_NOTE
+    { L"畫面鏡像", L"画面镜像", L"Screen mirror", L"画面ミラー", L"화면 미러" },   // M_MIR
+    { L"啟用畫面鏡像", L"启用画面镜像", L"Enable screen mirror", L"画面ミラーを有効にする", L"화면 미러 사용" },   // MIR_MASTER
+    { L"畫面鏡像設定...", L"画面镜像设置...", L"Screen mirror settings...", L"画面ミラーの設定...", L"화면 미러 설정..." },   // MIR_SETTINGS
+    { L"鏡像組別", L"镜像组别", L"Mirror groups", L"ミラーグループ", L"미러 그룹" },   // MIR_G_GROUP
+    { L"鏡像來源 (遊戲視窗客戶區，不含標題列與邊框；左上角為原點)", L"镜像来源 (游戏窗口客户区，不含标题栏和边框；左上角为原点)", L"Mirror source (game window client area, without title bar and border; origin = top-left)", L"ミラー取得元 (ゲームウィンドウのクライアント領域。タイトルバーと枠を除く。左上が原点)", L"미러 원본 (게임 창 클라이언트 영역, 제목 표시줄과 테두리 제외. 왼쪽 위가 원점)" },   // MIR_G_SRC
+    { L"鏡像目標", L"镜像目标", L"Mirror destination", L"ミラー表示先", L"미러 표시 위치" },   // MIR_G_DST
+    { L"更新", L"刷新", L"Update", L"更新", L"업데이트" },   // MIR_G_UPD
+    { L"寬", L"宽", L"W", L"幅", L"너비" },   // MIR_W
+    { L"高", L"高", L"H", L"高さ", L"높이" },   // MIR_H
+    { L"視窗縮放時", L"窗口缩放时", L"When resized", L"サイズ変更時", L"창 크기 변경 시" },   // MIR_SCALE_MODE
+    { L"固定像素", L"固定像素", L"Fixed pixels", L"固定ピクセル", L"고정 픽셀" },   // MIR_SM_FIXED
+    { L"依比例", L"按比例", L"Proportional", L"比率に合わせる", L"비율에 맞춤" },   // MIR_SM_PROP
+    { L"在畫面上編輯...", L"在画面上编辑...", L"Edit on screen...", L"画面上で編集...", L"화면에서 편집..." },   // MIR_EDIT
+    { L"置頂", L"置顶", L"Always on top", L"最前面", L"항상 위" },   // MIR_TOPMOST
+    { L"滑鼠穿透", L"鼠标穿透", L"Click-through", L"クリック透過", L"클릭 통과" },   // MIR_THROUGH
+    { L"深色邊框", L"深色边框", L"Dark border", L"濃い枠線", L"어두운 테두리" },   // MIR_BORDER
+    { L"僅畫面有變化時才更新 (省資源)", L"仅画面有变化时才刷新 (省资源)", L"Update only when the picture changes (saves resources)", L"画面が変化したときのみ更新 (省リソース)", L"화면이 바뀔 때만 업데이트 (리소스 절약)" },   // MIR_ONLYCHG
+    { L"目標實際大小：%d x %d 像素", L"目标实际大小：%d x %d 像素", L"Actual destination size: %d x %d px", L"表示先の実際のサイズ: %d x %d ピクセル", L"실제 표시 크기: %d x %d 픽셀" },   // MIR_INFO_FMT
+    { L"比例基準 (編輯時的遊戲客戶區大小)：%d x %d", L"比例基准 (编辑时的游戏客户区大小)：%d x %d", L"Proportional baseline (game client size when edited): %d x %d", L"比率の基準 (編集時のゲームのクライアント領域): %d x %d", L"비율 기준 (편집 시 게임 클라이언트 크기): %d x %d" },   // MIR_REF_FMT
+    { L"比例基準尚未記錄：請在遊戲執行時用「在畫面上編輯」儲存一次座標。", L"比例基准尚未记录：请在游戏运行时用“在画面上编辑”保存一次坐标。", L"No proportional baseline yet: run the game and save the coordinates once with \"Edit on screen\".", L"比率の基準が未記録です。ゲーム実行中に「画面上で編集」で座標を一度保存してください。", L"비율 기준이 아직 없습니다. 게임 실행 중에 '화면에서 편집'으로 좌표를 한 번 저장해 주세요." },   // MIR_REF_NONE
+    { L"遊戲目前是「全螢幕模式」(獨佔全螢幕)，無法擷取畫面 (會是黑畫面)。請改用「無邊框全視窗模式」或「視窗模式」。", L"游戏当前是“全屏模式”(独占全屏)，无法截取画面 (会是黑屏)。请改用“无边框全窗口模式”或“窗口模式”。", L"The game is in exclusive fullscreen mode, so its picture cannot be captured (black screen). Switch to borderless fullscreen or windowed mode.", L"ゲームは排他的フルスクリーンのため画面を取得できません (黒い画面になります)。ボーダーレス全画面またはウィンドウモードに切り替えてください。", L"게임이 전체 화면(독점) 모드라서 화면을 캡처할 수 없습니다 (검은 화면). 테두리 없는 전체 창 모드 또는 창 모드로 바꿔 주세요." },   // MIR_EXCL_STATUS
+    { L"畫面鏡像：遊戲是全螢幕模式，無法擷取", L"画面镜像：游戏是全屏模式，无法截取", L"Screen mirror: the game is in exclusive fullscreen and cannot be captured", L"画面ミラー: ゲームが排他的フルスクリーンのため取得できません", L"화면 미러: 게임이 전체 화면(독점) 모드라 캡처할 수 없습니다" },   // MIR_EXCL_TOAST
+    { L"• 所有變更按「套用」或「確定」才會生效並儲存。\n• 只在遊戲視窗為前景時鏡像；遊戲不在前景 (含最小化、關閉) 時暫停並隱藏目標。\n• 目標視窗及本工具的其他疊加視窗不會被擷取 (不會鏡像到自己，錄影軟體也看不到它)。\n• 「在畫面上編輯」：綠框 = 來源、藍框 = 目標位置，拖曳後按「儲存座標」。", L"• 所有更改按“应用”或“确定”后才会生效并保存。\n• 只在游戏窗口为前台时镜像；游戏不在前台 (含最小化、关闭) 时暂停并隐藏目标。\n• 目标窗口及本工具的其他叠加窗口不会被截取 (不会镜像到自己，录屏软件也看不到它)。\n• “在画面上编辑”：绿框 = 来源、蓝框 = 目标位置，拖动后按“保存坐标”。", L"• All changes take effect and are saved only after you click Apply or OK.\n• Mirroring runs only while the game window is in the foreground; otherwise it pauses and the destination is hidden (also when minimized or closed).\n• The destination window and this tool's other overlay windows are not captured (it never mirrors itself, and recorders cannot see it).\n• \"Edit on screen\": green box = source, blue box = destination; drag them, then click \"Save position\".", L"• すべての変更は「適用」または「OK」を押すと有効になり保存されます。\n• ゲームウィンドウが前面のときのみミラーします。前面でない場合 (最小化・終了を含む) は一時停止して表示先を隠します。\n• 表示先ウィンドウと本ツールの他のオーバーレイウィンドウはキャプチャされません (自分自身を映さず、録画ソフトにも映りません)。\n• 「画面上で編集」: 緑枠 = 取得元、青枠 = 表示先。ドラッグして「座標を保存」を押します。", L"• 모든 변경은 '적용' 또는 '확인'을 눌러야 적용되고 저장됩니다.\n• 게임 창이 전면일 때만 미러합니다. 전면이 아니면 (최소화·종료 포함) 일시 정지하고 표시 창을 숨깁니다.\n• 표시 창과 이 도구의 다른 오버레이 창은 캡처되지 않습니다 (자기 자신을 비추지 않고, 녹화 프로그램에도 보이지 않음).\n• '화면에서 편집': 초록 상자 = 원본, 파란 상자 = 표시 위치. 드래그한 뒤 '좌표 저장'을 누르세요." },   // MIR_NOTE
+    { L"正在設定：%s", L"正在设置：%s", L"Editing: %s", L"設定中: %s", L"설정 중: %s" },   // MIR_EDIT_TITLE
+    { L"綠框：拖曳覆蓋要鏡像的區塊 (拖邊緣可縮放)\n藍框：拖曳到要顯示鏡像的位置 (大小 = 來源 x 放大比例)\n點選框後框會變成黃色，可用方向鍵微調位置 (按住 Shift = 一次 10 像素)\n按 Esc 取消編輯 (可拖曳此橫幅移開)", L"绿框：拖动覆盖要镜像的区块 (拖边缘可缩放)\n蓝框：拖动到要显示镜像的位置 (大小 = 来源 x 放大比例)\n点选框后框会变成黄色，可用方向键微调位置 (按住 Shift = 一次 10 像素)\n按 Esc 取消编辑 (可拖动此横幅移开)", L"Green: drag over the area to mirror (drag the edges to resize)\nBlue: drag to where the mirror should appear (size = source x zoom)\nClick a box to select it (it turns yellow), then nudge it with the arrow keys (hold Shift = 10 px)\nPress Esc to cancel (drag this banner to move it)", L"緑枠: ミラーする領域に重ねる (端をドラッグでサイズ変更)\n青枠: ミラーを表示する位置へドラッグ (大きさ = 取得元 x 倍率)\n枠をクリックすると黄色になり、矢印キーで位置を微調整できます (Shift 押しながら = 10 ピクセル)\nEsc キーで取り消し (このバナーもドラッグで移動できます)", L"초록 상자: 미러할 영역 위로 드래그 (가장자리로 크기 조절)\n파란 상자: 미러를 표시할 위치로 드래그 (크기 = 원본 x 배율)\n상자를 클릭하면 노란색으로 바뀌며, 방향키로 위치를 미세 조정할 수 있습니다 (Shift 누르면 10픽셀)\nEsc 키로 취소 (이 배너도 드래그로 이동 가능)" },   // MIR_EDIT_HINT
+    { L"儲存座標", L"保存坐标", L"Save position", L"座標を保存", L"좌표 저장" },   // MIR_EDIT_SAVE
+    { L"鏡像來源", L"镜像来源", L"Source", L"取得元", L"원본" },   // MIR_FRAME_SRC
+    { L"鏡像位置", L"镜像位置", L"Mirror", L"表示先", L"미러" },   // MIR_FRAME_DST
+    { L"預覽", L"预览", L"Preview", L"プレビュー", L"미리보기" },   // MIR_EDIT_PREVIEW
 };
 
 static inline const wchar_t* T(int id) { return kStr[id][g_lang - 1]; }
@@ -1558,6 +1622,7 @@ static void SaveAllSettings() {
     TmrSaveMissing();
     MagSaveMissing();
     MkSaveMissing();
+    MirSaveMissing();
 }
 
 // ini 的 MouseClipMargin：預設 15，範圍 0 ~ 200。每次啟動與每次從選單開啟「限制滑鼠移動範圍」時重新讀取
@@ -4593,6 +4658,7 @@ static bool OverlayCovered() {
 //   * 顯示期間每 40 毫秒檢查一次有沒有被工作列等視窗蓋住，被蓋住才立刻重新置頂
 static void UpdateOverlayVisibility() {
     ImgUpdateVisibility();   // 圖片置頂也依前景視窗 / 遊戲狀態更新 (同樣的時機)
+    MirUpdateVisibility();   // 畫面鏡像：遊戲在前景時才鏡像
     if (!g_ovHwnd) return;
     bool want = false;
     DWORD gp = g_gamePid;
@@ -9201,6 +9267,1588 @@ static void MagShutdown() {
     MagDestroy();
 }
 
+// ===========================================================================
+//  畫面鏡像：把遊戲視窗客戶區裡的「來源區塊」即時複製到螢幕上的「目的位置」，最多 10 組
+//  * 擷取：GDI BitBlt (不含分層視窗：本工具所有疊加視窗都是分層視窗，所以不會被擷取到)；
+//    目的視窗另外用 SetWindowDisplayAffinity 排除在擷取之外 (目的視窗落在來源範圍內也不會無限鏡像)
+//  * 繪製：GDI+ 縮放到逐像素 Alpha 的分層視窗 (UpdateLayeredWindow)，不透明度用 SourceConstantAlpha
+//  * 只有「總開關開啟 + 該組啟用 + 遊戲為前景」時才有計時器、擷取緩衝區與視窗，其餘時間不佔 CPU 與記憶體
+//  * 座標：來源以遊戲視窗「客戶區」(不含標題列與邊框) 左上角為原點；目的位置是螢幕絕對座標
+//  * 目的視窗只能在「編輯模式」(設定視窗的按鈕) 或輸入座標時移動；編輯模式：綠框 = 來源、藍框 = 目的位置
+//  * 獨佔全螢幕 (Direct3D 全螢幕模式) 無法擷取：偵測到就暫停並提示
+//  * 只在 UI 執行緒使用
+// ===========================================================================
+#define WM_SD_MIRCHANGED (WM_APP + 16)   // 畫面鏡像：總開關在視窗外被變更 / 獨佔全螢幕狀態改變，重新載入此頁
+#define WM_SD_MIREDIT (WM_APP + 17)      // 畫面鏡像：編輯模式結束 (wp = 1 儲存座標，0 取消)
+#define WM_MIR_EDITEND (WM_APP + 18)     // 編輯橫幅的按鈕：結束編輯模式 (wp = 1 儲存座標，0 取消)
+
+static const int kMirGroups = 10;
+static const int kMirMinZoom100 = 10, kMirMaxZoom100 = 1600;   // 放大比例以 100 倍的整數儲存：0.1x ~ 16x
+static const int kMirMaxSide = 8192;                           // 目的端單邊的最大像素數
+static const long long kMirMaxPixels = 8LL * 1024 * 1024;      // 目的端的最大像素數 (限制記憶體用量)
+static const int kMirZoomPresets[] = { 50, 100, 150, 200, 300, 400, 800 };
+static const int kMirZoomPresetCount = (int)(sizeof(kMirZoomPresets) / sizeof(kMirZoomPresets[0]));
+static const int kMirFpsPresets[] = { 5, 10, 15, 30, 60 };
+static const int kMirFpsPresetCount = (int)(sizeof(kMirFpsPresets) / sizeof(kMirFpsPresets[0]));
+static const int kMirOpacityPresets[] = { 100, 90, 80, 70, 60, 50, 40, 30, 20, 10 };
+static const int kMirOpacityPresetCount = (int)(sizeof(kMirOpacityPresets) / sizeof(kMirOpacityPresets[0]));
+
+struct MirCfg {
+    bool enabled;
+    std::wstring name;
+    int sx, sy, sw, sh;      // 來源：客戶區座標與大小 (像素)
+    int refW, refH;          // 儲存來源當下的遊戲客戶區大小 (依比例模式的基準；0 = 未知，視為固定像素)
+    int scaleMode;           // 視窗縮放時：0 = 固定像素，1 = 依比例
+    int dx, dy;              // 目的端左上角 (螢幕絕對座標，不含邊框)
+    int zoom100;             // 放大比例 x 100
+    int smooth;              // 0 = 最近鄰 (無模糊)，1 = 平滑
+    bool topmost, through, border, onlyChanged;
+    int opacity;             // 5 ~ 100 (%)
+    int fps;                 // 1 ~ 60
+};
+
+static void MirSetDefaults(MirCfg& g) {
+    g.enabled = false;
+    g.name.clear();
+    g.sx = 0;
+    g.sy = 0;
+    g.sw = 100;
+    g.sh = 100;
+    g.refW = 0;
+    g.refH = 0;
+    g.scaleMode = 0;
+    g.dx = 100;
+    g.dy = 100;
+    g.zoom100 = 100;
+    g.smooth = 0;
+    g.topmost = true;
+    g.through = true;
+    g.border = true;
+    g.onlyChanged = true;
+    g.opacity = 100;
+    g.fps = 30;
+}
+
+static bool MirCfgEqual(const MirCfg& a, const MirCfg& b) {
+    return a.enabled == b.enabled && a.name == b.name && a.sx == b.sx && a.sy == b.sy && a.sw == b.sw && a.sh == b.sh &&
+           a.refW == b.refW && a.refH == b.refH && a.scaleMode == b.scaleMode && a.dx == b.dx && a.dy == b.dy &&
+           a.zoom100 == b.zoom100 && a.smooth == b.smooth && a.topmost == b.topmost && a.through == b.through &&
+           a.border == b.border && a.onlyChanged == b.onlyChanged && a.opacity == b.opacity && a.fps == b.fps;
+}
+
+static bool g_mirMaster = false;
+static int g_mirCount = 1;               // 實際有幾組 (1 ~ kMirGroups)
+static MirCfg g_mir[kMirGroups];
+static bool g_mirPendMaster = false;     // 設定視窗的暫存值：按「確定 / 套用」才會寫回 g_mir 並儲存
+static int g_mirPendCount = 1;
+static MirCfg g_mirPend[kMirGroups];
+
+static std::wstring MirSec(int i) {
+    wchar_t b[16];
+    wsprintfW(b, L"Mirror%d", i + 1);
+    return b;
+}
+
+static std::wstring MirZoomText(int z100) {   // 200 -> 2、250 -> 2.5、125 -> 1.25
+    wchar_t b[32];
+    if (z100 % 100 == 0) wsprintfW(b, L"%d", z100 / 100);
+    else if (z100 % 10 == 0) wsprintfW(b, L"%d.%d", z100 / 100, (z100 % 100) / 10);
+    else wsprintfW(b, L"%d.%02d", z100 / 100, z100 % 100);
+    return b;
+}
+
+static int MirParseZoom(const wchar_t* s, int def) {   // 接受 4、1.5、2,25；小數只取兩位
+    int ip = 0, frac = 0, fd = 0;
+    bool any = false;
+    while (*s == L' ') ++s;
+    while (*s >= L'0' && *s <= L'9') {
+        ip = std::min(1000, ip * 10 + (*s - L'0'));
+        any = true;
+        ++s;
+    }
+    if (*s == L'.' || *s == L',') {
+        ++s;
+        while (*s >= L'0' && *s <= L'9' && fd < 2) {
+            frac = frac * 10 + (*s - L'0');
+            ++fd;
+            any = true;
+            ++s;
+        }
+        if (fd == 1) frac *= 10;
+    }
+    if (!any) return def;
+    return std::max(kMirMinZoom100, std::min(kMirMaxZoom100, ip * 100 + frac));
+}
+
+static void MirLoadSettings() {
+    g_mirMaster = IniBool(L"MirrorMaster", 0);
+    g_mirCount = std::max(1, std::min(kMirGroups, (int)GetPrivateProfileIntW(L"Settings", L"MirrorCount", 1, g_iniPath.c_str())));
+    for (int i = 0; i < kMirGroups; ++i) MirSetDefaults(g_mir[i]);
+    for (int i = 0; i < g_mirCount; ++i) {
+        MirCfg& g = g_mir[i];
+        std::wstring s = MirSec(i);
+        g.enabled = IniIntS(s, L"Enabled", 0, 0, 1) != 0;
+        g.name = IniStrS(s, L"Name", 40);
+        g.sx = IniIntS(s, L"SrcX", g.sx, 0, 100000);
+        g.sy = IniIntS(s, L"SrcY", g.sy, 0, 100000);
+        g.sw = IniIntS(s, L"SrcW", g.sw, 1, 7680);
+        g.sh = IniIntS(s, L"SrcH", g.sh, 1, 7680);
+        g.refW = IniIntS(s, L"RefW", 0, 0, 100000);
+        g.refH = IniIntS(s, L"RefH", 0, 0, 100000);
+        g.scaleMode = IniIntS(s, L"ResizeMode", 0, 0, 1);
+        g.dx = IniIntS(s, L"DestX", g.dx, -100000, 100000);
+        g.dy = IniIntS(s, L"DestY", g.dy, -100000, 100000);
+        g.zoom100 = MirParseZoom(IniStrS(s, L"Zoom", 16).c_str(), 100);
+        g.smooth = IniIntS(s, L"Smooth", 0, 0, 1);
+        g.topmost = IniIntS(s, L"Topmost", 1, 0, 1) != 0;
+        g.through = IniIntS(s, L"ClickThrough", 1, 0, 1) != 0;
+        g.border = IniIntS(s, L"Border", 1, 0, 1) != 0;
+        g.opacity = IniIntS(s, L"Opacity", 100, 5, 100);
+        g.fps = IniIntS(s, L"Fps", 30, 1, 60);
+        g.onlyChanged = IniIntS(s, L"OnlyChanged", 1, 0, 1) != 0;
+    }
+}
+
+static void MirSaveGroup(int i) {
+    const MirCfg& g = g_mir[i];
+    std::wstring s = MirSec(i);
+    SaveIntS(s, L"Enabled", g.enabled ? 1 : 0);
+    SaveStringS(s, L"Name", g.name);
+    SaveIntS(s, L"SrcX", g.sx);
+    SaveIntS(s, L"SrcY", g.sy);
+    SaveIntS(s, L"SrcW", g.sw);
+    SaveIntS(s, L"SrcH", g.sh);
+    SaveIntS(s, L"RefW", g.refW);
+    SaveIntS(s, L"RefH", g.refH);
+    SaveIntS(s, L"ResizeMode", g.scaleMode);
+    SaveIntS(s, L"DestX", g.dx);
+    SaveIntS(s, L"DestY", g.dy);
+    SaveStringS(s, L"Zoom", MirZoomText(g.zoom100));
+    SaveIntS(s, L"Smooth", g.smooth);
+    SaveIntS(s, L"Topmost", g.topmost ? 1 : 0);
+    SaveIntS(s, L"ClickThrough", g.through ? 1 : 0);
+    SaveIntS(s, L"Border", g.border ? 1 : 0);
+    SaveIntS(s, L"Opacity", g.opacity);
+    SaveIntS(s, L"Fps", g.fps);
+    SaveIntS(s, L"OnlyChanged", g.onlyChanged ? 1 : 0);
+}
+
+static void MirSaveAll() {
+    SaveInt(L"MirrorMaster", g_mirMaster ? 1 : 0);
+    SaveInt(L"MirrorCount", g_mirCount);
+    for (int i = 0; i < g_mirCount; ++i) MirSaveGroup(i);
+    for (int i = g_mirCount; i < kMirGroups; ++i) {   // 刪除掉的組別：移除設定檔裡多餘的區段
+        if (IniHasS(MirSec(i), L"Enabled")) WritePrivateProfileStringW(MirSec(i).c_str(), NULL, NULL, g_iniPath.c_str());
+    }
+}
+
+// 設定檔裡還沒有的項目補上完整的預設值 (已經有的不動，保留使用者加的註解)
+static void MirSaveMissing() {
+    if (!IniHasS(L"Settings", L"MirrorMaster")) SaveInt(L"MirrorMaster", g_mirMaster ? 1 : 0);
+    if (!IniHasS(L"Settings", L"MirrorCount")) SaveInt(L"MirrorCount", g_mirCount);
+    for (int i = 0; i < g_mirCount; ++i) {
+        if (!IniHasS(MirSec(i), L"Enabled")) MirSaveGroup(i);
+    }
+}
+
+// 目的端實際大小 (不含邊框)：來源大小 x 放大比例；單邊與總像素數有上限，超過時等比例縮小
+static void MirDestSize(int sw, int sh, int zoom100, int* w, int* h) {
+    double z = (double)zoom100 / 100.0;
+    double dw = std::max(1.0, (double)sw * z), dh = std::max(1.0, (double)sh * z);
+    double lim = 1.0;
+    if (dw > (double)kMirMaxSide) lim = std::min(lim, (double)kMirMaxSide / dw);
+    if (dh > (double)kMirMaxSide) lim = std::min(lim, (double)kMirMaxSide / dh);
+    if (dw * dh * lim * lim > (double)kMirMaxPixels) lim = std::min(lim, sqrt((double)kMirMaxPixels / (dw * dh)));
+    *w = std::max(1, (int)(dw * lim + 0.5));
+    *h = std::max(1, (int)(dh * lim + 0.5));
+}
+
+// 來源在目前客戶區 (cw x ch) 中的範圍 (客戶區座標，可能超出客戶區)：依比例模式把座標與大小乘上 (目前大小 / 基準大小)
+static RECT MirIdealSrc(const MirCfg& g, int cw, int ch) {
+    RECT r;
+    if (g.scaleMode == 1 && g.refW > 0 && g.refH > 0) {
+        r.left = (int)floor((double)g.sx * cw / g.refW + 0.5);
+        r.top = (int)floor((double)g.sy * ch / g.refH + 0.5);
+        int w = std::max(1, (int)floor((double)g.sw * cw / g.refW + 0.5));
+        int h = std::max(1, (int)floor((double)g.sh * ch / g.refH + 0.5));
+        r.right = r.left + w;
+        r.bottom = r.top + h;
+    } else {
+        r.left = g.sx;
+        r.top = g.sy;
+        r.right = g.sx + g.sw;
+        r.bottom = g.sy + g.sh;
+    }
+    return r;
+}
+
+// ---- 遊戲視窗 / 客戶區 ----
+static HWND MirGameWindow() {
+    HWND h = g_gameHwnd;
+    if (h && IsWindow(h)) return h;
+    DWORD gp = g_gamePid;
+    return gp ? FindMainWindow(gp) : NULL;
+}
+
+// 客戶區 (不含標題列與邊框) 在螢幕上的左上角與大小
+static bool MirClient(HWND h, POINT* org, int* cw, int* ch) {
+    RECT cr;
+    if (!h || !GetClientRect(h, &cr)) return false;
+    POINT tl;
+    tl.x = 0;
+    tl.y = 0;
+    if (!ClientToScreen(h, &tl)) return false;
+    *org = tl;
+    *cw = (int)(cr.right - cr.left);
+    *ch = (int)(cr.bottom - cr.top);
+    return *cw > 0 && *ch > 0;
+}
+
+// 遊戲是否在 Direct3D 獨佔全螢幕 (無法擷取)；無邊框全視窗模式不算
+static bool MirIsExclusive(HWND h) {
+    return h && IsFullscreenWindow(h) && QueryD3DFullscreenState() == QUNS_RUNNING_D3D_FULL_SCREEN;
+}
+
+// ---- 執行階段 ----
+struct MirRun {
+    HWND hwnd;
+    bool shown, affOk, dirty, havePrev;
+    HDC capDc;                 // 螢幕擷取 (來源可見範圍)
+    HBITMAP capDib;
+    HGDIOBJ capOld;
+    void* capBits;
+    int capW, capH;
+    std::vector<unsigned> prev;   // 上一次擷取的像素：沒有變化就不重繪
+    HDC winDc;                 // 目的視窗的畫面 (32bpp 預乘 Alpha DIB)
+    HBITMAP winDib;
+    HGDIOBJ winOld;
+    void* winBits;
+    int winW, winH;
+    double last;               // 上次更新的時間 (毫秒)
+    MirRun() : hwnd(NULL), shown(false), affOk(false), dirty(true), havePrev(false), capDc(NULL), capDib(NULL), capOld(NULL), capBits(NULL),
+               capW(0), capH(0), winDc(NULL), winDib(NULL), winOld(NULL), winBits(NULL), winW(0), winH(0), last(0.0) {}
+};
+
+static MirRun g_mirRun[kMirGroups];
+static HWND g_mirCtl = NULL;       // 只負責計時器的隱藏視窗
+static bool g_mirClassReg = false, g_mirActive = false, g_mirPeriod = false;
+static bool g_mirEditing = false;  // 編輯模式中 (顯示預覽，並隱藏正在編輯的那一組)
+static bool g_mirPreview = false;  // 設定視窗正顯示「畫面鏡像」頁 (遊戲不在前景也顯示，方便預覽)
+static int g_mirEditGroup = -1;
+static bool g_mirExcl = false, g_mirExclShown = false;   // 遊戲目前是否獨佔全螢幕、是否已提示過
+static ULONGLONG g_mirExclCheck = 0;
+
+static void MirNotifyDlg() {
+    if (g_setDlg) PostMessageW(g_setDlg, WM_SD_MIRCHANGED, 0, 0);
+}
+
+static double MirNowMs() {
+    LARGE_INTEGER c;
+    QueryPerformanceCounter(&c);
+    return (double)c.QuadPart * 1000.0 / g_qpcFreq;
+}
+
+static void MirFreeCap(MirRun& r) {
+    if (r.capDc) {
+        if (r.capDib) {
+            SelectObject(r.capDc, r.capOld);
+            DeleteObject(r.capDib);
+        }
+        DeleteDC(r.capDc);
+    }
+    r.capDc = NULL;
+    r.capDib = NULL;
+    r.capOld = NULL;
+    r.capBits = NULL;
+    r.capW = 0;
+    r.capH = 0;
+    r.havePrev = false;
+    std::vector<unsigned>().swap(r.prev);
+}
+
+static void MirFreeWin(MirRun& r) {
+    if (r.winDc) {
+        if (r.winDib) {
+            SelectObject(r.winDc, r.winOld);
+            DeleteObject(r.winDib);
+        }
+        DeleteDC(r.winDc);
+    }
+    r.winDc = NULL;
+    r.winDib = NULL;
+    r.winOld = NULL;
+    r.winBits = NULL;
+    r.winW = 0;
+    r.winH = 0;
+}
+
+static bool MirEnsureDib(HDC* dc, HBITMAP* dib, HGDIOBJ* old, void** bits, int* curW, int* curH, int w, int h) {
+    if (*dib && *curW == w && *curH == h) return true;
+    if (!*dc) {
+        HDC s = GetDC(NULL);
+        *dc = CreateCompatibleDC(s);
+        ReleaseDC(NULL, s);
+        if (!*dc) return false;
+    }
+    if (*dib) {
+        SelectObject(*dc, *old);
+        DeleteObject(*dib);
+        *dib = NULL;
+        *bits = NULL;
+    }
+    void* b = NULL;
+    HBITMAP d = CreateDib32(*dc, w, h, &b);
+    if (!d || !b) {
+        if (d) DeleteObject(d);
+        *curW = 0;
+        *curH = 0;
+        return false;
+    }
+    *dib = d;
+    *bits = b;
+    *old = SelectObject(*dc, d);
+    *curW = w;
+    *curH = h;
+    return true;
+}
+
+static bool MirEnsureCap(MirRun& r, int w, int h) {
+    bool had = (r.capDib && r.capW == w && r.capH == h);
+    if (!MirEnsureDib(&r.capDc, &r.capDib, &r.capOld, &r.capBits, &r.capW, &r.capH, w, h)) return false;
+    if (!had) {
+        r.havePrev = false;
+        r.prev.clear();
+    }
+    return true;
+}
+
+static bool MirEnsureWin(MirRun& r, int w, int h) {
+    return MirEnsureDib(&r.winDc, &r.winDib, &r.winOld, &r.winBits, &r.winW, &r.winH, w, h);
+}
+
+static void MirTick();
+
+static LRESULT CALLBACK MirProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+    case WM_TIMER:
+        if (wp == 1 && hwnd == g_mirCtl) MirTick();
+        return 0;
+    case WM_MOUSEACTIVATE:
+        return MA_NOACTIVATE;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+static bool MirRegisterClass() {
+    if (g_mirClassReg) return true;
+    WNDCLASSEXW wc;
+    ZeroMemory(&wc, sizeof(wc));
+    wc.cbSize = sizeof(wc);
+    wc.lpfnWndProc = MirProc;
+    wc.hInstance = g_hInst;
+    wc.lpszClassName = L"MabinogiClientManagerMirror";
+    if (!RegisterClassExW(&wc)) return false;
+    g_mirClassReg = true;
+    return true;
+}
+
+static bool MirEnsureCtl() {
+    if (g_mirCtl) return true;
+    if (!MirRegisterClass()) return false;
+    g_mirCtl = CreateWindowExW(0, L"MabinogiClientManagerMirror", L"ClientManagerMirrorTimer", WS_POPUP, 0, 0, 0, 0, HWND_MESSAGE, NULL, g_hInst, NULL);
+    return g_mirCtl != NULL;
+}
+
+static bool MirEnsureWindow(int i) {
+    MirRun& r = g_mirRun[i];
+    if (r.hwnd) return true;
+    if (!MirRegisterClass()) return false;
+    const MirCfg& g = g_mir[i];
+    DWORD ex = WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+    if (g.topmost) ex |= WS_EX_TOPMOST;
+    if (g.through) ex |= WS_EX_TRANSPARENT;   // 滑鼠穿透
+    HWND h = CreateWindowExW(ex, L"MabinogiClientManagerMirror", L"ClientManagerMirror", WS_POPUP, 0, 0, 1, 1, NULL, NULL, g_hInst, NULL);
+    if (!h) return false;
+    r.hwnd = h;
+    r.shown = false;
+    r.dirty = true;
+    r.havePrev = false;
+    r.affOk = MagSetAffinity(h);   // 排除在擷取之外 (不會鏡像到自己)
+    ExcludeFromPeek(h);
+    return true;
+}
+
+static void MirApplyStyle(int i) {
+    MirRun& r = g_mirRun[i];
+    const MirCfg& g = g_mir[i];
+    LONG_PTR ex = GetWindowLongPtrW(r.hwnd, GWL_EXSTYLE);
+    LONG_PTR want = ex;
+    if (g.through) want |= (LONG_PTR)WS_EX_TRANSPARENT;
+    else want &= ~(LONG_PTR)WS_EX_TRANSPARENT;
+    if (want != ex) SetWindowLongPtrW(r.hwnd, GWL_EXSTYLE, want);
+    bool isTop = (ex & WS_EX_TOPMOST) != 0;
+    if (g.topmost != isTop) SetWindowPos(r.hwnd, g.topmost ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+}
+
+static void MirHideGroup(int i) {
+    MirRun& r = g_mirRun[i];
+    if (r.hwnd && r.shown) ShowWindow(r.hwnd, SW_HIDE);
+    r.shown = false;
+    r.dirty = true;
+    r.havePrev = false;
+}
+
+static void MirHideAll() {
+    for (int i = 0; i < kMirGroups; ++i) MirHideGroup(i);
+}
+
+static void MirDestroyGroup(int i) {
+    MirRun& r = g_mirRun[i];
+    if (r.hwnd) {
+        DestroyWindow(r.hwnd);
+        r.hwnd = NULL;
+    }
+    r.shown = false;
+    r.affOk = false;
+    r.dirty = true;
+    MirFreeCap(r);
+    MirFreeWin(r);
+}
+
+// 繪製：擷取的畫面縮放到目的視窗 (可見部分對應到目的端相同比例的位置) -> 深色細邊框 (畫在外側) -> UpdateLayeredWindow
+static void MirRender(int i, const RECT& ideal, const RECT& vis) {
+    const MirCfg& g = g_mir[i];
+    MirRun& r = g_mirRun[i];
+    int dw, dh;
+    MirDestSize(g.sw, g.sh, g.zoom100, &dw, &dh);
+    int b = g.border ? 1 : 0;
+    int ww = dw + 2 * b, wh = dh + 2 * b;
+    if (!MirEnsureWin(r, ww, wh)) return;
+    int iw = std::max(1, (int)(ideal.right - ideal.left)), ih = std::max(1, (int)(ideal.bottom - ideal.top));
+    int vw = (int)(vis.right - vis.left), vh = (int)(vis.bottom - vis.top);
+    int rx = (int)floor((double)(vis.left - ideal.left) * dw / iw + 0.5);
+    int ry = (int)floor((double)(vis.top - ideal.top) * dh / ih + 0.5);
+    int rr = (int)floor((double)(vis.right - ideal.left) * dw / iw + 0.5);
+    int rb = (int)floor((double)(vis.bottom - ideal.top) * dh / ih + 0.5);
+    {
+        Gdiplus::Bitmap target(ww, wh, ww * 4, PixelFormat32bppPARGB, (BYTE*)r.winBits);
+        Gdiplus::Graphics gfx(&target);
+        gfx.SetCompositingMode(Gdiplus::CompositingModeSourceCopy);
+        gfx.Clear(Gdiplus::Color(0, 0, 0, 0));
+        gfx.SetCompositingMode(Gdiplus::CompositingModeSourceOver);
+        {
+            Gdiplus::Bitmap cap(vw, vh, vw * 4, PixelFormat32bppRGB, (BYTE*)r.capBits);
+            gfx.SetInterpolationMode(g.smooth ? Gdiplus::InterpolationModeHighQualityBicubic : Gdiplus::InterpolationModeNearestNeighbor);
+            gfx.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
+            Gdiplus::ImageAttributes ia;
+            ia.SetWrapMode(Gdiplus::WrapModeTileFlipXY);   // 平滑縮放時避免邊緣出現半透明的框
+            gfx.DrawImage(&cap, Gdiplus::Rect(b + rx, b + ry, std::max(1, rr - rx), std::max(1, rb - ry)), 0, 0, vw, vh, Gdiplus::UnitPixel, &ia);
+        }
+        if (b) {   // 深色細邊框：畫在目的端範圍的外側 (視窗比目的端大 1 像素)
+            Gdiplus::SolidBrush br(Gdiplus::Color(255, 30, 30, 30));
+            gfx.FillRectangle(&br, 0, 0, ww, 1);
+            gfx.FillRectangle(&br, 0, wh - 1, ww, 1);
+            gfx.FillRectangle(&br, 0, 0, 1, wh);
+            gfx.FillRectangle(&br, ww - 1, 0, 1, wh);
+        }
+        gfx.Flush(Gdiplus::FlushIntentionSync);
+    }
+    POINT pos;
+    pos.x = g.dx - b;
+    pos.y = g.dy - b;
+    SIZE size;
+    size.cx = ww;
+    size.cy = wh;
+    POINT src;
+    src.x = 0;
+    src.y = 0;
+    BLENDFUNCTION bf;
+    bf.BlendOp = AC_SRC_OVER;
+    bf.BlendFlags = 0;
+    bf.SourceConstantAlpha = (BYTE)(std::max(5, std::min(100, g.opacity)) * 255 / 100);
+    bf.AlphaFormat = AC_SRC_ALPHA;
+    HDC sdc = GetDC(NULL);
+    UpdateLayeredWindow(r.hwnd, sdc, &pos, &size, r.winDc, &src, 0, &bf, ULW_ALPHA);
+    ReleaseDC(NULL, sdc);
+    MirApplyStyle(i);
+    if (!r.shown) {
+        ShowWindow(r.hwnd, SW_SHOWNA);
+        SetWindowPos(r.hwnd, g.topmost ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        r.shown = true;
+    }
+    if (!r.affOk) r.affOk = MagSetAffinity(r.hwnd);   // 建立視窗時可能失敗，之後再試一次
+}
+
+static void MirTickGroup(int i, POINT org, int cw, int ch, double now) {
+    const MirCfg& g = g_mir[i];
+    MirRun& r = g_mirRun[i];
+    if (!g.enabled || (g_mirEditing && i == g_mirEditGroup)) {   // 編輯中的那一組由編輯框取代
+        MirHideGroup(i);
+        return;
+    }
+    if (!MirEnsureWindow(i)) return;
+    double interval = 1000.0 / (double)std::max(1, g.fps);
+    if (r.shown && !r.dirty && now - r.last < interval * 0.9) return;
+    r.last = now;
+    RECT ideal = MirIdealSrc(g, cw, ch);
+    RECT cl;
+    cl.left = 0;
+    cl.top = 0;
+    cl.right = cw;
+    cl.bottom = ch;
+    RECT vis;
+    if (!IntersectRect(&vis, &ideal, &cl)) {   // 來源完全在客戶區外
+        MirHideGroup(i);
+        return;
+    }
+    int vw = (int)(vis.right - vis.left), vh = (int)(vis.bottom - vis.top);
+    if (!MirEnsureCap(r, vw, vh)) return;
+    HDC sdc = GetDC(NULL);
+    if (!sdc) return;
+    BitBlt(r.capDc, 0, 0, vw, vh, sdc, (int)(org.x + vis.left), (int)(org.y + vis.top), SRCCOPY);   // 不含 CAPTUREBLT：分層視窗 (本工具的疊加視窗) 不會被擷取
+    ReleaseDC(NULL, sdc);
+    bool changed = true;
+    if (g.onlyChanged) {   // 省資源模式：畫面沒有變化就不縮放、不重繪
+        size_t n = (size_t)vw * (size_t)vh;
+        const unsigned* cur = (const unsigned*)r.capBits;
+        changed = !r.havePrev || r.prev.size() != n || memcmp(r.prev.data(), cur, n * sizeof(unsigned)) != 0;
+        if (changed) r.prev.assign(cur, cur + n);
+        r.havePrev = true;
+    }
+    if (!changed && !r.dirty && r.shown) return;
+    r.dirty = false;
+    MirRender(i, ideal, vis);
+}
+
+// 定時更新 (只在作用中才有計時器)
+static void MirTick() {
+    if (!g_mirActive) return;
+    HWND gh = MirGameWindow();
+    POINT org;
+    org.x = 0;
+    org.y = 0;
+    int cw = 0, ch = 0;
+    if (!gh || IsIconic(gh) || !MirClient(gh, &org, &cw, &ch)) {   // 遊戲關閉 / 最小化：隱藏目的端
+        MirHideAll();
+        return;
+    }
+    ULONGLONG tk = GetTickCount64();
+    if (tk - g_mirExclCheck >= 500) {   // 獨佔全螢幕偵測：每 0.5 秒確認一次
+        g_mirExclCheck = tk;
+        bool ex = MirIsExclusive(gh);
+        if (ex != g_mirExcl) {
+            g_mirExcl = ex;
+            g_mirExclShown = false;
+            MirNotifyDlg();
+        }
+    }
+    if (g_mirExcl) {   // 獨佔全螢幕無法擷取 (黑畫面)：暫停並提示一次
+        MirHideAll();
+        if (!g_mirExclShown) {
+            g_mirExclShown = true;
+            ShowToast(T(S_MIR_EXCL_TOAST));
+        }
+        return;
+    }
+    double now = MirNowMs();
+    for (int i = 0; i < g_mirCount; ++i) MirTickGroup(i, org, cw, ch, now);
+}
+
+static bool MirAnyEnabled() {
+    if (!g_mirMaster) return false;
+    for (int i = 0; i < g_mirCount; ++i) {
+        if (g_mir[i].enabled) return true;
+    }
+    return false;
+}
+
+// 目前是否該作用：1 = 是，0 = 否，-1 = 維持目前狀態 (前景是本工具自己的視窗 / 選單，或工作列；同圖片置頂的做法)
+static int MirWantState() {
+    DWORD gp = g_gamePid;
+    if (!gp) return 0;
+    if (g_mirEditing) return 1;
+    HWND fg = GetForegroundWindow();
+    if (g_setDlg && fg == g_setDlg) return 0;   // 設定視窗在前景時不鏡像 (目的畫面可能蓋住設定視窗)；切回遊戲 (前景) 就會繼續鏡像
+    DWORD fgPid = 0;
+    if (fg) GetWindowThreadProcessId(fg, &fgPid);
+    if (fg && (fgPid == GetCurrentProcessId() || IsTaskbarClass(fg))) return -1;
+    return fgPid == gp ? 1 : 0;
+}
+
+static void MirDeactivate() {
+    if (g_mirCtl) KillTimer(g_mirCtl, 1);
+    if (g_mirPeriod) {
+        timeEndPeriod(1);
+        g_mirPeriod = false;
+    }
+    for (int i = 0; i < kMirGroups; ++i) {   // 隱藏目的端，並釋放擷取 / 繪製緩衝區
+        MirHideGroup(i);
+        MirFreeCap(g_mirRun[i]);
+        MirFreeWin(g_mirRun[i]);
+    }
+    g_mirActive = false;
+}
+
+static void MirActivate() {
+    if (!ImgEnsureGdip() || !MirEnsureCtl()) return;
+    int maxFps = 1;
+    for (int i = 0; i < g_mirCount; ++i) {
+        if (g_mir[i].enabled) maxFps = std::max(maxFps, g_mir[i].fps);
+    }
+    if (maxFps > 30 && !g_mirPeriod) {   // 高更新率時才提高系統計時器精度 (否則 Windows 的計時器只有約 15 毫秒的解析度)
+        timeBeginPeriod(1);
+        g_mirPeriod = true;
+    } else if (maxFps <= 30 && g_mirPeriod) {
+        timeEndPeriod(1);
+        g_mirPeriod = false;
+    }
+    for (int i = 0; i < kMirGroups; ++i) {
+        g_mirRun[i].dirty = true;
+        g_mirRun[i].havePrev = false;
+    }
+    g_mirExclCheck = 0;
+    g_mirActive = true;
+    SetTimer(g_mirCtl, 1, (UINT)std::max(10, 1000 / maxFps), NULL);
+    MirTick();
+}
+
+// 前景 / 最小化 / 遊戲行程改變時呼叫 (事件觸發，不輪詢)
+static void MirUpdateVisibility() {
+    if (!MirAnyEnabled()) return;
+    int st = MirWantState();
+    if (st < 0) return;
+    if (st == 1 && !g_mirActive) MirActivate();
+    else if (st == 0 && g_mirActive) MirDeactivate();
+}
+
+static void MirDestroyAll() {
+    MirDeactivate();
+    for (int i = 0; i < kMirGroups; ++i) MirDestroyGroup(i);
+    if (g_mirCtl) {
+        DestroyWindow(g_mirCtl);
+        g_mirCtl = NULL;
+    }
+}
+
+// 設定變更後：沒有用到的組別釋放視窗，並依目前狀態重新判斷
+static void MirSync() {
+    if (!MirAnyEnabled()) {
+        MirDestroyAll();
+        return;
+    }
+    for (int i = 0; i < kMirGroups; ++i) {
+        if (i >= g_mirCount || !g_mir[i].enabled) MirDestroyGroup(i);
+    }
+    bool was = g_mirActive;
+    MirDeactivate();
+    int st = MirWantState();
+    if (st == 1 || (st < 0 && was)) MirActivate();
+}
+
+// ---------------------------------------------------------------------------
+//  編輯模式：在遊戲畫面上用綠框 (來源，可拖曳 / 縮放) 與藍框 (目的位置，可拖曳) 直接設定；
+//  上方的橫幅有「儲存座標」與「取消」。框是分層視窗 (不會被鏡像擷取到)。
+// ---------------------------------------------------------------------------
+static bool g_mirEdPreview = false;   // 預覽：藍框內即時顯示鏡像內容
+static int g_mirEdSel = 1;            // 目前選取的框 (1 = 來源綠框，2 = 目的藍框)：方向鍵微調的對象
+static HWND g_mirEdLblSrc = NULL, g_mirEdLblDst = NULL;   // 綠 / 藍框的文字標籤 (獨立的小視窗，貼在框的下方或上方)
+static HWND g_mirEdSrc = NULL, g_mirEdDst = NULL, g_mirEdBar = NULL, g_mirEdBack = NULL;   // 來源框、目的框、橫幅、全螢幕的深色半透明背景
+// 來源框的視窗比實際的來源範圍大一圈 (kMirEdM 像素)：邊框畫在範圍外側，範圍內部幾乎全透明，預覽 / 鏡像擷取時才不會把框的顏色擷取進去
+static const int kMirEdM = 3;
+static bool MirEdSrcRegion(RECT* r) {   // 來源框代表的實際來源範圍 (螢幕座標)
+    if (!g_mirEdSrc || !GetWindowRect(g_mirEdSrc, r)) return false;
+    InflateRect(r, -kMirEdM, -kMirEdM);
+    return true;
+}
+static bool MirEdDstRegion(RECT* r) {   // 目標框代表的實際鏡像範圍 (螢幕座標)：和來源框一樣，視窗比範圍大一圈
+    if (!g_mirEdDst || !GetWindowRect(g_mirEdDst, r)) return false;
+    InflateRect(r, -kMirEdM, -kMirEdM);
+    return true;
+}
+// 預覽中：背景遮罩在來源範圍挖一個洞 (視窗區域)，預覽擷取到的才不會是被遮罩調暗的畫面；洞上面有綠框 (幾乎全透明但可點選)，點擊仍然不會穿到遊戲
+static void MirEdBackHole() {
+    if (!g_mirEdBack) return;
+    RECT r;
+    if (!g_mirEdPreview || !MirEdSrcRegion(&r)) {
+        SetWindowRgn(g_mirEdBack, NULL, TRUE);
+        return;
+    }
+    int vx = GetSystemMetrics(SM_XVIRTUALSCREEN), vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
+    int vw = GetSystemMetrics(SM_CXVIRTUALSCREEN), vh = GetSystemMetrics(SM_CYVIRTUALSCREEN);
+    HRGN full = CreateRectRgn(0, 0, vw, vh);
+    HRGN hole = CreateRectRgn((int)r.left - vx, (int)r.top - vy, (int)r.right - vx, (int)r.bottom - vy);
+    if (full && hole) CombineRgn(full, full, hole, RGN_DIFF);
+    if (hole) DeleteObject(hole);
+    if (full) SetWindowRgn(g_mirEdBack, full, TRUE);   // 區域交給系統管理，不用另外釋放
+}
+static RECT g_mirEdClient = { 0, 0, 0, 0 };   // 開始編輯時，遊戲客戶區在螢幕上的範圍
+static int g_mirEdZoom100 = 200;
+static bool g_mirEdClassReg = false;
+static HFONT g_mirEdFont = NULL, g_mirEdFontB = NULL;
+static std::wstring g_mirEdTitle;
+static MirCfg g_mirEdCfg;        // 編輯開始時的設定
+static MirCfg g_mirEdResult;     // 按「儲存座標」後的結果 (只有座標相關欄位有變)
+static int g_mirEdResultGroup = -1;
+
+static void MirEdPreviewRender();
+
+static void MirEdPaint(HWND h, bool isSrc) {
+    if (!isSrc && g_mirEdPreview) {   // 預覽中：藍框內顯示鏡像內容
+        MirEdPreviewRender();
+        return;
+    }
+    RECT wr;
+    if (!h || !GetWindowRect(h, &wr)) return;
+    int w = (int)(wr.right - wr.left), hh = (int)(wr.bottom - wr.top);
+    if (w < 1 || hh < 1) return;
+    HDC sdc = GetDC(NULL);
+    HDC dc = CreateCompatibleDC(sdc);
+    void* bits = NULL;
+    HBITMAP dib = dc ? CreateDib32(dc, w, hh, &bits) : NULL;
+    if (!dib || !bits) {
+        if (dib) DeleteObject(dib);
+        if (dc) DeleteDC(dc);
+        ReleaseDC(NULL, sdc);
+        return;
+    }
+    HGDIOBJ old = SelectObject(dc, dib);
+    {
+        Gdiplus::Bitmap target(w, hh, w * 4, PixelFormat32bppPARGB, (BYTE*)bits);
+        Gdiplus::Graphics gfx(&target);
+        gfx.SetCompositingMode(Gdiplus::CompositingModeSourceCopy);
+        gfx.Clear(Gdiplus::Color(0, 0, 0, 0));
+        gfx.SetCompositingMode(Gdiplus::CompositingModeSourceOver);
+        BYTE cr = isSrc ? 60 : 70, cg = isSrc ? 200 : 130, cb = isSrc ? 90 : 255;   // 綠框 = 來源，藍框 = 目的位置
+        bool selected = (g_mirEdSel == (isSrc ? 1 : 2));   // 選取中的框：黃色粗邊框
+        if (isSrc) {
+            // 來源框：邊框畫在範圍外側的 kMirEdM 像素；平常範圍內填半透明綠色，預覽中幾乎全透明 (Alpha 1，仍可點選拖曳)，才不會把綠色擷取進預覽
+            Gdiplus::SolidBrush faint(Gdiplus::Color(g_mirEdPreview ? 1 : 60, cr, cg, cb));
+            gfx.FillRectangle(&faint, 0, 0, w, hh);
+            Gdiplus::SolidBrush ring(selected ? Gdiplus::Color(255, 255, 230, 90) : Gdiplus::Color(255, cr, cg, cb));
+            gfx.FillRectangle(&ring, 0, 0, w, kMirEdM);
+            gfx.FillRectangle(&ring, 0, hh - kMirEdM, w, kMirEdM);
+            gfx.FillRectangle(&ring, 0, 0, kMirEdM, hh);
+            gfx.FillRectangle(&ring, w - kMirEdM, 0, kMirEdM, hh);
+        } else {
+            // 目標框：邊框同樣畫在範圍外側 (和綠框一致，大小才會相同)，範圍內填半透明藍色
+            Gdiplus::SolidBrush fill(Gdiplus::Color(85, cr, cg, cb));
+            gfx.FillRectangle(&fill, kMirEdM, kMirEdM, std::max(1, w - 2 * kMirEdM), std::max(1, hh - 2 * kMirEdM));
+            Gdiplus::SolidBrush ring(selected ? Gdiplus::Color(255, 255, 230, 90) : Gdiplus::Color(255, cr, cg, cb));
+            gfx.FillRectangle(&ring, 0, 0, w, kMirEdM);
+            gfx.FillRectangle(&ring, 0, hh - kMirEdM, w, kMirEdM);
+            gfx.FillRectangle(&ring, 0, 0, kMirEdM, hh);
+            gfx.FillRectangle(&ring, w - kMirEdM, 0, kMirEdM, hh);
+        }
+        gfx.Flush(Gdiplus::FlushIntentionSync);
+    }
+    SIZE size;
+    size.cx = w;
+    size.cy = hh;
+    POINT src;
+    src.x = 0;
+    src.y = 0;
+    BLENDFUNCTION bf;
+    bf.BlendOp = AC_SRC_OVER;
+    bf.BlendFlags = 0;
+    bf.SourceConstantAlpha = 255;
+    bf.AlphaFormat = AC_SRC_ALPHA;
+    UpdateLayeredWindow(h, sdc, NULL, &size, dc, &src, 0, &bf, ULW_ALPHA);
+    SelectObject(dc, old);
+    DeleteObject(dib);
+    DeleteDC(dc);
+    ReleaseDC(NULL, sdc);
+}
+
+// 目的框的大小 = 來源框的大小 x 放大比例
+static void MirEdSyncDst() {
+    if (!g_mirEdSrc || !g_mirEdDst) return;
+    RECT s, d;
+    MirEdSrcRegion(&s);
+    GetWindowRect(g_mirEdDst, &d);
+    int dw, dh;
+    MirDestSize((int)(s.right - s.left), (int)(s.bottom - s.top), g_mirEdZoom100, &dw, &dh);
+    dw += 2 * kMirEdM;   // 目標框的視窗比範圍大一圈
+    dh += 2 * kMirEdM;
+    if ((d.right - d.left) != dw || (d.bottom - d.top) != dh) SetWindowPos(g_mirEdDst, NULL, 0, 0, dw, dh, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+static void MirEdRaise();
+static void MirEdLabelUpdate(bool isSrc);
+static void MirEdSelect(int which);
+static void MirEdKey(WPARAM wp);
+
+static LRESULT CALLBACK MirEdFrameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    bool isSrc = (hwnd == g_mirEdSrc);
+    switch (msg) {
+    case WM_NCCALCSIZE:
+        return 0;   // 整個視窗都是客戶區 (WS_THICKFRAME 只是讓系統允許拖曳邊緣縮放)
+    case WM_NCHITTEST: {
+        if (!isSrc) return HTCAPTION;   // 目的框：整個框都可拖曳
+        RECT wr;
+        GetWindowRect(hwnd, &wr);
+        int x = (int)(short)LOWORD(lp), y = (int)(short)HIWORD(lp);
+        int e = MulDiv(7, OverlayDpi(), 96);
+        bool l = x < wr.left + e, r = x >= wr.right - e, t = y < wr.top + e, b = y >= wr.bottom - e;
+        if (t && l) return HTTOPLEFT;
+        if (t && r) return HTTOPRIGHT;
+        if (b && l) return HTBOTTOMLEFT;
+        if (b && r) return HTBOTTOMRIGHT;
+        if (l) return HTLEFT;
+        if (r) return HTRIGHT;
+        if (t) return HTTOP;
+        if (b) return HTBOTTOM;
+        return HTCAPTION;
+    }
+    case WM_MOUSEACTIVATE:
+        return MA_NOACTIVATE;
+    case WM_NCLBUTTONDOWN: {   // 點選框：之後可用方向鍵微調這個框
+        MirEdSelect(isSrc ? 1 : 2);
+        LRESULT r = DefWindowProcW(hwnd, msg, wp, lp);   // 拖曳 / 縮放的模式迴圈在這裡面 (結束時才會回來)
+        if (g_mirEdBack) SetForegroundWindow(g_mirEdBack);   // 把前景與鍵盤焦點交還給背景視窗，方向鍵 / Esc 才收得到
+        return r;
+    }
+    case WM_KEYDOWN:   // 框本身取得焦點時也要能用方向鍵 / Esc
+        MirEdKey(wp);
+        return 0;
+    case WM_SETCURSOR: {   // 滑鼠在框上時顯示移動 / 縮放的指標
+        LPCWSTR cur = MAKEINTRESOURCEW(32646);
+        if (isSrc) {
+            switch (LOWORD(lp)) {
+            case HTLEFT:
+            case HTRIGHT:
+                cur = MAKEINTRESOURCEW(32644);
+                break;
+            case HTTOP:
+            case HTBOTTOM:
+                cur = MAKEINTRESOURCEW(32645);
+                break;
+            case HTTOPLEFT:
+            case HTBOTTOMRIGHT:
+                cur = MAKEINTRESOURCEW(32642);
+                break;
+            case HTTOPRIGHT:
+            case HTBOTTOMLEFT:
+                cur = MAKEINTRESOURCEW(32643);
+                break;
+            }
+        }
+        SetCursor(LoadCursorW(NULL, cur));
+        return TRUE;
+    }
+    case WM_GETMINMAXINFO: {
+        MINMAXINFO* mm = (MINMAXINFO*)lp;
+        mm->ptMinTrackSize.x = isSrc ? 8 + 2 * kMirEdM : 8;
+        mm->ptMinTrackSize.y = isSrc ? 8 + 2 * kMirEdM : 8;
+        return 0;
+    }
+    case WM_MOVING:
+        if (isSrc && lp) {   // 來源框不能拖出遊戲客戶區
+            RECT* r = (RECT*)lp;
+            RECT c = g_mirEdClient;
+            InflateRect(&c, kMirEdM, kMirEdM);   // 視窗比範圍大一圈
+            int w = (int)(r->right - r->left), h = (int)(r->bottom - r->top);
+            if (r->left < c.left) {
+                r->left = c.left;
+                r->right = r->left + w;
+            }
+            if (r->right > c.right) {
+                r->right = c.right;
+                r->left = r->right - w;
+            }
+            if (r->top < c.top) {
+                r->top = c.top;
+                r->bottom = r->top + h;
+            }
+            if (r->bottom > c.bottom) {
+                r->bottom = c.bottom;
+                r->top = r->bottom - h;
+            }
+            return TRUE;
+        }
+        break;
+    case WM_SIZING:
+        if (isSrc && lp) {
+            RECT* r = (RECT*)lp;
+            RECT c = g_mirEdClient;
+            InflateRect(&c, kMirEdM, kMirEdM);
+            const int mn = 8 + 2 * kMirEdM;
+            if (r->left < c.left) r->left = c.left;
+            if (r->top < c.top) r->top = c.top;
+            if (r->right > c.right) r->right = c.right;
+            if (r->bottom > c.bottom) r->bottom = c.bottom;
+            if (r->right - r->left < mn) {
+                if (wp == WMSZ_LEFT || wp == WMSZ_TOPLEFT || wp == WMSZ_BOTTOMLEFT) r->left = r->right - mn;
+                else r->right = r->left + mn;
+            }
+            if (r->bottom - r->top < mn) {
+                if (wp == WMSZ_TOP || wp == WMSZ_TOPLEFT || wp == WMSZ_TOPRIGHT) r->top = r->bottom - mn;
+                else r->bottom = r->top + mn;
+            }
+            return TRUE;
+        }
+        break;
+    case WM_EXITSIZEMOVE:
+        MirEdRaise();   // 拖曳完成後，確保背景仍在最下層、橫幅在最上層
+        break;
+    case WM_WINDOWPOSCHANGED:
+        MirEdPaint(hwnd, isSrc);
+        MirEdLabelUpdate(isSrc);
+        if (isSrc && g_mirEdPreview) MirEdBackHole();   // 預覽中：背景的洞跟著來源框移動 / 縮放
+        if (isSrc) MirEdSyncDst();
+        break;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+static void MirEditFinish(bool save);
+
+// 橫幅與背景也用「逐像素 Alpha 的分層視窗 (UpdateLayeredWindow)」，和綠 / 藍框一樣：
+// 遠端桌面等環境不會顯示 SetLayeredWindowAttributes 或一般子控制項的視窗，所以橫幅的文字與按鈕都是自己畫、自己處理點擊
+static int g_mirEdBarHot = 0, g_mirEdBarDown = 0;   // 橫幅按鈕狀態：0 = 無，1 = 儲存座標，2 = 取消
+
+static bool MirEdBarBtnRect(HWND h, int idx, RECT* r) {   // 按鈕在橫幅內的位置 (視窗座標)：右側由上而下
+    RECT wr;
+    if (!h || !GetWindowRect(h, &wr)) return false;
+    int s = OverlayDpi();
+    int w = (int)(wr.right - wr.left);
+    int bw = MulDiv(96, s, 96), bh = MulDiv(26, s, 96), pad = MulDiv(14, s, 96), top = MulDiv(12, s, 96), gap = MulDiv(8, s, 96);
+    r->left = w - pad - bw;
+    r->right = r->left + bw;
+    r->top = top + (idx - 1) * (bh + gap);
+    r->bottom = r->top + (idx == 3 ? MulDiv(20, s, 96) : bh);   // 第 3 項是「預覽」核取方塊
+    return true;
+}
+
+static int MirEdBarHit(HWND h, int x, int y) {   // 客戶區座標落在哪個按鈕 (0 = 都不是)
+    for (int i = 1; i <= 3; ++i) {
+        RECT r;
+        if (MirEdBarBtnRect(h, i, &r) && x >= r.left && x < r.right && y >= r.top && y < r.bottom) return i;
+    }
+    return 0;
+}
+
+static void MirEdBarPaint(HWND h) {
+    RECT wr;
+    if (!h || !GetWindowRect(h, &wr)) return;
+    int w = (int)(wr.right - wr.left), hh = (int)(wr.bottom - wr.top);
+    if (w < 1 || hh < 1) return;
+    HDC sdc = GetDC(NULL);
+    HDC dc = CreateCompatibleDC(sdc);
+    void* bits = NULL;
+    HBITMAP dib = dc ? CreateDib32(dc, w, hh, &bits) : NULL;
+    if (!dib || !bits) {
+        if (dib) DeleteObject(dib);
+        if (dc) DeleteDC(dc);
+        ReleaseDC(NULL, sdc);
+        return;
+    }
+    HGDIOBJ old = SelectObject(dc, dib);
+    {
+        Gdiplus::Bitmap target(w, hh, w * 4, PixelFormat32bppPARGB, (BYTE*)bits);
+        Gdiplus::Graphics gfx(&target);
+        gfx.SetCompositingMode(Gdiplus::CompositingModeSourceCopy);
+        gfx.Clear(Gdiplus::Color(255, 32, 34, 46));
+        gfx.SetCompositingMode(Gdiplus::CompositingModeSourceOver);
+        gfx.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAlias);
+        Gdiplus::Pen border(Gdiplus::Color(255, 110, 116, 150), 1.0f);
+        gfx.DrawRectangle(&border, 0, 0, w - 1, hh - 1);
+        int s = OverlayDpi();
+        int pad = MulDiv(14, s, 96), btnW = MulDiv(96, s, 96);
+        Gdiplus::Font ftitle(Gdiplus::FontFamily::GenericSansSerif(), (Gdiplus::REAL)MulDiv(10, s, 72), Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
+        Gdiplus::Font fbody(Gdiplus::FontFamily::GenericSansSerif(), (Gdiplus::REAL)MulDiv(9, s, 72), Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
+        Gdiplus::SolidBrush white(Gdiplus::Color(255, 255, 255, 255));
+        Gdiplus::SolidBrush grey(Gdiplus::Color(255, 190, 195, 215));
+        float textW = (float)std::max(40, w - btnW - pad * 3);
+        {
+            Gdiplus::StringFormat sf;
+            sf.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
+            sf.SetTrimming(Gdiplus::StringTrimmingEllipsisCharacter);
+            gfx.DrawString(g_mirEdTitle.c_str(), -1, &ftitle, Gdiplus::RectF((float)pad, (float)MulDiv(10, s, 96), textW, (float)MulDiv(22, s, 96)), &sf, &white);
+        }
+        {
+            Gdiplus::StringFormat sf;
+            gfx.DrawString(T(S_MIR_EDIT_HINT), -1, &fbody, Gdiplus::RectF((float)pad, (float)MulDiv(34, s, 96), textW, (float)(hh - MulDiv(40, s, 96))), &sf, &grey);
+        }
+        for (int i = 1; i <= 2; ++i) {   // 按鈕：一般 / 滑鼠移上 / 按下
+            RECT r;
+            if (!MirEdBarBtnRect(h, i, &r)) continue;
+            bool hot = (g_mirEdBarHot == i), down = (g_mirEdBarDown == i && hot);
+            Gdiplus::SolidBrush bb(down ? Gdiplus::Color(255, 55, 58, 80) : hot ? Gdiplus::Color(255, 96, 102, 138) : Gdiplus::Color(255, 70, 74, 96));
+            Gdiplus::Pen bp(Gdiplus::Color(255, 140, 146, 176), 1.0f);
+            gfx.FillRectangle(&bb, (int)r.left, (int)r.top, (int)(r.right - r.left), (int)(r.bottom - r.top));
+            gfx.DrawRectangle(&bp, (int)r.left, (int)r.top, (int)(r.right - r.left) - 1, (int)(r.bottom - r.top) - 1);
+            Gdiplus::StringFormat sfc;
+            sfc.SetAlignment(Gdiplus::StringAlignmentCenter);
+            sfc.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+            gfx.DrawString(i == 1 ? T(S_MIR_EDIT_SAVE) : T(S_DLG_CANCEL), -1, &fbody,
+                           Gdiplus::RectF((float)r.left, (float)r.top, (float)(r.right - r.left), (float)(r.bottom - r.top)), &sfc, &white);
+        }
+        {   // 預覽核取方塊
+            RECT r;
+            if (MirEdBarBtnRect(h, 3, &r)) {
+                bool hot = (g_mirEdBarHot == 3);
+                int bx = MulDiv(14, s, 96);
+                int by = (int)r.top + (int)((r.bottom - r.top) - bx) / 2;
+                Gdiplus::SolidBrush cb(Gdiplus::Color(255, 40, 43, 58));
+                Gdiplus::Pen cp(hot ? Gdiplus::Color(255, 200, 206, 235) : Gdiplus::Color(255, 140, 146, 176), 1.0f);
+                gfx.FillRectangle(&cb, (int)r.left, by, bx, bx);
+                gfx.DrawRectangle(&cp, (int)r.left, by, bx - 1, bx - 1);
+                if (g_mirEdPreview) {
+                    Gdiplus::SolidBrush ck(Gdiplus::Color(255, 110, 200, 255));
+                    gfx.FillRectangle(&ck, (int)r.left + 3, by + 3, bx - 6, bx - 6);
+                }
+                Gdiplus::StringFormat sfl;
+                sfl.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+                gfx.DrawString(T(S_MIR_EDIT_PREVIEW), -1, &fbody, Gdiplus::RectF((float)(r.left + bx + MulDiv(6, s, 96)), (float)r.top, (float)(r.right - r.left - bx), (float)(r.bottom - r.top)), &sfl, &white);
+            }
+        }
+        gfx.Flush(Gdiplus::FlushIntentionSync);
+    }
+    SIZE size;
+    size.cx = w;
+    size.cy = hh;
+    POINT src;
+    src.x = 0;
+    src.y = 0;
+    BLENDFUNCTION bf;
+    bf.BlendOp = AC_SRC_OVER;
+    bf.BlendFlags = 0;
+    bf.SourceConstantAlpha = 255;
+    bf.AlphaFormat = AC_SRC_ALPHA;
+    UpdateLayeredWindow(h, sdc, NULL, &size, dc, &src, 0, &bf, ULW_ALPHA);
+    SelectObject(dc, old);
+    DeleteObject(dib);
+    DeleteDC(dc);
+    ReleaseDC(NULL, sdc);
+}
+
+// 預覽：擷取綠框範圍的畫面 (分層視窗不會被擷取)，依這一組的縮放演算法繪製到藍框內，維持藍框的邊框
+static void MirEdPreviewRender() {
+    if (!g_mirEdSrc || !g_mirEdDst) return;
+    RECT s, d;
+    if (!MirEdSrcRegion(&s) || !MirEdDstRegion(&d)) return;
+    int sw = (int)(s.right - s.left), sh = (int)(s.bottom - s.top), dw = (int)(d.right - d.left), dh = (int)(d.bottom - d.top);
+    if (sw < 1 || sh < 1 || dw < 1 || dh < 1) return;
+    int ww = dw + 2 * kMirEdM, wh = dh + 2 * kMirEdM;   // 視窗 = 鏡像範圍 + 外圈邊框
+    HDC sdc = GetDC(NULL);
+    HDC cdc = CreateCompatibleDC(sdc);
+    HDC ddc = CreateCompatibleDC(sdc);
+    void* cbits = NULL;
+    void* dbits = NULL;
+    HBITMAP cdib = cdc ? CreateDib32(cdc, sw, sh, &cbits) : NULL;
+    HBITMAP ddib = ddc ? CreateDib32(ddc, ww, wh, &dbits) : NULL;
+    if (cdib && cbits && ddib && dbits) {
+        HGDIOBJ co = SelectObject(cdc, cdib);
+        HGDIOBJ dold = SelectObject(ddc, ddib);
+        BitBlt(cdc, 0, 0, sw, sh, sdc, (int)s.left, (int)s.top, SRCCOPY);
+        {
+            Gdiplus::Bitmap target(ww, wh, ww * 4, PixelFormat32bppPARGB, (BYTE*)dbits);
+            Gdiplus::Graphics gfx(&target);
+            gfx.SetCompositingMode(Gdiplus::CompositingModeSourceCopy);
+            gfx.Clear(Gdiplus::Color(0, 0, 0, 0));
+            gfx.SetCompositingMode(Gdiplus::CompositingModeSourceOver);
+            {
+                Gdiplus::Bitmap cap(sw, sh, sw * 4, PixelFormat32bppRGB, (BYTE*)cbits);
+                gfx.SetInterpolationMode(g_mirEdCfg.smooth ? Gdiplus::InterpolationModeHighQualityBicubic : Gdiplus::InterpolationModeNearestNeighbor);
+                gfx.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
+                Gdiplus::ImageAttributes ia;
+                ia.SetWrapMode(Gdiplus::WrapModeTileFlipXY);
+                gfx.DrawImage(&cap, Gdiplus::Rect(kMirEdM, kMirEdM, dw, dh), 0, 0, sw, sh, Gdiplus::UnitPixel, &ia);
+            }
+            bool selected = (g_mirEdSel == 2);
+            Gdiplus::SolidBrush ring(selected ? Gdiplus::Color(255, 255, 230, 90) : Gdiplus::Color(255, 70, 130, 255));
+            gfx.FillRectangle(&ring, 0, 0, ww, kMirEdM);
+            gfx.FillRectangle(&ring, 0, wh - kMirEdM, ww, kMirEdM);
+            gfx.FillRectangle(&ring, 0, 0, kMirEdM, wh);
+            gfx.FillRectangle(&ring, ww - kMirEdM, 0, kMirEdM, wh);
+            gfx.Flush(Gdiplus::FlushIntentionSync);
+        }
+        SIZE size;
+        size.cx = ww;
+        size.cy = wh;
+        POINT src;
+        src.x = 0;
+        src.y = 0;
+        BLENDFUNCTION bf;
+        bf.BlendOp = AC_SRC_OVER;
+        bf.BlendFlags = 0;
+        bf.SourceConstantAlpha = (BYTE)(std::max(5, std::min(100, g_mirEdCfg.opacity)) * 255 / 100);
+        bf.AlphaFormat = AC_SRC_ALPHA;
+        UpdateLayeredWindow(g_mirEdDst, sdc, NULL, &size, ddc, &src, 0, &bf, ULW_ALPHA);
+        SelectObject(cdc, co);
+        SelectObject(ddc, dold);
+    }
+    if (cdib) DeleteObject(cdib);
+    if (ddib) DeleteObject(ddib);
+    if (cdc) DeleteDC(cdc);
+    if (ddc) DeleteDC(ddc);
+    ReleaseDC(NULL, sdc);
+}
+
+static void MirEdPreviewApply() {   // 預覽開關：開啟時用計時器持續更新藍框內容
+    if (!g_mirEdBar) return;
+    MirEdBackHole();
+    MirEdPaint(g_mirEdSrc, true);   // 預覽中綠框不填滿，沒預覽時填滿
+    if (g_mirEdPreview) {
+        SetTimer(g_mirEdBar, 1, 33, NULL);
+        MirEdPreviewRender();
+    } else {
+        KillTimer(g_mirEdBar, 1);
+        MirEdPaint(g_mirEdDst, false);
+    }
+    MirEdBarPaint(g_mirEdBar);
+}
+
+static LRESULT CALLBACK MirEdBarProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+    case WM_NCHITTEST: {   // 按鈕以外的地方可以拖曳橫幅移開
+        RECT wr;
+        GetWindowRect(hwnd, &wr);
+        int x = (int)(short)LOWORD(lp) - (int)wr.left, y = (int)(short)HIWORD(lp) - (int)wr.top;
+        return MirEdBarHit(hwnd, x, y) ? HTCLIENT : HTCAPTION;
+    }
+    case WM_MOUSEACTIVATE:
+        return MA_NOACTIVATE;
+    case WM_KEYDOWN:
+        MirEdKey(wp);
+        return 0;
+    case WM_SETCURSOR:
+        SetCursor(LoadCursorW(NULL, MAKEINTRESOURCEW(LOWORD(lp) == HTCLIENT ? 32649 : 32646)));   // 按鈕：手；其他：可拖曳 (移動)
+        return TRUE;
+    case WM_MOUSEMOVE: {
+        int hot = MirEdBarHit(hwnd, (int)(short)LOWORD(lp), (int)(short)HIWORD(lp));
+        if (hot != g_mirEdBarHot) {
+            g_mirEdBarHot = hot;
+            MirEdBarPaint(hwnd);
+        }
+        TRACKMOUSEEVENT te;
+        ZeroMemory(&te, sizeof(te));
+        te.cbSize = sizeof(te);
+        te.dwFlags = TME_LEAVE;
+        te.hwndTrack = hwnd;
+        TrackMouseEvent(&te);
+        return 0;
+    }
+    case WM_MOUSELEAVE:
+        if (g_mirEdBarHot && !g_mirEdBarDown) {
+            g_mirEdBarHot = 0;
+            MirEdBarPaint(hwnd);
+        }
+        return 0;
+    case WM_LBUTTONDOWN: {
+        int b = MirEdBarHit(hwnd, (int)(short)LOWORD(lp), (int)(short)HIWORD(lp));
+        if (b) {
+            g_mirEdBarDown = b;
+            g_mirEdBarHot = b;
+            SetCapture(hwnd);
+            MirEdBarPaint(hwnd);
+        }
+        return 0;
+    }
+    case WM_LBUTTONUP:
+        if (g_mirEdBarDown) {
+            int b = g_mirEdBarDown;
+            int over = MirEdBarHit(hwnd, (int)(short)LOWORD(lp), (int)(short)HIWORD(lp));
+            g_mirEdBarDown = 0;
+            g_mirEdBarHot = over;
+            ReleaseCapture();
+            MirEdBarPaint(hwnd);
+            if (over == b) {
+                if (b == 3) {   // 預覽核取方塊
+                    g_mirEdPreview = !g_mirEdPreview;
+                    MirEdPreviewApply();
+                } else {
+                    PostMessageW(hwnd, WM_MIR_EDITEND, b == 1 ? 1 : 0, 0);
+                }
+            }
+        }
+        return 0;
+    case WM_TIMER:
+        if (wp == 1 && g_mirEdPreview) MirEdPreviewRender();
+        return 0;
+    case WM_MIR_EDITEND:
+        MirEditFinish(wp != 0);
+        return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+// 全螢幕 (含多螢幕) 的淺色半透明背景：蓋住後面的項目，避免編輯時點到
+static void MirEdBackPaint() {
+    if (!g_mirEdBack) return;
+    int vx = GetSystemMetrics(SM_XVIRTUALSCREEN), vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
+    int vw = GetSystemMetrics(SM_CXVIRTUALSCREEN), vh = GetSystemMetrics(SM_CYVIRTUALSCREEN);
+    if (vw < 1 || vh < 1) return;
+    HDC sdc = GetDC(NULL);
+    HDC dc = CreateCompatibleDC(sdc);
+    void* bits = NULL;
+    HBITMAP dib = dc ? CreateDib32(dc, vw, vh, &bits) : NULL;
+    if (!dib || !bits) {
+        if (dib) DeleteObject(dib);
+        if (dc) DeleteDC(dc);
+        ReleaseDC(NULL, sdc);
+        return;
+    }
+    HGDIOBJ old = SelectObject(dc, dib);
+    const unsigned px = (120u << 24) | (5u << 16) | (7u << 8) | 11u;   // 深色 (10, 14, 24)，Alpha 120 (預乘後的值)
+    unsigned* p = (unsigned*)bits;
+    std::fill(p, p + (size_t)vw * (size_t)vh, px);
+    POINT pos;
+    pos.x = vx;
+    pos.y = vy;
+    SIZE size;
+    size.cx = vw;
+    size.cy = vh;
+    POINT src;
+    src.x = 0;
+    src.y = 0;
+    BLENDFUNCTION bf;
+    bf.BlendOp = AC_SRC_OVER;
+    bf.BlendFlags = 0;
+    bf.SourceConstantAlpha = 255;
+    bf.AlphaFormat = AC_SRC_ALPHA;
+    UpdateLayeredWindow(g_mirEdBack, sdc, &pos, &size, dc, &src, 0, &bf, ULW_ALPHA);
+    SelectObject(dc, old);
+    DeleteObject(dib);
+    DeleteDC(dc);
+    ReleaseDC(NULL, sdc);
+}
+
+// 綠 / 藍框的文字標籤：框太小時文字會被截斷、還會擋住要選的區域，所以另用一個小視窗貼在框的下方 (放不下改放上方)，並限制在螢幕內
+static void MirEdLabelUpdate(bool isSrc) {
+    HWND lbl = isSrc ? g_mirEdLblSrc : g_mirEdLblDst;
+    HWND fr = isSrc ? g_mirEdSrc : g_mirEdDst;
+    RECT wr;
+    if (!lbl || !fr || !GetWindowRect(fr, &wr)) return;
+    RECT rg = wr;
+    InflateRect(&rg, -kMirEdM, -kMirEdM);   // 兩種框的視窗都比實際範圍大一圈：標籤顯示實際範圍的座標與大小
+    int fw = (int)(rg.right - rg.left), fh = (int)(rg.bottom - rg.top);
+    std::wstring name = T(isSrc ? S_MIR_FRAME_SRC : S_MIR_FRAME_DST);
+    wchar_t num[96];
+    // 來源框是遊戲客戶區座標，目標框是螢幕絕對座標
+    wsprintfW(num, L"(%d, %d)  %d x %d", isSrc ? (int)(rg.left - g_mirEdClient.left) : (int)rg.left, isSrc ? (int)(rg.top - g_mirEdClient.top) : (int)rg.top, fw, fh);
+    int s = OverlayDpi();
+    HDC sdc = GetDC(NULL);
+    HDC dc = CreateCompatibleDC(sdc);
+    void* bits = NULL;
+    int w = 0, h = 0;
+    HBITMAP dib = NULL;
+    HGDIOBJ old = NULL;
+    {
+        // 名稱 (可能是中日韓文字) 與數字分開量測 / 繪製：數字固定用拉丁字型，逗號才會是標準的半型逗號
+        Gdiplus::REAL px = (Gdiplus::REAL)MulDiv(12, s, 96);
+        Gdiplus::FontFamily latin(L"Segoe UI");
+        const Gdiplus::FontFamily* lf = latin.IsAvailable() ? &latin : Gdiplus::FontFamily::GenericSansSerif();
+        Gdiplus::Font fname(Gdiplus::FontFamily::GenericSansSerif(), px, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
+        Gdiplus::Font fnum(lf, px, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
+        const Gdiplus::StringFormat* tf = Gdiplus::StringFormat::GenericTypographic();
+        Gdiplus::RectF b1, b2;
+        {
+            Gdiplus::Graphics mg(sdc);
+            mg.MeasureString(name.c_str(), -1, &fname, Gdiplus::PointF(0.0f, 0.0f), tf, &b1);
+            mg.MeasureString(num, -1, &fnum, Gdiplus::PointF(0.0f, 0.0f), tf, &b2);
+        }
+        int padX = MulDiv(8, s, 96), padY = MulDiv(3, s, 96), gapX = MulDiv(8, s, 96);
+        int w1 = (int)ceil(b1.Width), w2 = (int)ceil(b2.Width);
+        w = padX * 2 + w1 + gapX + w2;
+        h = (int)ceil(std::max(b1.Height, b2.Height)) + padY * 2;
+        dib = (dc && w > 0 && h > 0) ? CreateDib32(dc, w, h, &bits) : NULL;
+        if (dib && bits) {
+            old = SelectObject(dc, dib);
+            Gdiplus::Bitmap target(w, h, w * 4, PixelFormat32bppPARGB, (BYTE*)bits);
+            Gdiplus::Graphics gfx(&target);
+            gfx.SetCompositingMode(Gdiplus::CompositingModeSourceCopy);
+            gfx.Clear(Gdiplus::Color(235, 20, 22, 32));
+            gfx.SetCompositingMode(Gdiplus::CompositingModeSourceOver);
+            gfx.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAlias);
+            Gdiplus::Pen pen(isSrc ? Gdiplus::Color(255, 60, 200, 90) : Gdiplus::Color(255, 70, 130, 255), 1.0f);
+            gfx.DrawRectangle(&pen, 0, 0, w - 1, h - 1);
+            Gdiplus::SolidBrush white(Gdiplus::Color(255, 255, 255, 255));
+            gfx.DrawString(name.c_str(), -1, &fname, Gdiplus::PointF((float)padX, (float)padY), tf, &white);
+            gfx.DrawString(num, -1, &fnum, Gdiplus::PointF((float)(padX + w1 + gapX), (float)padY), tf, &white);
+            gfx.Flush(Gdiplus::FlushIntentionSync);
+        }
+    }
+    if (dib && bits) {
+        MONITORINFO mi;
+        ZeroMemory(&mi, sizeof(mi));
+        mi.cbSize = sizeof(mi);
+        RECT mr;
+        if (GetMonitorInfoW(MonitorFromRect(&wr, MONITOR_DEFAULTTONEAREST), &mi)) mr = mi.rcMonitor;
+        else mr = g_mirEdClient;
+        int gap = MulDiv(2, s, 96);
+        POINT pos;
+        pos.x = (int)std::max((long)mr.left, std::min((long)wr.left, (long)mr.right - w));   // 水平：靠框的左緣，限制在螢幕內
+        pos.y = (int)wr.bottom + gap;                                                         // 垂直：優先放在框下方
+        if (pos.y + h > mr.bottom) {
+            pos.y = (int)wr.top - h - gap;                                                    // 下方放不下：放在框上方
+            if (pos.y < mr.top) pos.y = (int)wr.top + gap;                                    // 上下都放不下 (框佔滿螢幕)：放在框內上緣
+        }
+        SIZE size;
+        size.cx = w;
+        size.cy = h;
+        POINT src;
+        src.x = 0;
+        src.y = 0;
+        BLENDFUNCTION bf;
+        bf.BlendOp = AC_SRC_OVER;
+        bf.BlendFlags = 0;
+        bf.SourceConstantAlpha = 255;
+        bf.AlphaFormat = AC_SRC_ALPHA;
+        UpdateLayeredWindow(lbl, sdc, &pos, &size, dc, &src, 0, &bf, ULW_ALPHA);
+    }
+    if (old) SelectObject(dc, old);
+    if (dib) DeleteObject(dib);
+    if (dc) DeleteDC(dc);
+    ReleaseDC(NULL, sdc);
+}
+
+// 由下而上排列：背景 -> 來源框 -> 目的框 -> 標籤 -> 橫幅 (點擊背景或鏡像視窗顯示時 Z 順序可能被打亂，所以需要重排)
+static void MirEdRaise() {
+    const UINT zf = SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW;
+    HWND z[6] = { g_mirEdBack, g_mirEdSrc, g_mirEdDst, g_mirEdLblSrc, g_mirEdLblDst, g_mirEdBar };
+    for (int i = 0; i < 6; ++i) {
+        if (z[i]) SetWindowPos(z[i], HWND_TOPMOST, 0, 0, 0, 0, zf);
+    }
+}
+
+static void MirEdSelect(int which) {
+    if (g_mirEdSel == which) return;
+    g_mirEdSel = which;
+    MirEdPaint(g_mirEdSrc, true);
+    MirEdPaint(g_mirEdDst, false);
+}
+
+// 方向鍵微調選取的框 (Shift = 10 像素)；來源框限制在遊戲客戶區內
+static void MirEdNudge(int dx, int dy) {
+    if (g_mirEdSel != 1 && g_mirEdSel != 2) return;   // 沒有選取的框
+    HWND h = (g_mirEdSel == 2) ? g_mirEdDst : g_mirEdSrc;
+    RECT r;
+    if (!h || !GetWindowRect(h, &r)) return;
+    int w = (int)(r.right - r.left), hh = (int)(r.bottom - r.top);
+    int x = (int)r.left + dx, y = (int)r.top + dy;
+    if (h == g_mirEdSrc) {
+        RECT c = g_mirEdClient;
+        InflateRect(&c, kMirEdM, kMirEdM);
+        x = std::max((int)c.left, std::min(x, (int)c.right - w));
+        y = std::max((int)c.top, std::min(y, (int)c.bottom - hh));
+    }
+    SetWindowPos(h, NULL, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+static void MirEdKey(WPARAM wp) {
+    int step = (GetKeyState(VK_SHIFT) & 0x8000) ? 10 : 1;
+    if (wp == VK_ESCAPE && g_mirEdBar) PostMessageW(g_mirEdBar, WM_MIR_EDITEND, 0, 0);
+    else if (wp == VK_LEFT) MirEdNudge(-step, 0);
+    else if (wp == VK_RIGHT) MirEdNudge(step, 0);
+    else if (wp == VK_UP) MirEdNudge(0, -step);
+    else if (wp == VK_DOWN) MirEdNudge(0, step);
+}
+
+static LRESULT CALLBACK MirEdBackProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+    case WM_ACTIVATE:   // 背景被啟動時 (會成為前景視窗，遊戲就不再是前景，不會收到點擊)，把其他編輯視窗重新排到它上面
+        if (LOWORD(wp) != WA_INACTIVE) MirEdRaise();
+        return 0;
+    case WM_KEYDOWN:   // Esc：取消編輯；方向鍵：微調選取的框
+        MirEdKey(wp);
+        return 0;
+    case WM_LBUTTONDOWN:
+    case WM_RBUTTONDOWN:
+    case WM_MBUTTONDOWN:
+        MirEdRaise();
+        return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+static void MirEdDestroyWindows() {
+    g_mirEdPreview = false;
+    HWND a = g_mirEdSrc, b = g_mirEdDst, c = g_mirEdBar, d = g_mirEdBack, e = g_mirEdLblSrc, f = g_mirEdLblDst;
+    g_mirEdLblSrc = NULL;
+    g_mirEdLblDst = NULL;
+    g_mirEdSrc = NULL;
+    g_mirEdDst = NULL;
+    g_mirEdBar = NULL;
+    g_mirEdBack = NULL;
+    if (a) DestroyWindow(a);
+    if (b) DestroyWindow(b);
+    if (c) DestroyWindow(c);
+    if (d) DestroyWindow(d);
+    if (e) DestroyWindow(e);
+    if (f) DestroyWindow(f);
+    if (g_mirEdFont) {
+        DeleteObject(g_mirEdFont);
+        g_mirEdFont = NULL;
+    }
+    if (g_mirEdFontB) {
+        DeleteObject(g_mirEdFontB);
+        g_mirEdFontB = NULL;
+    }
+}
+
+// 開始編輯 (回傳 false = 無法進入，已提示)。cfg = 設定視窗中目前的值，group = 組別編號
+static bool MirEditBegin(const MirCfg& cfg, int group) {
+    if (g_mirEditing) return false;
+    HWND gh = MirGameWindow();
+    POINT org;
+    org.x = 0;
+    org.y = 0;
+    int cw = 0, ch = 0;
+    if (!gh || IsIconic(gh) || !MirClient(gh, &org, &cw, &ch)) {
+        Notify(T(S_NO_GAME));
+        return false;
+    }
+    if (MirIsExclusive(gh)) {
+        Notify(T(S_MIR_EXCL_STATUS));
+        return false;
+    }
+    if (!ImgEnsureGdip()) return false;
+    if (!g_mirEdClassReg) {
+        WNDCLASSEXW wc;
+        ZeroMemory(&wc, sizeof(wc));
+        wc.cbSize = sizeof(wc);
+        wc.lpfnWndProc = MirEdFrameProc;
+        wc.hInstance = g_hInst;
+        wc.lpszClassName = L"MabinogiClientManagerMirrorFrame";
+        RegisterClassExW(&wc);
+        wc.lpfnWndProc = MirEdBarProc;
+        wc.lpszClassName = L"MabinogiClientManagerMirrorBar";
+        wc.hCursor = LoadCursorW(NULL, MAKEINTRESOURCEW(32512));
+        RegisterClassExW(&wc);
+        wc.lpfnWndProc = MirEdBackProc;   // 全螢幕背景
+        wc.lpszClassName = L"MabinogiClientManagerMirrorBack";
+        RegisterClassExW(&wc);
+        wc.lpfnWndProc = DefWindowProcW;   // 文字標籤
+        wc.lpszClassName = L"MabinogiClientManagerMirrorLabel";
+        RegisterClassExW(&wc);
+        g_mirEdClassReg = true;
+    }
+    g_mirEdCfg = cfg;
+    g_mirEdZoom100 = cfg.zoom100;
+    g_mirEdResultGroup = -1;
+    g_mirEdClient.left = org.x;
+    g_mirEdClient.top = org.y;
+    g_mirEdClient.right = org.x + cw;
+    g_mirEdClient.bottom = org.y + ch;
+    // 來源框：目前的來源範圍 (依比例模式換算成目前客戶區大小)，超出客戶區的部分裁掉；沒有重疊就放在左上角
+    RECT ideal = MirIdealSrc(cfg, cw, ch), cl, vis;
+    cl.left = 0;
+    cl.top = 0;
+    cl.right = cw;
+    cl.bottom = ch;
+    if (!IntersectRect(&vis, &ideal, &cl)) {
+        vis.left = 0;
+        vis.top = 0;
+        vis.right = std::min(100, cw);
+        vis.bottom = std::min(100, ch);
+    }
+    int sw = std::max(8, (int)(vis.right - vis.left)), sh = std::max(8, (int)(vis.bottom - vis.top));
+    int dw, dh;
+    MirDestSize(sw, sh, cfg.zoom100, &dw, &dh);
+    int dx = cfg.dx, dy = cfg.dy;
+    POINT dp;
+    dp.x = dx;
+    dp.y = dy;
+    if (!MonitorFromPoint(dp, MONITOR_DEFAULTTONULL)) {   // 目的位置不在任何螢幕上：放在遊戲畫面的左上角附近
+        dx = org.x + 20;
+        dy = org.y + 20;
+    }
+    DWORD ex = WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+    // 全螢幕 (含多螢幕) 的淺色半透明背景：蓋住後面的項目，避免編輯時點到
+    g_mirEdBack = CreateWindowExW(ex & ~(DWORD)WS_EX_NOACTIVATE, L"MabinogiClientManagerMirrorBack", L"", WS_POPUP, GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN),
+                                  GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN), NULL, NULL, g_hInst, NULL);
+    g_mirEdSrc = CreateWindowExW(ex, L"MabinogiClientManagerMirrorFrame", L"", WS_POPUP | WS_THICKFRAME, (int)(org.x + vis.left) - kMirEdM, (int)(org.y + vis.top) - kMirEdM, sw + 2 * kMirEdM, sh + 2 * kMirEdM, NULL, NULL, g_hInst, NULL);
+    g_mirEdDst = CreateWindowExW(ex, L"MabinogiClientManagerMirrorFrame", L"", WS_POPUP, dx - kMirEdM, dy - kMirEdM, dw + 2 * kMirEdM, dh + 2 * kMirEdM, NULL, NULL, g_hInst, NULL);
+    g_mirEdLblSrc = CreateWindowExW(ex | WS_EX_TRANSPARENT, L"MabinogiClientManagerMirrorLabel", L"", WS_POPUP, 0, 0, 1, 1, NULL, NULL, g_hInst, NULL);   // 滑鼠穿透，不擋操作
+    g_mirEdLblDst = CreateWindowExW(ex | WS_EX_TRANSPARENT, L"MabinogiClientManagerMirrorLabel", L"", WS_POPUP, 0, 0, 1, 1, NULL, NULL, g_hInst, NULL);
+    if (!g_mirEdBack || !g_mirEdSrc || !g_mirEdDst || !g_mirEdLblSrc || !g_mirEdLblDst) {
+        MirEdDestroyWindows();
+        return false;
+    }
+    MagSetAffinity(g_mirEdBack);
+    MagSetAffinity(g_mirEdSrc);
+    MagSetAffinity(g_mirEdDst);
+    MagSetAffinity(g_mirEdLblSrc);
+    MagSetAffinity(g_mirEdLblDst);
+    // 橫幅：遊戲所在螢幕的上方中央
+    int s = OverlayDpi();
+    int bw = MulDiv(680, s, 96), bh = MulDiv(114, s, 96);
+    MONITORINFO mi;
+    ZeroMemory(&mi, sizeof(mi));
+    mi.cbSize = sizeof(mi);
+    RECT mr;
+    if (GetMonitorInfoW(MonitorFromPoint(org, MONITOR_DEFAULTTONEAREST), &mi)) mr = mi.rcWork;
+    else mr = g_mirEdClient;
+    int bx = mr.left + ((mr.right - mr.left) - bw) / 2, by = mr.top + MulDiv(12, s, 96);
+    g_mirEdBar = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"MabinogiClientManagerMirrorBar", L"", WS_POPUP, bx, by, bw, bh, NULL, NULL, g_hInst, NULL);
+    if (!g_mirEdBar) {
+        MirEdDestroyWindows();
+        return false;
+    }
+    MagSetAffinity(g_mirEdBar);
+    g_mirEdBarHot = 0;
+    g_mirEdBarDown = 0;
+    g_mirEdPreview = false;
+    g_mirEdSel = 0;   // 一開始不選取任何框 (綠框維持綠色)；點選框之後才會變黃色並可用方向鍵微調
+    std::wstring nm = cfg.name;
+    if (nm.empty()) {
+        wchar_t b[64];
+        wsprintfW(b, T(S_IMG_GROUPN), group + 1);
+        nm = b;
+    }
+    wchar_t tb[160];
+    wsprintfW(tb, T(S_MIR_EDIT_TITLE), nm.c_str());
+    g_mirEdTitle = tb;
+    g_mirEditing = true;
+    g_mirEditGroup = group;
+    MirSync();   // 編輯期間：其他組別顯示預覽，這一組由編輯框取代
+    MirEdBackPaint();
+    MirEdPaint(g_mirEdSrc, true);
+    MirEdPaint(g_mirEdDst, false);
+    MirEdLabelUpdate(true);
+    MirEdLabelUpdate(false);
+    MirEdBarPaint(g_mirEdBar);
+    MirEdRaise();   // 背景 -> 來源框 -> 目的框 -> 橫幅 (鏡像視窗顯示時也會置頂，所以最後才排)
+    SetForegroundWindow(g_mirEdBack);   // 背景成為前景視窗：遊戲只有在前景時才處理滑鼠，所以編輯期間點擊不會穿到遊戲
+    return true;
+}
+
+// 結束編輯 (save = true：記錄座標)，並通知設定視窗
+static void MirEditFinish(bool save) {
+    if (!g_mirEditing) return;
+    bool saved = false;
+    if (save && g_mirEdSrc && g_mirEdDst) {
+        RECT s, d;
+        MirEdSrcRegion(&s);
+        MirEdDstRegion(&d);
+        int cw = (int)(g_mirEdClient.right - g_mirEdClient.left), ch = (int)(g_mirEdClient.bottom - g_mirEdClient.top);
+        int x = std::max(0, std::min(cw - 1, (int)(s.left - g_mirEdClient.left)));
+        int y = std::max(0, std::min(ch - 1, (int)(s.top - g_mirEdClient.top)));
+        g_mirEdResult = g_mirEdCfg;
+        g_mirEdResult.sx = x;
+        g_mirEdResult.sy = y;
+        g_mirEdResult.sw = std::max(1, std::min((int)(s.right - s.left), cw - x));
+        g_mirEdResult.sh = std::max(1, std::min((int)(s.bottom - s.top), ch - y));
+        g_mirEdResult.refW = cw;
+        g_mirEdResult.refH = ch;
+        g_mirEdResult.dx = (int)d.left;
+        g_mirEdResult.dy = (int)d.top;
+        g_mirEdResultGroup = g_mirEditGroup;
+        saved = true;
+    }
+    MirEdDestroyWindows();
+    g_mirEditing = false;
+    g_mirEditGroup = -1;
+    MirSync();
+    if (g_setDlg) PostMessageW(g_setDlg, WM_SD_MIREDIT, saved ? 1 : 0, 0);
+}
+
+static void MirShutdown() {
+    if (g_mirEditing) MirEditFinish(false);
+    MirDestroyAll();
+}
+
 // ---------------------------------------------------------------------------
 //  滑鼠鍵：用鍵盤 (方向鍵 / WASD / 右方數字鍵 8246) 控制滑鼠移動
 //  以全域鍵盤勾點 (WH_KEYBOARD_LL) 接管所選的 4 個按鍵：單擊移動 1 像素，長按超過門檻後依時間加速。
@@ -9448,7 +11096,7 @@ static void MkShutdown() {
 }
 
 // 設定視窗的頁面 (左側選單)
-enum SetPage { SP_WINDOW = 0, SP_PRIO, SP_CPU, SP_MON, SP_IMG, SP_TMR, SP_MAG, SP_MK, SP_OTHER, SP_ABOUT, SP_COUNT };
+enum SetPage { SP_WINDOW = 0, SP_PRIO, SP_CPU, SP_MON, SP_IMG, SP_TMR, SP_MAG, SP_MK, SP_MIR, SP_OTHER, SP_ABOUT, SP_COUNT };
 #define WM_SD_SELPAGE (WM_APP + 10)   // 切換到指定的頁面 (wp = 頁面)
 #define WM_SD_MAGCHANGED (WM_APP + 14)   // 放大鏡：總開關在視窗外被變更 (選單)，重新載入此頁
 #define WM_SD_MKCHANGED (WM_APP + 15)   // 滑鼠鍵：總開關在視窗外被變更 (選單)，重新載入此頁
@@ -9761,7 +11409,11 @@ enum MkDlgIds {
     SD_K_MASTER = 6400, SD_K_SET, SD_K_GAMEONLY, SD_K_HOLD, SD_K_START, SD_K_ACCEL, SD_K_MAX, SD_K_CURVE, SD_K_MODS, SD_K_SLOW, SD_K_FAST
 };
 
-static HWND g_setDlg = NULL;   // 設定視窗
+
+enum MirDlgIds {
+    SD_R_MASTER = 7000, SD_R_SEL, SD_R_ADD, SD_R_DEL, SD_R_ENABLE, SD_R_NAME, SD_R_SX, SD_R_SY, SD_R_SW, SD_R_SH, SD_R_SCALEMODE, SD_R_EDIT,
+    SD_R_DX, SD_R_DY, SD_R_ZOOM, SD_R_ALGO, SD_R_OPACITY, SD_R_TOPMOST, SD_R_THROUGH, SD_R_BORDER, SD_R_FPS, SD_R_ONLYCHG, SD_R_INFO
+};
 
 // 非監控頁的設定值 (視窗上的內容 / 開啟或上次套用時的基準值)
 struct SetVals {
@@ -9775,6 +11427,7 @@ struct SetCtx : MonDlgCtx {
     OvSettings monBase;           // 監控頁：開啟 / 上次套用時的值
     int page;
     int imgSel;                   // 圖片置頂頁：目前選擇的組別 (0 ~ 9)
+    int mirSel;                   // 畫面鏡像頁：目前選擇的組別 (0 ~ 9)
     HBRUSH imgSw;                 // 圖片置頂頁：自訂顏色的色塊預覽用的筆刷
     HBRUSH magSw;                 // 放大鏡頁：十字準線顏色的色塊預覽用的筆刷
     int tmrSel, tmrTab;           // 倒數/計時器頁：目前選擇的計時器 (0 ~ 4) 與標籤頁 (0 = 基本，1 = 結束通知，2 = 音效)
@@ -10261,8 +11914,9 @@ static bool ImgPageCommand(HWND dlg, SetCtx* c, int id, int code) {
         break;
     case SD_I_SEL:
         if (sel) {
-            ImgPageApplyEdits(dlg, c);   // 先套用上一組還沒套用的輸入
-            c->imgSel = std::max(0, std::min(g_imgCount - 1, ComboValue(dlg, id, c->imgSel)));
+            int ns = ComboValue(dlg, id, c->imgSel);   // 先讀取新選的組別 (套用輸入時會重新載入此頁，下拉選單會被重設回舊的選擇)
+            ImgPageApplyEdits(dlg, c);   // 再套用上一組還沒套用的輸入
+            c->imgSel = std::max(0, std::min(g_imgCount - 1, ns));
             ImgPageLoad(dlg, c);
         }
         break;
@@ -11104,8 +12758,9 @@ static bool TmrPageCommand(HWND dlg, SetCtx* c, int id, int code) {
         break;
     case SD_T_SEL:
         if (sel) {
-            TmrPageApplyEdits(dlg, c);   // 先套用上一組還沒套用的輸入
-            c->tmrSel = std::max(0, std::min(g_tmrCount - 1, ComboValue(dlg, id, c->tmrSel)));
+            int ns = ComboValue(dlg, id, c->tmrSel);   // 先讀取新選的組別 (套用輸入時會重新載入此頁，下拉選單會被重設回舊的選擇)
+            TmrPageApplyEdits(dlg, c);   // 再套用上一組還沒套用的輸入
+            c->tmrSel = std::max(0, std::min(g_tmrCount - 1, ns));
             TmrPageLoad(dlg, c);
         }
         break;
@@ -11425,6 +13080,318 @@ static void UpdateAboutLog(HWND dlg, SetCtx* c) {
 
 // 切換頁面：只顯示該頁的控制項。效能監控頁開啟期間監控畫面固定顯示 (預覽)；
 // 診斷記錄只在「關於」頁顯示期間收集 (不寫入檔案)。
+// ---------------------------------------------------------------------------
+//  畫面鏡像頁：所有項目都先存在暫存值 (g_mirPend)，按「確定 / 套用」才生效並寫入 ini；按「取消」全部捨棄
+// ---------------------------------------------------------------------------
+static MirCfg& MirPG(SetCtx* c) {
+    c->mirSel = std::max(0, std::min(g_mirPendCount - 1, c->mirSel));
+    return g_mirPend[c->mirSel];
+}
+
+static std::wstring MirComboSelText(HWND dlg, int id) {
+    LRESULT sel = SendDlgItemMessageW(dlg, id, CB_GETCURSEL, 0, 0);
+    wchar_t b[64];
+    b[0] = 0;
+    if (sel >= 0) SendDlgItemMessageW(dlg, id, CB_GETLBTEXT, (WPARAM)sel, (LPARAM)b);
+    return b;
+}
+
+static void MirPageFillSel(HWND dlg, SetCtx* c) {
+    c->mirSel = std::max(0, std::min(g_mirPendCount - 1, c->mirSel));
+    HWND cb = GetDlgItem(dlg, SD_R_SEL);
+    SendMessageW(cb, CB_RESETCONTENT, 0, 0);
+    for (int k = 0; k < g_mirPendCount; ++k) {
+        wchar_t b[64];
+        wsprintfW(b, T(S_IMG_GROUPN), k + 1);
+        std::wstring s = b;
+        if (!g_mirPend[k].name.empty()) {
+            s += L" - ";
+            s += g_mirPend[k].name;
+        }
+        ComboAdd(dlg, SD_R_SEL, s.c_str(), k);
+    }
+    SendMessageW(cb, CB_SETCURSEL, (WPARAM)c->mirSel, 0);
+}
+
+static void MirPageLoadInfo(HWND dlg, SetCtx* c) {
+    const MirCfg& g = MirPG(c);
+    int dw, dh;
+    MirDestSize(g.sw, g.sh, g.zoom100, &dw, &dh);
+    wchar_t b[300];
+    wsprintfW(b, T(S_MIR_INFO_FMT), dw, dh);
+    std::wstring s = b;
+    if (g.scaleMode == 1) {
+        s += L"\n";
+        if (g.refW > 0 && g.refH > 0) {
+            wsprintfW(b, T(S_MIR_REF_FMT), g.refW, g.refH);
+            s += b;
+        } else {
+            s += T(S_MIR_REF_NONE);
+        }
+    }
+    if (g_mirExcl) {
+        s += L"\n";
+        s += T(S_MIR_EXCL_STATUS);
+    }
+    ImgSetEditText(dlg, SD_R_INFO, s);
+}
+
+static void MirPageLoad(HWND dlg, SetCtx* c, bool refillSel = true) {
+    const MirCfg& g = MirPG(c);
+    DlgSetChecked(dlg, SD_R_MASTER, g_mirPendMaster);
+    if (refillSel) MirPageFillSel(dlg, c);   // 組別清單：只有組別增減 / 改名 / 換組時才需要重建
+    EnableWindow(GetDlgItem(dlg, SD_R_ADD), g_mirPendCount < kMirGroups);   // 新增 / 刪除：有上限、至少保留 1 組
+    EnableWindow(GetDlgItem(dlg, SD_R_DEL), g_mirPendCount > 1);
+    DlgSetChecked(dlg, SD_R_ENABLE, g.enabled);
+    ImgSetEditText(dlg, SD_R_NAME, g.name);
+    ImgSetEditInt(dlg, SD_R_SX, g.sx, false);
+    ImgSetEditInt(dlg, SD_R_SY, g.sy, false);
+    ImgSetEditInt(dlg, SD_R_SW, g.sw, false);
+    ImgSetEditInt(dlg, SD_R_SH, g.sh, false);
+    ComboSelectValue(dlg, SD_R_SCALEMODE, g.scaleMode, L"?");
+    ImgSetEditInt(dlg, SD_R_DX, g.dx, true);
+    ImgSetEditInt(dlg, SD_R_DY, g.dy, true);
+    ImgSetEditText(dlg, SD_R_ZOOM, MirZoomText(g.zoom100) + L"x");
+    ComboSelectValue(dlg, SD_R_ALGO, g.smooth, L"?");
+    wchar_t ob[32];
+    wsprintfW(ob, L"%d%%", g.opacity);
+    ComboSelectValue(dlg, SD_R_OPACITY, g.opacity, ob);
+    DlgSetChecked(dlg, SD_R_TOPMOST, g.topmost);
+    DlgSetChecked(dlg, SD_R_THROUGH, g.through);
+    DlgSetChecked(dlg, SD_R_BORDER, g.border);
+    wsprintfW(ob, L"%d fps", g.fps);
+    ImgSetEditText(dlg, SD_R_FPS, ob);
+    DlgSetChecked(dlg, SD_R_ONLYCHG, g.onlyChanged);
+    MirPageLoadInfo(dlg, c);
+}
+
+// 輸入欄位的內容寫入暫存值；格式不對的欄位還原成目前的值。修改來源座標時，比例基準改成目前遊戲客戶區的大小 (輸入的座標就是以它為準)
+static void MirPageApplyEdits(HWND dlg, SetCtx* c) {
+    MirCfg& g = MirPG(c);
+    wchar_t buf[64];
+    buf[0] = 0;
+    GetDlgItemTextW(dlg, SD_R_NAME, buf, 41);
+    bool nameChanged = (g.name != buf);
+    g.name = buf;
+    BOOL ok = FALSE;
+    bool srcChanged = false;
+    auto num = [&](int id, int* v, int lo, int hi, bool sg, bool isSrc) {
+        UINT u = GetDlgItemInt(dlg, id, &ok, sg ? TRUE : FALSE);
+        if (!ok) return;
+        int n = std::max(lo, std::min(hi, (int)u));
+        if (n != *v) {
+            *v = n;
+            if (isSrc) srcChanged = true;
+        }
+    };
+    num(SD_R_SX, &g.sx, 0, 100000, false, true);
+    num(SD_R_SY, &g.sy, 0, 100000, false, true);
+    num(SD_R_SW, &g.sw, 1, 7680, false, true);
+    num(SD_R_SH, &g.sh, 1, 7680, false, true);
+    num(SD_R_DX, &g.dx, -100000, 100000, true, false);
+    num(SD_R_DY, &g.dy, -100000, 100000, true, false);
+    buf[0] = 0;
+    GetDlgItemTextW(dlg, SD_R_ZOOM, buf, 32);
+    g.zoom100 = MirParseZoom(buf, g.zoom100);
+    buf[0] = 0;
+    GetDlgItemTextW(dlg, SD_R_FPS, buf, 32);
+    {
+        int f = _wtoi(buf);
+        if (f >= 1) g.fps = std::min(60, f);
+    }
+    if (srcChanged) {
+        HWND gh = MirGameWindow();
+        POINT org;
+        int cw = 0, ch = 0;
+        if (gh && !IsIconic(gh) && MirClient(gh, &org, &cw, &ch)) {
+            g.refW = cw;
+            g.refH = ch;
+        }
+    }
+    MirPageLoad(dlg, c, nameChanged);   // 顯示修正後的實際數值 (組別清單只有改名時才重建)
+}
+
+static bool MirPageCommand(HWND dlg, SetCtx* c, int id, int code) {
+    if (id < SD_R_MASTER || id > SD_R_INFO) return false;
+    if (id == SD_R_INFO) return true;
+    bool click = (code == BN_CLICKED);
+    bool sel = (code == CBN_SELCHANGE);
+    MirCfg& g = MirPG(c);
+    switch (id) {
+    case SD_R_MASTER:
+        if (click) g_mirPendMaster = DlgChecked(dlg, id);
+        break;
+    case SD_R_ADD:
+        if (click) {
+            MirPageApplyEdits(dlg, c);
+            if (g_mirPendCount < kMirGroups) {
+                MirSetDefaults(g_mirPend[g_mirPendCount]);
+                c->mirSel = g_mirPendCount;
+                ++g_mirPendCount;
+                MirPageLoad(dlg, c);
+            }
+        }
+        break;
+    case SD_R_DEL:
+        if (click && g_mirPendCount > 1) {
+            int i = c->mirSel;
+            wchar_t lb[64];
+            wsprintfW(lb, T(S_IMG_GROUPN), i + 1);
+            std::wstring label = lb;
+            if (!g.name.empty()) label += L" - " + g.name;
+            wchar_t mb[512];
+            wsprintfW(mb, T(S_GRP_DEL_CONFIRM), label.c_str());
+            if (MessageBoxW(dlg, mb, L"Mabinogi Client Manager", MB_YESNO | MB_ICONQUESTION) == IDYES) {
+                for (int k = i; k < g_mirPendCount - 1; ++k) g_mirPend[k] = g_mirPend[k + 1];
+                --g_mirPendCount;
+                MirSetDefaults(g_mirPend[g_mirPendCount]);
+                c->mirSel = std::min(i, g_mirPendCount - 1);
+                MirPageLoad(dlg, c);
+            }
+        }
+        break;
+    case SD_R_SEL:
+        if (sel) {
+            int ns = ComboValue(dlg, id, c->mirSel);   // 先讀取新選的組別 (套用輸入時會重新載入此頁，下拉選單會被重設回舊的選擇)
+            MirPageApplyEdits(dlg, c);   // 再套用上一組還沒套用的輸入
+            c->mirSel = std::max(0, std::min(g_mirPendCount - 1, ns));
+            MirPageLoad(dlg, c);
+        }
+        break;
+    case SD_R_ENABLE:
+        if (click) g.enabled = DlgChecked(dlg, id);
+        break;
+    case SD_R_SCALEMODE:
+        if (sel) {
+            g.scaleMode = ComboValue(dlg, id, g.scaleMode) == 1 ? 1 : 0;
+            if (g.scaleMode == 1 && g.refW <= 0) {   // 還沒有基準：用目前遊戲客戶區的大小
+                HWND gh = MirGameWindow();
+                POINT org;
+                int cw = 0, ch = 0;
+                if (gh && !IsIconic(gh) && MirClient(gh, &org, &cw, &ch)) {
+                    g.refW = cw;
+                    g.refH = ch;
+                }
+            }
+            MirPageLoadInfo(dlg, c);
+        }
+        break;
+    case SD_R_EDIT:
+        if (click) {
+            MirPageApplyEdits(dlg, c);
+            if (MirEditBegin(MirPG(c), c->mirSel)) ShowWindow(dlg, SW_HIDE);   // 編輯期間先隱藏設定視窗
+        }
+        break;
+    case SD_R_ALGO:
+        if (sel) g.smooth = ComboValue(dlg, id, g.smooth) == 1 ? 1 : 0;
+        break;
+    case SD_R_OPACITY:
+        if (sel) g.opacity = std::max(5, std::min(100, ComboValue(dlg, id, g.opacity)));
+        break;
+    case SD_R_TOPMOST:
+        if (click) g.topmost = DlgChecked(dlg, id);
+        break;
+    case SD_R_THROUGH:
+        if (click) g.through = DlgChecked(dlg, id);
+        break;
+    case SD_R_BORDER:
+        if (click) g.border = DlgChecked(dlg, id);
+        break;
+    case SD_R_ONLYCHG:
+        if (click) g.onlyChanged = DlgChecked(dlg, id);
+        break;
+    case SD_R_ZOOM:
+        if (sel) {
+            g.zoom100 = MirParseZoom(MirComboSelText(dlg, id).c_str(), g.zoom100);
+            MirPageLoadInfo(dlg, c);
+        } else if (code == CBN_KILLFOCUS) {
+            MirPageApplyEdits(dlg, c);
+        }
+        break;
+    case SD_R_FPS:
+        if (sel) {
+            int f = _wtoi(MirComboSelText(dlg, id).c_str());
+            if (f >= 1) g.fps = std::min(60, f);
+        } else if (code == CBN_KILLFOCUS) {
+            MirPageApplyEdits(dlg, c);
+        }
+        break;
+    default:   // 輸入欄位：離開欄位時套用
+        if (code == EN_KILLFOCUS) MirPageApplyEdits(dlg, c);
+        break;
+    }
+    return true;
+}
+
+// 編輯模式結束：儲存座標時寫入暫存值，再把設定視窗顯示回來
+static void MirPageEditDone(HWND dlg, SetCtx* c, bool saved) {
+    if (saved && g_mirEdResultGroup >= 0 && g_mirEdResultGroup < g_mirPendCount) {
+        MirCfg& g = g_mirPend[g_mirEdResultGroup];
+        g.sx = g_mirEdResult.sx;
+        g.sy = g_mirEdResult.sy;
+        g.sw = g_mirEdResult.sw;
+        g.sh = g_mirEdResult.sh;
+        g.refW = g_mirEdResult.refW;
+        g.refH = g_mirEdResult.refH;
+        g.dx = g_mirEdResult.dx;
+        g.dy = g_mirEdResult.dy;
+    }
+    MirPageLoad(dlg, c);
+    ShowWindow(dlg, SW_SHOW);
+    SetForegroundWindow(dlg);
+}
+
+// 目前暫存值和已生效的設定是否不同
+static bool MirPendDiffers() {
+    if (g_mirPendMaster != g_mirMaster || g_mirPendCount != g_mirCount) return true;
+    for (int i = 0; i < g_mirCount; ++i) {
+        if (!MirCfgEqual(g_mirPend[i], g_mir[i])) return true;
+    }
+    return false;
+}
+
+// 「確定 / 套用」：暫存值生效並寫入 ini
+static void MirCommit() {
+    if (!MirPendDiffers()) return;
+    g_mirMaster = g_mirPendMaster;
+    g_mirCount = g_mirPendCount;
+    for (int i = 0; i < kMirGroups; ++i) g_mir[i] = g_mirPend[i];
+    MirSaveAll();
+    MirSync();
+}
+
+static void MirPageInit(HWND dlg, SetCtx* c) {
+    g_mirPendMaster = g_mirMaster;   // 開啟視窗時，暫存值 = 目前生效的設定
+    g_mirPendCount = g_mirCount;
+    for (int i = 0; i < kMirGroups; ++i) g_mirPend[i] = g_mir[i];
+    c->mirSel = 0;
+    ComboAdd(dlg, SD_R_SCALEMODE, T(S_MIR_SM_FIXED), 0);
+    ComboAdd(dlg, SD_R_SCALEMODE, T(S_MIR_SM_PROP), 1);
+    ComboAdd(dlg, SD_R_ALGO, T(S_MAG_ALGO_NN), 0);
+    ComboAdd(dlg, SD_R_ALGO, T(S_MAG_ALGO_SMOOTH), 1);
+    for (int k = 0; k < kMirOpacityPresetCount; ++k) {
+        wchar_t b[16];
+        wsprintfW(b, L"%d%%", kMirOpacityPresets[k]);
+        ComboAdd(dlg, SD_R_OPACITY, b, kMirOpacityPresets[k]);
+    }
+    for (int k = 0; k < kMirZoomPresetCount; ++k) SendDlgItemMessageW(dlg, SD_R_ZOOM, CB_ADDSTRING, 0, (LPARAM)(MirZoomText(kMirZoomPresets[k]) + L"x").c_str());
+    for (int k = 0; k < kMirFpsPresetCount; ++k) {
+        wchar_t b[24];
+        wsprintfW(b, L"%d fps", kMirFpsPresets[k]);
+        SendDlgItemMessageW(dlg, SD_R_FPS, CB_ADDSTRING, 0, (LPARAM)b);
+    }
+    SendDlgItemMessageW(dlg, SD_R_NAME, EM_LIMITTEXT, 40, 0);
+    SendDlgItemMessageW(dlg, SD_R_SX, EM_LIMITTEXT, 6, 0);
+    SendDlgItemMessageW(dlg, SD_R_SY, EM_LIMITTEXT, 6, 0);
+    SendDlgItemMessageW(dlg, SD_R_SW, EM_LIMITTEXT, 4, 0);
+    SendDlgItemMessageW(dlg, SD_R_SH, EM_LIMITTEXT, 4, 0);
+    SendDlgItemMessageW(dlg, SD_R_DX, EM_LIMITTEXT, 7, 0);
+    SendDlgItemMessageW(dlg, SD_R_DY, EM_LIMITTEXT, 7, 0);
+    SendDlgItemMessageW(dlg, SD_R_ZOOM, CB_LIMITTEXT, 8, 0);
+    SendDlgItemMessageW(dlg, SD_R_FPS, CB_LIMITTEXT, 8, 0);
+    MirPageLoad(dlg, c);
+}
+
 static void SelectPage(HWND dlg, SetCtx* c, int page) {
     if (page < 0 || page >= SP_COUNT) page = 0;
     c->page = page;
@@ -11505,9 +13472,39 @@ static void MonPageInit(HWND dlg, SetCtx* c) {
     }
 }
 
+// 設定視窗的下拉式選單不顯示焦點框 (反白的選取項目外面的虛線框)：永遠維持「隱藏焦點框」的狀態，不會因為按了鍵盤而重新出現
+static WNDPROC g_cmbOldProc = NULL;
+static LRESULT CALLBACK NoFocusComboProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg == WM_UPDATEUISTATE) {
+        WORD act = LOWORD(wp), fl = HIWORD(wp);
+        if (act == UIS_CLEAR) fl &= (WORD)~UISF_HIDEFOCUS;
+        else if (act == UIS_INITIALIZE) {
+            act = UIS_SET;
+            fl = UISF_HIDEFOCUS;
+        } else fl |= UISF_HIDEFOCUS;
+        if (act == UIS_CLEAR && fl == 0) return 0;
+        wp = MAKEWPARAM(act, fl);
+    }
+    return CallWindowProcW(g_cmbOldProc, h, msg, wp, lp);
+}
+
+static BOOL CALLBACK HideComboFocusEnum(HWND h, LPARAM) {
+    wchar_t cls[32];
+    if (GetClassNameW(h, cls, 32) && lstrcmpiW(cls, L"ComboBox") == 0) {
+        WNDPROC cur = (WNDPROC)GetWindowLongPtrW(h, GWLP_WNDPROC);
+        if (cur != NoFocusComboProc) {
+            if (!g_cmbOldProc) g_cmbOldProc = cur;
+            SetWindowLongPtrW(h, GWLP_WNDPROC, (LONG_PTR)NoFocusComboProc);
+        }
+        SendMessageW(h, WM_UPDATEUISTATE, MAKEWPARAM(UIS_SET, UISF_HIDEFOCUS), 0);
+    }
+    return TRUE;
+}
+
 static void SetupSettingsDlg(HWND dlg, SetCtx* c) {
+    EnumChildWindows(dlg, HideComboFocusEnum, 0);
     // 左側選單
-    static const int navText[SP_COUNT] = { S_CAT_WINDOW, S_CAT_PRIO, S_CAT_CPU, S_M_MON, S_M_IMG, S_M_TMR, S_M_MAG, S_M_MK, S_CAT_OTHER, S_ABOUT_TITLE };
+    static const int navText[SP_COUNT] = { S_CAT_WINDOW, S_CAT_PRIO, S_CAT_CPU, S_M_MON, S_M_IMG, S_M_TMR, S_M_MAG, S_M_MK, S_M_MIR, S_CAT_OTHER, S_ABOUT_TITLE };
     for (int i = 0; i < SP_COUNT; ++i) SendDlgItemMessageW(dlg, SD_NAV, LB_ADDSTRING, 0, (LPARAM)T(navText[i]));
     // 遊戲視窗
     ComboAdd(dlg, SD_W_LOCKSTYLE, T(S_LOCKSTYLE_0), 0);
@@ -11565,6 +13562,7 @@ static void SetupSettingsDlg(HWND dlg, SetCtx* c) {
     TmrConsumeSelReq(dlg, c);
     MagPageInit(dlg, c);
     MkPageInit(dlg);
+    MirPageInit(dlg, c);
     // 關於：診斷記錄用等寬字型、連結用底線字型
     c->font = CreateFontW(-MulDiv(9, OverlayDpi(), 72), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
                           OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, FIXED_PITCH | FF_MODERN, L"Consolas");
@@ -11633,6 +13631,11 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         SetWindowLongPtrW(dlg, GWLP_USERDATA, (LONG_PTR)c);
         g_setDlg = dlg;
         g_monDlgHwnd = dlg;
+        if (g_iconNormal) {   // 工作列 / Alt+Tab 使用程式圖示
+            SendMessageW(dlg, WM_SETICON, ICON_BIG, (LPARAM)g_iconNormal);
+            SendMessageW(dlg, WM_SETICON, ICON_SMALL, (LPARAM)g_iconNormal);
+        }
+        MirUpdateVisibility();   // 設定視窗開啟 (之後前景改變會再判斷一次)
         SetupSettingsDlg(dlg, c);
         return FALSE;   // 焦點已自行設定
     case WM_SD_SELPAGE:
@@ -11646,6 +13649,12 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         return TRUE;
     case WM_SD_MAGCHANGED:
         if (c) MagPageLoad(dlg, c);
+        return TRUE;
+    case WM_SD_MIRCHANGED:
+        if (c) MirPageLoad(dlg, c);
+        return TRUE;
+    case WM_SD_MIREDIT:
+        if (c) MirPageEditDone(dlg, c, wp != 0);
         return TRUE;
     case WM_SD_MKCHANGED:
         MkPageLoad(dlg);
@@ -11680,7 +13689,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         tr.right -= MulDiv(4, OverlayDpi(), 96);
         DrawTextW(di->hDC, txt, -1, &tr, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_NOPREFIX | DT_END_ELLIPSIS);
         if (old) SelectObject(di->hDC, old);
-        if ((di->itemState & ODS_FOCUS) && !(di->itemState & ODS_NOFOCUSRECT)) DrawFocusRect(di->hDC, &di->rcItem);
+        // 左側選單不畫鍵盤焦點框 (選取的項目已經用反白顯示)
         return TRUE;
     }
     case WM_TIMER:
@@ -11717,6 +13726,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         if (c && ImgPageCommand(dlg, c, id, code)) return TRUE;   // 圖片置頂頁
         if (c && TmrPageCommand(dlg, c, id, code)) return TRUE;   // 倒數/計時器頁
         if (c && MagPageCommand(dlg, c, id, code)) return TRUE;   // 放大鏡頁
+        if (c && MirPageCommand(dlg, c, id, code)) return TRUE;   // 畫面鏡像頁
         if (MkPageCommand(dlg, id, code)) return TRUE;   // 滑鼠鍵頁
         if (id == SD_NAV && code == LBN_SELCHANGE) {
             int sel = (int)SendDlgItemMessageW(dlg, SD_NAV, LB_GETCURSEL, 0, 0);
@@ -11776,8 +13786,11 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
             TmrPageApplyEdits(dlg, c);
             MagPageApplyEdits(dlg, c);
             MkPageApplyEdits(dlg);
+            MirPageApplyEdits(dlg, c);
             bool lc = false;
-            if (CommitSettings(dlg, c, false, &lc) && lc) {   // 變更語言後重新建立視窗，套用新語言
+            bool okc = CommitSettings(dlg, c, false, &lc);
+            if (okc) MirCommit();   // 畫面鏡像：套用 = 生效並儲存
+            if (okc && lc) {   // 變更語言後重新建立視窗，套用新語言
                 c->reopen = true;
                 EndDialog(dlg, IDRETRY);
             }
@@ -11788,8 +13801,10 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
             TmrPageApplyEdits(dlg, c);
             MagPageApplyEdits(dlg, c);
             MkPageApplyEdits(dlg);
+            MirPageApplyEdits(dlg, c);
             bool lc = false;
             if (!CommitSettings(dlg, c, true, &lc)) return TRUE;
+            MirCommit();
             EndDialog(dlg, IDOK);
             return TRUE;
         }
@@ -11843,7 +13858,7 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     t.push_back((WORD)(style & 0xFFFF));
     t.push_back((WORD)(style >> 16));
     t.push_back(0);
-    t.push_back(0);                 // 擴充樣式
+    t.push_back(0x0004);            // 擴充樣式：WS_EX_APPWINDOW (0x00040000)，設定視窗開啟時在工作列顯示圖示，方便 Alt+Tab 切換
     size_t cditPos = t.size();
     t.push_back(0);                 // 控制項數量 (稍後填入)
     t.push_back(0);
@@ -12216,6 +14231,53 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     mk(SS_LEFT, 204, 252, 100, 10, NOID, STC, L"(100 ~ 1000)");
     mk(SS_LEFT, 8, 274, 314, 98, NOID, STC, T(S_MK_NOTE));
 
+    // ---- 畫面鏡像 ----
+    auto mir = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_MIR, st, x, y, cx, cy, id, cls, text); };
+    const DWORD COMBOEDIT = WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWN | CBS_AUTOHSCROLL;
+    mir(CHK, 8, 6, 314, 12, SD_R_MASTER, BTN, T(S_MIR_MASTER));
+    mir(BS_GROUPBOX, 8, 20, 314, 60, NOID, BTN, T(S_MIR_G_GROUP));
+    mir(SS_LEFT, 16, 34, 60, 10, NOID, STC, T(S_IMG_SEL));
+    mir(COMBO, 80, 32, 150, 120, SD_R_SEL, CMB, L"");
+    mir(BS_PUSHBUTTON | WS_TABSTOP, 234, 31, 38, 14, SD_R_ADD, BTN, T(S_GRP_ADD));
+    mir(BS_PUSHBUTTON | WS_TABSTOP, 274, 31, 38, 14, SD_R_DEL, BTN, T(S_GRP_DEL));
+    mir(CHK, 16, 48, 130, 12, SD_R_ENABLE, BTN, T(S_IMG_ENABLE));
+    mir(SS_LEFT, 16, 64, 60, 10, NOID, STC, T(S_IMG_NAME));
+    mir(HEXEDIT_PLAIN, 80, 62, 232, 12, SD_R_NAME, EDT, L"");
+    mir(BS_GROUPBOX, 8, 82, 314, 54, NOID, BTN, T(S_MIR_G_SRC));
+    mir(SS_LEFT, 16, 96, 10, 10, NOID, STC, L"X");
+    mir(NUMEDIT, 28, 94, 40, 12, SD_R_SX, EDT, L"");
+    mir(SS_LEFT, 76, 96, 10, 10, NOID, STC, L"Y");
+    mir(NUMEDIT, 88, 94, 40, 12, SD_R_SY, EDT, L"");
+    mir(SS_LEFT, 136, 96, 14, 10, NOID, STC, T(S_MIR_W));
+    mir(NUMEDIT, 152, 94, 40, 12, SD_R_SW, EDT, L"");
+    mir(SS_LEFT, 200, 96, 14, 10, NOID, STC, T(S_MIR_H));
+    mir(NUMEDIT, 216, 94, 40, 12, SD_R_SH, EDT, L"");
+    mir(SS_LEFT, 16, 114, 70, 10, NOID, STC, T(S_MIR_SCALE_MODE));
+    mir(COMBO, 90, 112, 100, 60, SD_R_SCALEMODE, CMB, L"");
+    mir(BS_PUSHBUTTON | WS_TABSTOP, 196, 111, 118, 14, SD_R_EDIT, BTN, T(S_MIR_EDIT));
+    mir(BS_GROUPBOX, 8, 138, 314, 92, NOID, BTN, T(S_MIR_G_DST));
+    mir(SS_LEFT, 16, 154, 10, 10, NOID, STC, L"X");
+    mir(HEXEDIT_PLAIN, 28, 152, 48, 12, SD_R_DX, EDT, L"");
+    mir(SS_LEFT, 84, 154, 10, 10, NOID, STC, L"Y");
+    mir(HEXEDIT_PLAIN, 96, 152, 48, 12, SD_R_DY, EDT, L"");
+    mir(SS_LEFT, 16, 170, 70, 10, NOID, STC, T(S_MAG_ZOOM));
+    mir(COMBOEDIT, 90, 168, 60, 120, SD_R_ZOOM, CMB, L"");
+    mir(SS_LEFT, 16, 186, 70, 10, NOID, STC, T(S_MAG_ALGO));
+    mir(COMBO, 90, 184, 140, 60, SD_R_ALGO, CMB, L"");
+    mir(SS_LEFT, 16, 202, 70, 10, NOID, STC, T(S_IMG_OPACITY));
+    mir(COMBO, 90, 200, 60, 120, SD_R_OPACITY, CMB, L"");
+    mir(CHK, 16, 216, 90, 12, SD_R_TOPMOST, BTN, T(S_MIR_TOPMOST));
+    mir(CHK, 110, 216, 110, 12, SD_R_THROUGH, BTN, T(S_MIR_THROUGH));
+    mir(CHK, 224, 216, 90, 12, SD_R_BORDER, BTN, T(S_MIR_BORDER));
+    mir(BS_GROUPBOX, 8, 232, 314, 42, NOID, BTN, T(S_MIR_G_UPD));
+    mir(SS_LEFT, 16, 246, 60, 10, NOID, STC, T(S_MAG_FPS));
+    mir(COMBOEDIT, 80, 244, 60, 120, SD_R_FPS, CMB, L"");
+    mir(SS_LEFT, 146, 246, 80, 10, NOID, STC, L"(1 ~ 60)");
+    mir(CHK, 16, 260, 298, 12, SD_R_ONLYCHG, BTN, T(S_MIR_ONLYCHG));
+    mir(BS_GROUPBOX, 8, 276, 314, 44, NOID, BTN, T(S_MAG_G_RESULT));
+    mir(SS_LEFT, 16, 288, 298, 30, SD_R_INFO, STC, L"");
+    mir(SS_LEFT, 8, 324, 314, 48, NOID, STC, T(S_MIR_NOTE));
+
     // ---- 其他 ----
     auto oth = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_OTHER, st, x, y, cx, cy, id, cls, text); };
     oth(SS_LEFT, 8, 12, 120, 10, NOID, STC, T(S_M_DBLCLICK));
@@ -12227,14 +14289,14 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     auto abt = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_ABOUT, st, x, y, cx, cy, id, cls, text); };
     std::wstring verText = L"Mabinogi Client Manager  v" APP_VERSION_WSTR;
     const DWORD LOGEDIT = ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | ES_AUTOHSCROLL | WS_VSCROLL | WS_HSCROLL | WS_BORDER | WS_TABSTOP;
-    abt(BS_GROUPBOX, 8, 6, 314, 168, NOID, BTN, T(S_ABOUT_GROUP));
+    abt(BS_GROUPBOX, 8, 6, 314, 180, NOID, BTN, T(S_ABOUT_GROUP));
     abt(SS_LEFT, 14, 18, 302, 10, NOID, STC, verText.c_str());
     abt(SS_LEFT | SS_NOTIFY, 14, 29, 175, 10, AB_LINK, STC, APP_URL_WSTR);   // 版本號下一行：GitHub 連結 (點了開啟網址)
-    abt(SS_LEFT, 14, 44, 302, 126, NOID, STC, T(S_ABOUT_TEXT));
-    abt(BS_GROUPBOX, 8, 178, 314, 178, NOID, BTN, T(S_MON_DEBUG));
-    abt(LOGEDIT, 14, 190, 302, 142, AB_LOG, EDT, L"");
-    abt(BS_PUSHBUTTON | WS_TABSTOP, 14, 336, 50, 14, AB_COPY, BTN, T(S_DLG_COPY));
-    abt(BS_PUSHBUTTON | WS_TABSTOP, 68, 336, 64, 14, AB_PAUSE, BTN, T(S_DLG_STOP_UPDATE));
+    abt(SS_LEFT, 14, 44, 302, 138, NOID, STC, T(S_ABOUT_TEXT));
+    abt(BS_GROUPBOX, 8, 190, 314, 170, NOID, BTN, T(S_MON_DEBUG));
+    abt(LOGEDIT, 14, 202, 302, 138, AB_LOG, EDT, L"");
+    abt(BS_PUSHBUTTON | WS_TABSTOP, 14, 344, 50, 14, AB_COPY, BTN, T(S_DLG_COPY));
+    abt(BS_PUSHBUTTON | WS_TABSTOP, 68, 344, 64, 14, AB_PAUSE, BTN, T(S_DLG_STOP_UPDATE));
 
     // ---- 確定 / 取消 / 套用 (每頁都顯示) ----
     raw(-1, BS_DEFPUSHBUTTON | WS_TABSTOP, 256, 382, 48, 14, IDOK, BTN, T(S_DLG_OK));
@@ -12261,6 +14323,7 @@ static void ShowSettingsDialog(int page = -1) {
     ctx.insertPos = -1;
     ctx.page = (page >= 0 && page < SP_COUNT) ? page : SP_WINDOW;
     ctx.imgSel = 0;
+    ctx.mirSel = 0;
     ctx.font = NULL;
     ctx.linkFont = NULL;
     ctx.paused = false;
@@ -12281,6 +14344,8 @@ static void ShowSettingsDialog(int page = -1) {
     }
     g_monDlgOpen = false;
     g_monPreview = false;
+    g_mirPreview = false;
+    MirUpdateVisibility();
     g_ovDebug = false;
     OverlayRefresh();   // 關閉後依「只在遊戲前景時顯示」等設定重新判斷
 }
@@ -12370,6 +14435,27 @@ static void HandleMkCommand(int id) {
         MkSync();
     }
     MkNotifyDlg();   // 設定視窗開啟時同步更新畫面上的勾選
+}
+
+static void BuildMirMenu(HMENU parent) {
+    HMENU m = CreatePopupMenu();
+    AppendMenuW(m, MF_STRING | Chk(g_mirMaster), ID_MIR_MASTER, T(S_MIR_MASTER));
+    AppendMenuW(m, MF_STRING, ID_MIR_SETTINGS, T(S_MIR_SETTINGS));
+    AppendMenuW(parent, MF_POPUP, (UINT_PTR)m, T(S_M_MIR));
+}
+
+static void HandleMirCommand(int id) {
+    if (id == ID_MIR_SETTINGS) {
+        ShowSettingsDialog(SP_MIR);
+        return;
+    }
+    if (id == ID_MIR_MASTER) {
+        g_mirMaster = !g_mirMaster;
+        g_mirPendMaster = g_mirMaster;   // 設定視窗開啟時，暫存的總開關也一併更新
+        SaveInt(L"MirrorMaster", g_mirMaster ? 1 : 0);
+        MirSync();
+    }
+    MirNotifyDlg();   // 設定視窗開啟時同步更新畫面上的勾選
 }
 
 static void HandleTimerCommand(int id) {
@@ -12945,6 +15031,7 @@ static void ShowMenu(HWND hwnd) {
     BuildTimerMenu(m);
     BuildMagMenu(m);
     BuildMkMenu(m);
+    BuildMirMenu(m);
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
 
     HMENU rs = CreatePopupMenu();
@@ -13067,6 +15154,8 @@ static void HandleCommand(int id) {
             HandleMagCommand(id);
         } else if (id >= ID_MK_MASTER && id <= ID_MK_LAST) {
             HandleMkCommand(id);
+        } else if (id >= ID_MIR_MASTER && id <= ID_MIR_LAST) {
+            HandleMirCommand(id);
         } else if (id >= ID_LANG_BASE && id <= ID_LANG_BASE + kLangCount) {
             g_langSetting = id - ID_LANG_BASE;
             ApplyLanguage();
@@ -13240,6 +15329,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     TmrLoadSettings();   // 預設的提示訊息依介面語言，所以要在語言套用之後讀取
     MagLoadSettings();
     MkLoadSettings();
+    MirLoadSettings();
     MkSync();
     SndDbgStart();       // 聲音除錯 (ini 的 SoundDebug=1 才會啟用)
 
@@ -13303,6 +15393,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     ImgSyncAll();
     TmrSyncAll();
     MagSync();
+    MirSync();
     SndDbgDumpTimers();
     StartMonitor();
     UpdateFpsSession();
@@ -13315,6 +15406,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     }
 
     SndDbgStop();
+    MirShutdown();
     MkShutdown();
     MagShutdown();
     TmrShutdown();
