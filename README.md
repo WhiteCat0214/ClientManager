@@ -50,7 +50,7 @@ GitHub：<https://github.com/WhiteCat0214/ClientManager>
 
 ## 選單功能
 
-<img width="226" height="336" alt="右鍵選單一覽" src="https://github.com/user-attachments/assets/19c16a72-9cf4-4a88-a9c5-9d2174acc6d9" />
+<img width="228" height="458" alt="右鍵選單一覽" src="https://github.com/user-attachments/assets/c74db709-5bdc-47b7-b3d5-64c1684fba0f" />
 
 ### 切換無邊框 / 還原
 
@@ -83,7 +83,7 @@ GitHub：<https://github.com/WhiteCat0214/ClientManager>
 
 ### 遊戲優先權 / 親和性
 
-<img width="185" height="133" alt="目前的遊戲優先權及親和性狀態" src="https://github.com/user-attachments/assets/015d43a6-edc0-44a1-9c0b-356b63291f7c" />
+<img width="186" height="123" alt="目前的遊戲優先權及親和性狀態" src="https://github.com/user-attachments/assets/efab60be-5aa2-4eda-9932-d47f90e1b8f4" />
 
 類似 Process Lasso，只針對 `Client.exe`，偵測到遊戲啟動後自動套用，並持續確認。
 
@@ -149,6 +149,8 @@ GitHub：<https://github.com/WhiteCat0214/ClientManager>
 
 ### 圖片置頂
 
+<img width="370" height="257" alt="料理尺" src="https://github.com/user-attachments/assets/a25d53fe-ead7-4ecc-8e98-034149b36712" />
+
 把圖片固定顯示在所有視窗的最上層，常用來當料理尺。右鍵選單的「圖片置頂」有「啟用圖片置頂」(總開關)，下面是「啟用第1組」到「啟用第10組」，最後是「圖片置頂設定...」；詳細設定在「設定...」的「圖片置頂」頁。
 
 - 預設 1 組，可在設定視窗按「新增」「刪除」增減 (最多 10 組，可刪除任何一組，後面的組別會往前遞補)；每組可命名、可個別啟用 / 鎖定。
@@ -164,6 +166,8 @@ GitHub：<https://github.com/WhiteCat0214/ClientManager>
 - 圖片是以一般視窗置頂顯示，遊戲處於「全螢幕模式」(Direct3D 獨佔全螢幕) 時可能無法顯示在遊戲畫面上，請使用視窗模式或無邊框全視窗模式。
 
 ### 計時工具
+
+<img width="425" height="174" alt="計時工具" src="https://github.com/user-attachments/assets/72b05209-b592-4155-a073-753fdca73eb8" />
 
 計時工具：倒計時 (計時器)、正計時 (碼錶) 與鬧鐘，快結束與結束時以文字、聲音或語音提醒。右鍵選單的「計時工具」有「啟用計時工具」(總開關)，下面是各組別的「啟用第N組」，最後是「計時工具設定...」；詳細設定在「設定...」的「計時工具」頁 (上方選擇組別，可按「新增」「刪除」增減組數，下方分「基本」「預先提醒」「結束通知」「結束音效」四個標籤頁；模式有「倒計時 (計時器)」「正計時 (碼錶)」「鬧鐘」)。此頁的變更立即生效並儲存，不需按「確定」。選成「正計時」時只會顯示「基本」標籤頁 (預先提醒、結束通知、結束音效只適用於倒數)。
 
@@ -184,6 +188,8 @@ GitHub：<https://github.com/WhiteCat0214/ClientManager>
 
 ### 放大鏡
 
+<img width="242" height="307" alt="放大鏡" src="https://github.com/user-attachments/assets/dcf0daf5-9a0e-41f8-a725-a452dbf11415" />
+
 即時放大滑鼠指標附近的畫面，可用來精準對齊或取色。右鍵選單的「放大鏡」(位於「計時工具」下方) 有「啟用放大鏡」(總開關) 與「放大鏡設定...」；詳細設定在「設定...」的「放大鏡」頁，變更立即生效並寫入設定檔。
 
 - 擷取範圍：以滑鼠指標為中心的方形區域 (預設 50 x 50 像素，可設定 10 ~ 200)。
@@ -201,6 +207,8 @@ GitHub：<https://github.com/WhiteCat0214/ClientManager>
 
 ### 滑鼠鍵
 
+<img width="565" height="153" alt="滑鼠鍵" src="https://github.com/user-attachments/assets/dcb568c1-61d6-4d1b-9e7f-860db0609377" />
+
 用鍵盤控制滑鼠移動，方便精準對齊。右鍵選單的「滑鼠鍵」(位於「放大鏡」下方) 有「啟用滑鼠鍵」(總開關) 與「滑鼠鍵設定...」；詳細設定在「設定...」的「滑鼠鍵」頁，變更立即生效並寫入設定檔。
 
 - 控制按鍵：上下左右方向鍵 / W A S D / 右方數字鍵 8 2 4 6，三選一。啟用後會接管所選的 4 個按鍵 (遊戲與其他程式都收不到)；按住 Alt 或 Windows 鍵時、本工具的視窗在前景時不會接管。也可勾選「只在遊戲視窗為前景時啟用」。
@@ -215,6 +223,8 @@ GitHub：<https://github.com/WhiteCat0214/ClientManager>
 - 沒有啟用時不安裝鍵盤勾點 / 不註冊 Raw Input，也不佔用 CPU。
 
 ### 畫面鏡像
+
+<img width="286" height="270" alt="畫面鏡像" src="https://github.com/user-attachments/assets/798fb50a-538e-478e-b9f3-a6af253dd59e" />
 
 指定遊戲畫面中的一塊區域 (來源 A)，即時複製並放大顯示到螢幕上的另一個位置 (目標 B)，例如把小小的技能 / 狀態圖示放大到顯眼處。右鍵選單的「畫面鏡像」(位於「滑鼠鍵」下方) 有「啟用畫面鏡像」(總開關)，下面是各組別的「啟用第N組」，最後是「畫面鏡像設定...」；詳細設定在「設定...」的「畫面鏡像」頁。這一頁的所有項目都要按「套用」或「確定」才會生效並寫入設定檔，按「取消」則全部捨棄。
 
