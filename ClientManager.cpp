@@ -1654,7 +1654,7 @@ static void SaveAllSettings() {
     SaveString(L"ClientPath", GetCachedPath());
     SaveString(L"ClientArgs", GetCachedArgs());
     SaveOverlaySettings();
-    SaveInt(L"ImgMaster", g_imgMaster ? 1 : 0);
+    SaveInt(L"ImageMaster", g_imgMaster ? 1 : 0);
     ImgSaveMissing();
     TmrSaveMissing();
     MagSaveMissing();
@@ -4946,12 +4946,12 @@ static std::wstring HexColorText(unsigned int rgb) {
 
 static void ImgSetDefaults(int i) {
     ImgGroup& g = g_img[i];
-    g.enabled = false;
+    g.enabled = true;
     g.locked = false;
     g.fgOnly = false;
     g.flipH = false;
     g.gifPaused = false;
-    g.source = (i == 1) ? 1 : 0;   // 第 2 組預設用黑色料理尺
+    g.source = 0;
     g.rulerColor = 0xFFFFFFu;
     g.opacity = 100;
     g.scale = 100;
@@ -4966,14 +4966,14 @@ static void ImgSetDefaults(int i) {
 }
 
 static void ImgLoadSettings() {
-    g_imgMaster = IniBool(L"ImgMaster", 0);
+    g_imgMaster = IniBool(L"ImageMaster", 0);
     g_imgCount = std::max(1, std::min(kImgGroups, (int)GetPrivateProfileIntW(L"Settings", L"ImageCount", 1, g_iniPath.c_str())));
     for (int i = g_imgCount; i < kImgGroups; ++i) ImgSetDefaults(i);   // 沒有用到的組別
     for (int i = 0; i < g_imgCount; ++i) {
         ImgSetDefaults(i);
         ImgGroup& g = g_img[i];
         std::wstring s = ImgSec(i);
-        g.enabled = IniIntS(s, L"Enabled", 0, 0, 1) != 0;
+        g.enabled = IniIntS(s, L"Enabled", 1, 0, 1) != 0;
         g.locked = IniIntS(s, L"Locked", 0, 0, 1) != 0;
         g.fgOnly = IniIntS(s, L"FgOnly", 0, 0, 1) != 0;
         g.name = IniStrS(s, L"Name", 40);
@@ -6213,7 +6213,7 @@ static LONGLONG TmrAlarmNext(const TmrCfg& c, LONGLONG now) {
 // ---------------------------------------------------------------------------
 static void TmrSetDefaults(int i) {
     TmrCfg& c = g_tmr[i];
-    c.enabled = (i == 0);
+    c.enabled = true;
     c.locked = false;
     c.mini = false;
     c.notifyEach = true;
@@ -9654,7 +9654,7 @@ struct MirCfg {
 };
 
 static void MirSetDefaults(MirCfg& g) {
-    g.enabled = false;
+    g.enabled = true;
     g.name.clear();
     g.sx = 0;
     g.sy = 0;
@@ -9733,7 +9733,7 @@ static void MirLoadSettings() {
     for (int i = 0; i < g_mirCount; ++i) {
         MirCfg& g = g_mir[i];
         std::wstring s = MirSec(i);
-        g.enabled = IniIntS(s, L"Enabled", 0, 0, 1) != 0;
+        g.enabled = IniIntS(s, L"Enabled", 1, 0, 1) != 0;
         g.name = IniStrS(s, L"Name", 40);
         g.sx = IniIntS(s, L"SrcX", g.sx, 0, 100000);
         g.sy = IniIntS(s, L"SrcY", g.sy, 0, 100000);
@@ -12367,7 +12367,7 @@ static bool ImgPageCommand(HWND dlg, SetCtx* c, int id, int code) {
     case SD_I_MASTER:
         if (click) {
             g_imgMaster = DlgChecked(dlg, id);
-            SaveInt(L"ImgMaster", g_imgMaster ? 1 : 0);
+            SaveInt(L"ImageMaster", g_imgMaster ? 1 : 0);
             ImgSyncAll();
         }
         break;
@@ -15102,7 +15102,7 @@ static void HandleImageCommand(int id) {
     }
     if (id == ID_IMG_MASTER) {
         g_imgMaster = !g_imgMaster;
-        SaveInt(L"ImgMaster", g_imgMaster ? 1 : 0);
+        SaveInt(L"ImageMaster", g_imgMaster ? 1 : 0);
         ImgSyncAll();
     } else if (id >= ID_IMG_GROUP_BASE && id < ID_IMG_GROUP_BASE + g_imgCount) {
         int i = id - ID_IMG_GROUP_BASE;
