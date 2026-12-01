@@ -83,20 +83,20 @@ enum {
     ID_SHOWTIP = 1270,
     ID_AFF_ALL = 1290, ID_AFF_P, ID_AFF_PNOHT, ID_AFF_E,
     ID_AFFCORE_BASE = 1300,    // + 邏輯核心編號 0..63
-    ID_DBL_BASE = 1450,        // + 連點兩下圖示的動作 0..4
+    ID_DBL_BASE = 1450,        // + 連點兩下圖示的動作 0..9
     ID_LANG_BASE = 1400,       // + 語言 0..5 (自動 / 繁中 / 簡中 / 英文 / 日文 / 韓文)
     ID_OV_ENABLE = 1500,       // 效能監控：啟用 / 鎖定位置
     ID_OV_LOCK,
     ID_OV_SETTINGS,
     ID_OV_LAST = 1599,
-    ID_IMG_MASTER = 1600,      // 圖片置頂：總開關 / 全域鎖定 / 設定 / 各組啟用
-    ID_IMG_LOCKALL,
+    ID_IMG_MASTER = 1600,      // 圖片置頂：總開關 / 設定 / 各組啟用
     ID_IMG_SETTINGS,
     ID_IMG_GROUP_BASE = 1610,  // + 組別 0..9
     ID_IMG_LAST = 1699,
     ID_TMR_MASTER = 1700,      // 倒數/計時器：總開關 / 設定 / 恢復互動
     ID_TMR_SETTINGS,
     ID_TMR_RESTORE,
+    ID_TMR_GROUP_BASE = 1710,  // + 組別 0..9：啟用 / 關閉該組
     ID_TMR_LAST = 1799,
     ID_MAG_MASTER = 1800,      // 放大鏡：總開關 / 設定
     ID_MAG_SETTINGS,
@@ -106,6 +106,7 @@ enum {
     ID_MK_LAST = 1999,
     ID_MIR_MASTER = 2000,      // 畫面鏡像：總開關 / 設定
     ID_MIR_SETTINGS,
+    ID_MIR_GROUP_BASE = 2010,  // + 組別 0..9：啟用 / 關閉該組
     ID_MIR_LAST = 2099
 };
 
@@ -211,7 +212,6 @@ static void ImgUpdateVisibility();
 static void ImgLoadSettings();
 static void ImgSaveMissing();
 static bool g_imgMaster = false;       // 圖片置頂總開關 (不改變各組的啟用設定)
-static bool g_imgLockAll = false;      // 圖片置頂全域鎖定
 static void TmrSaveMissing();
 static void MagSaveMissing();
 static void MkSaveMissing();
@@ -458,7 +458,6 @@ enum StrId {
     S_M_IMG,
     S_IMG_MASTER,
     S_IMG_GROUP,
-    S_IMG_LOCKALL,
     S_IMG_SETTINGS,
     S_IMG_GROUPBOX,
     S_IMG_SEL,
@@ -667,6 +666,24 @@ enum StrId {
     S_MIR_FRAME_SRC,
     S_MIR_FRAME_DST,
     S_MIR_EDIT_PREVIEW,
+    S_M_MKX,
+    S_MKX_G_INPUT,
+    S_MKX_INTERCEPT,
+    S_MKX_SIM,
+    S_MKX_LOOSE,
+    S_MKX_MOVE,
+    S_MKX_MOVE_0,
+    S_MKX_MOVE_1,
+    S_MKX_G_DIAG,
+    S_MKX_DEBUG,
+    S_MKX_NOTE,
+    S_DBL_IMG,
+    S_DBL_TMR,
+    S_DBL_MAG,
+    S_DBL_MK,
+    S_DBL_MIR,
+    S_MK_ADV,
+    S_MKX_BACK,
     S__COUNT
 };
 
@@ -766,8 +783,8 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"每 1 秒", L"每 1 秒", L"Every 1 s", L"1 秒ごと", L"1초마다" },   // MON_EVERY_1
     { L"每 2 秒", L"每 2 秒", L"Every 2 s", L"2 秒ごと", L"2초마다" },   // MON_EVERY_2
     { L"連點兩下圖示的動作", L"双击图标的动作", L"Double-click action", L"ダブルクリックの動作", L"아이콘 두 번 클릭 동작" },   // M_DBLCLICK
-    { L"啟用CPU限制 / 關閉CPU限制", L"启用CPU限制 / 关闭CPU限制", L"Enable / disable CPU limit", L"CPU 制限の有効 / 無効を切り替え", L"CPU 제한 켜기 / 끄기" },   // DBL_CPU
-    { L"啟用監控 / 關閉監控", L"启用监控 / 关闭监控", L"Enable / disable monitor", L"モニターの有効 / 無効を切り替え", L"모니터 켜기 / 끄기" },   // DBL_MON
+    { L"啟用 / 關閉CPU限制", L"启用 / 关闭CPU限制", L"Enable / disable CPU limit", L"CPU 制限の有効 / 無効を切り替え", L"CPU 제한 켜기 / 끄기" },   // DBL_CPU
+    { L"啟用 / 關閉效能監控", L"启用 / 关闭性能监控", L"Enable / disable performance monitor", L"パフォーマンスモニターの有効 / 無効を切り替え", L"성능 모니터 켜기 / 끄기" },   // DBL_MON
     { L"重啟 Client.exe", L"重启 Client.exe", L"Restart Client.exe", L"Client.exe を再起動", L"Client.exe 재시작" },   // DLG_RESTART_CLIENT
     { L"重啟 Mabinogi.exe", L"重启 Mabinogi.exe", L"Restart Mabinogi.exe", L"Mabinogi.exe を再起動", L"Mabinogi.exe 재시작" },   // DLG_RESTART_LAUNCHER
     { L"關閉", L"关闭", L"Close", L"閉じる", L"닫기" },   // DLG_CLOSE
@@ -818,15 +835,14 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"(尚未設定)", L"(尚未设置)", L"(not set)", L"(未設定)", L"(설정 안 됨)" },   // PRIO_UNSET
     { L"結束程式", L"退出程序", L"Exit", L"終了", L"종료" },   // M_EXIT
     { L"圖片置頂", L"图片置顶", L"Pinned images", L"画像の最前面表示", L"이미지 항상 위에" },   // M_IMG
-    { L"啟用圖片置頂 (全域啟用)", L"启用图片置顶 (全局启用)", L"Enable pinned images (global)", L"画像の最前面表示を有効にする (全体)", L"이미지 항상 위에 사용 (전체)" },   // IMG_MASTER
+    { L"啟用圖片置頂", L"启用图片置顶", L"Enable pinned images", L"画像の最前面表示を有効にする", L"이미지 항상 위에 사용" },   // IMG_MASTER
     { L"啟用第%d組", L"启用第%d组", L"Enable group %d", L"グループ %d を有効にする", L"그룹 %d 사용" },   // IMG_GROUP
-    { L"鎖定全部圖片 (全域鎖定)", L"锁定全部图片 (全局锁定)", L"Lock all images (global lock)", L"すべての画像を固定 (全体固定)", L"모든 이미지 고정 (전체 고정)" },   // IMG_LOCKALL
     { L"圖片置頂設定...", L"图片置顶设置...", L"Pinned image settings...", L"画像の最前面表示の設定...", L"이미지 항상 위에 설정..." },   // IMG_SETTINGS
     { L"圖片組設定", L"图片组设置", L"Image group settings", L"画像グループの設定", L"이미지 그룹 설정" },   // IMG_GROUPBOX
     { L"選擇組別", L"选择组别", L"Group", L"グループ選択", L"그룹 선택" },   // IMG_SEL
     { L"第 %d 組", L"第 %d 组", L"Group %d", L"グループ %d", L"그룹 %d" },   // IMG_GROUPN
     { L"啟用此組", L"启用此组", L"Enable", L"有効", L"사용" },   // IMG_ENABLE
-    { L"鎖定此組", L"锁定此组", L"Lock", L"固定", L"고정" },   // IMG_LOCK
+    { L"鎖定位置 (滑鼠穿透)", L"锁定位置 (鼠标穿透)", L"Lock position (click-through)", L"位置を固定 (クリック透過)", L"위치 고정 (클릭 통과)" },   // IMG_LOCK
     { L"名稱", L"名称", L"Name", L"名前", L"이름" },   // IMG_NAME
     { L"圖片來源", L"图片来源", L"Source", L"画像の種類", L"이미지 소스" },   // IMG_SRC
     { L"內建料理尺 (白色)", L"内置料理尺 (白色)", L"Built-in cooking ruler (white)", L"内蔵の料理定規 (白)", L"내장 요리 자 (흰색)" },   // IMG_SRC_W
@@ -857,9 +873,9 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"啟用計時工具", L"启用计时工具", L"Enable timer tools", L"タイマーツールを有効にする", L"타이머 도구 사용" },   // TMR_MASTER
     { L"計時工具設定...", L"计时工具设置...", L"Timer tools settings...", L"タイマーツールの設定...", L"타이머 도구 설정..." },   // TMR_SETTINGS
     { L"恢復計時器互動 (結束微型化)", L"恢复计时器交互 (结束微型化)", L"Restore timer interaction (leave mini mode)", L"タイマーの操作を戻す (ミニ表示を解除)", L"타이머 조작 복원 (미니 모드 해제)" },   // TMR_RESTORE
-    { L"選擇計時器", L"选择计时器", L"Timer", L"タイマー選択", L"타이머 선택" },   // TMR_SEL
-    { L"計時器 %d", L"计时器 %d", L"Timer %d", L"タイマー %d", L"타이머 %d" },   // TMR_GROUPN
-    { L"啟用此計時器", L"启用此计时器", L"Enable this timer", L"このタイマーを有効にする", L"이 타이머 사용" },   // TMR_ENABLE
+    { L"選擇組別", L"选择组别", L"Group", L"グループ選択", L"그룹 선택" },   // TMR_SEL
+    { L"第 %d 組", L"第 %d 组", L"Group %d", L"グループ %d", L"그룹 %d" },   // TMR_GROUPN
+    { L"啟用此組", L"启用此组", L"Enable", L"有効", L"사용" },   // TMR_ENABLE
     { L"鎖定位置 (點擊穿透)", L"锁定位置 (点击穿透)", L"Lock position (click-through)", L"位置を固定 (クリック透過)", L"위치 고정 (클릭 통과)" },   // TMR_LOCK
     { L"名稱", L"名称", L"Name", L"名前", L"이름" },   // TMR_NAME
     { L"模式", L"模式", L"Mode", L"モード", L"모드" },   // TMR_MODE
@@ -1031,8 +1047,26 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"綠框：拖曳覆蓋要鏡像的區塊 (拖邊緣可縮放)\n藍框：拖曳到要顯示鏡像的位置 (大小 = 來源 x 放大比例)\n點選框後框會變成黃色，可用方向鍵微調位置 (按住 Shift = 一次 10 像素)\n按 Esc 取消編輯 (可拖曳此橫幅移開)", L"绿框：拖动覆盖要镜像的区块 (拖边缘可缩放)\n蓝框：拖动到要显示镜像的位置 (大小 = 来源 x 放大比例)\n点选框后框会变成黄色，可用方向键微调位置 (按住 Shift = 一次 10 像素)\n按 Esc 取消编辑 (可拖动此横幅移开)", L"Green: drag over the area to mirror (drag the edges to resize)\nBlue: drag to where the mirror should appear (size = source x zoom)\nClick a box to select it (it turns yellow), then nudge it with the arrow keys (hold Shift = 10 px)\nPress Esc to cancel (drag this banner to move it)", L"緑枠: ミラーする領域に重ねる (端をドラッグでサイズ変更)\n青枠: ミラーを表示する位置へドラッグ (大きさ = 取得元 x 倍率)\n枠をクリックすると黄色になり、矢印キーで位置を微調整できます (Shift 押しながら = 10 ピクセル)\nEsc キーで取り消し (このバナーもドラッグで移動できます)", L"초록 상자: 미러할 영역 위로 드래그 (가장자리로 크기 조절)\n파란 상자: 미러를 표시할 위치로 드래그 (크기 = 원본 x 배율)\n상자를 클릭하면 노란색으로 바뀌며, 방향키로 위치를 미세 조정할 수 있습니다 (Shift 누르면 10픽셀)\nEsc 키로 취소 (이 배너도 드래그로 이동 가능)" },   // MIR_EDIT_HINT
     { L"儲存座標", L"保存坐标", L"Save position", L"座標を保存", L"좌표 저장" },   // MIR_EDIT_SAVE
     { L"鏡像來源", L"镜像来源", L"Source", L"取得元", L"원본" },   // MIR_FRAME_SRC
-    { L"鏡像位置", L"镜像位置", L"Mirror", L"表示先", L"미러" },   // MIR_FRAME_DST
+    { L"鏡像目標", L"镜像目标", L"Mirror target", L"ミラー表示先", L"미러 대상" },   // MIR_FRAME_DST
     { L"預覽", L"预览", L"Preview", L"プレビュー", L"미리보기" },   // MIR_EDIT_PREVIEW
+    { L"滑鼠鍵 (輸入方式)", L"鼠标键 (输入方式)", L"Mouse keys (input)", L"マウスキー (入力方式)", L"마우스 키 (입력 방식)" },   // M_MKX
+    { L"輸入方式", L"输入方式", L"Input handling", L"入力方式", L"입력 방식" },   // MKX_G_INPUT
+    { L"攔截原本的輸入 (取消勾選 = 旁聽模式：用 Raw Input 接收按鍵，按鍵仍會送給遊戲與其他程式)", L"拦截原本的输入 (取消勾选 = 旁听模式：用 Raw Input 接收按键，按键仍会发送给游戏和其他程序)", L"Block the original key input (unchecked = listen-only mode via Raw Input: keys still reach the game and other programs)", L"元のキー入力をブロックする (チェックなし = 傍受モード: Raw Input で受け取り、キーはゲームなどにも届きます)", L"원래 키 입력 차단 (체크 해제 = 청취 모드: Raw Input으로 받으며 키가 게임과 다른 프로그램에도 전달됨)" },   // MKX_INTERCEPT
+    { L"接受遠端控制 / 其他程式模擬的按鍵", L"接受远程控制 / 其他程序模拟的按键", L"Accept keys simulated by remote control / other programs", L"リモート操作 / 他のプログラムが送るキーを受け付ける", L"원격 제어 / 다른 프로그램이 보낸 키 허용" },   // MKX_SIM
+    { L"模擬的方向鍵不檢查「擴充」旗標 (部分遠端軟體送出的方向鍵沒有這個旗標)", L"模拟的方向键不检查“扩展”标志 (部分远程软件发送的方向键没有这个标志)", L"Do not require the \"extended\" flag for simulated arrow keys (some remote tools send arrow keys without it)", L"シミュレートされた方向キーは「拡張」フラグを確認しない (一部のリモートツールはこのフラグなしで送ります)", L"시뮬레이션된 방향키는 '확장' 플래그를 확인하지 않음 (일부 원격 도구는 이 플래그 없이 보냄)" },   // MKX_LOOSE
+    { L"游標移動方式", L"光标移动方式", L"Cursor movement", L"カーソルの移動方法", L"커서 이동 방식" },   // MKX_MOVE
+    { L"直接設定游標位置 (預設)", L"直接设置光标位置 (默认)", L"Set cursor position directly (default)", L"カーソル位置を直接設定 (既定)", L"커서 위치 직접 설정 (기본)" },   // MKX_MOVE_0
+    { L"模擬滑鼠輸入 (SendInput)", L"模拟鼠标输入 (SendInput)", L"Simulate mouse input (SendInput)", L"マウス入力をシミュレート (SendInput)", L"마우스 입력 시뮬레이션 (SendInput)" },   // MKX_MOVE_1
+    { L"診斷", L"诊断", L"Diagnostics", L"診断", L"진단" },   // MKX_G_DIAG
+    { L"記錄按鍵事件 (顯示在「關於」頁的記錄，診斷用)", L"记录按键事件 (显示在“关于”页的记录，诊断用)", L"Log key events (shown in the About page log, for diagnosis)", L"キーイベントを記録 (「バージョン情報」ページの記録に表示。診断用)", L"키 이벤트 기록 (정보 페이지의 기록에 표시, 진단용)" },   // MKX_DEBUG
+    { L"• 攔截 (預設)：用全域鍵盤勾點接管所選按鍵，遊戲與其他程式收不到這些按鍵。取消勾選則改用旁聽模式：滑鼠鍵照常運作，但按鍵仍會送給遊戲 (例如用 WASD 時角色也會跟著移動)。\n• 用遠端控制 (Parsec、Chrome 遠端桌面、AnyDesk 等) 操作時，按鍵通常是遠端軟體「模擬」的，請勾選「接受遠端控制 / 其他程式模擬的按鍵」。部分軟體送出的方向鍵沒有「擴充」旗標，這時請一併勾選第三項。\n• 遠端時游標沒有移動的話，可以改試「模擬滑鼠輸入 (SendInput)」。\n• 診斷：勾選後操作一次方向鍵 / WASD，再到「關於」頁查看記錄 (按鍵碼、是否為模擬按鍵、是否被處理)，記錄不會寫入檔案。", L"• 拦截 (默认)：用全局键盘钩子接管所选按键，游戏和其他程序收不到这些按键。取消勾选则改用旁听模式：鼠标键照常运作，但按键仍会发送给游戏 (例如用 WASD 时角色也会跟着移动)。\n• 用远程控制 (Parsec、Chrome 远程桌面、AnyDesk 等) 操作时，按键通常是远程软件“模拟”的，请勾选“接受远程控制 / 其他程序模拟的按键”。部分软件发送的方向键没有“扩展”标志，这时请一并勾选第三项。\n• 远程时光标没有移动的话，可以改试“模拟鼠标输入 (SendInput)”。\n• 诊断：勾选后操作一次方向键 / WASD，再到“关于”页查看记录 (按键码、是否为模拟按键、是否被处理)，记录不会写入文件。", L"• Blocking (default): a global keyboard hook takes over the chosen keys, so the game and other programs do not receive them. Unchecked = listen-only mode: mouse keys still work, but the keys also reach the game (for example your character moves too when you use WASD).\n• When controlled remotely (Parsec, Chrome Remote Desktop, AnyDesk, ...), the keys are usually \"simulated\" by the remote software, so check \"Accept keys simulated by remote control / other programs\". Some tools send arrow keys without the \"extended\" flag; in that case also check the third option.\n• If the cursor does not move while remote, try \"Simulate mouse input (SendInput)\".\n• Diagnostics: after checking it, press an arrow key / WASD once and read the log in the About page (key code, whether simulated, whether handled). The log is not written to a file.", L"• ブロック (既定): グローバルキーボードフックで選んだキーを取り込み、ゲームなどには届きません。チェックを外すと傍受モード: マウスキーは動作しますが、キーはゲームにも届きます (例: WASD を使うとキャラクターも動きます)。\n• リモート操作 (Parsec、Chrome リモートデスクトップ、AnyDesk など) では、キーはリモートソフトが「シミュレート」して送ることが多いため、「リモート操作 / 他のプログラムが送るキーを受け付ける」をオンにしてください。一部のソフトは「拡張」フラグなしで方向キーを送るので、その場合は 3 つ目もオンにします。\n• リモート中にカーソルが動かない場合は「マウス入力をシミュレート (SendInput)」を試してください。\n• 診断: オンにして方向キー / WASD を一度押し、「バージョン情報」ページの記録 (キーコード、シミュレートかどうか、処理されたか) を確認します。記録はファイルに保存されません。", L"• 차단 (기본): 전역 키보드 후크로 선택한 키를 가로채므로 게임과 다른 프로그램은 이 키를 받지 못합니다. 체크 해제 = 청취 모드: 마우스 키는 동작하지만 키가 게임에도 전달됩니다 (예: WASD를 쓰면 캐릭터도 함께 움직임).\n• 원격 제어 (Parsec, Chrome 원격 데스크톱, AnyDesk 등)로 조작할 때는 키를 원격 소프트웨어가 '시뮬레이션'해서 보내는 경우가 많으므로 '원격 제어 / 다른 프로그램이 보낸 키 허용'을 체크하세요. 일부 소프트웨어는 '확장' 플래그 없이 방향키를 보내므로 그때는 세 번째 항목도 체크하세요.\n• 원격에서 커서가 움직이지 않으면 '마우스 입력 시뮬레이션 (SendInput)'을 시도해 보세요.\n• 진단: 체크한 뒤 방향키 / WASD를 한 번 누르고 정보 페이지의 기록 (키 코드, 시뮬레이션 여부, 처리 여부)을 확인하세요. 기록은 파일에 저장되지 않습니다." },   // MKX_NOTE
+    { L"啟用 / 關閉圖片置頂", L"启用 / 关闭图片置顶", L"Enable / disable pinned images", L"画像の最前面表示の有効 / 無効を切り替え", L"이미지 항상 위에 켜기 / 끄기" },   // DBL_IMG
+    { L"啟用 / 關閉計時工具", L"启用 / 关闭计时工具", L"Enable / disable timer tools", L"タイマーツールの有効 / 無効を切り替え", L"타이머 도구 켜기 / 끄기" },   // DBL_TMR
+    { L"啟用 / 關閉放大鏡", L"启用 / 关闭放大镜", L"Enable / disable magnifier", L"拡大鏡の有効 / 無効を切り替え", L"돋보기 켜기 / 끄기" },   // DBL_MAG
+    { L"啟用 / 關閉滑鼠鍵", L"启用 / 关闭鼠标键", L"Enable / disable mouse keys", L"マウスキーの有効 / 無効を切り替え", L"마우스 키 켜기 / 끄기" },   // DBL_MK
+    { L"啟用 / 關閉畫面鏡像", L"启用 / 关闭画面镜像", L"Enable / disable screen mirror", L"画面ミラーの有効 / 無効を切り替え", L"화면 미러 켜기 / 끄기" },   // DBL_MIR
+    { L"輸入方式進階設定...", L"输入方式高级设置...", L"Advanced input options...", L"入力方式の詳細設定...", L"입력 방식 고급 설정..." },   // MK_ADV
+    { L"« 返回滑鼠鍵", L"« 返回鼠标键", L"« Back to mouse keys", L"« マウスキーに戻る", L"« 마우스 키로 돌아가기" },   // MKX_BACK
 };
 
 static inline const wchar_t* T(int id) { return kStr[id][g_lang - 1]; }
@@ -1533,7 +1567,7 @@ static void LoadOverlaySettings() {
         g_ovSeparator = sb;
         g_ovOrder = ParseOvOrder(ob);
     }
-    g_dblAction = IniInt(L"DoubleClick", 0, 0, 4);
+    g_dblAction = IniInt(L"DoubleClick", 0, 0, 9);
     g_ovLayout = IniInt(L"OvLayout", 0, 0, 1);
     g_ovLimitStyle = IniInt(L"OvLimitStyle", 0, 0, 2);
     g_sndDbg = IniBool(L"SoundDebug", 0);   // 除錯用：記錄聲音相關事件 (見 SndDbgStart)
@@ -1617,7 +1651,6 @@ static void SaveAllSettings() {
     SaveString(L"ClientArgs", GetCachedArgs());
     SaveOverlaySettings();
     SaveInt(L"ImgMaster", g_imgMaster ? 1 : 0);
-    SaveInt(L"ImgLockAll", g_imgLockAll ? 1 : 0);
     ImgSaveMissing();
     TmrSaveMissing();
     MagSaveMissing();
@@ -3746,6 +3779,7 @@ static void UpdateFpsSession() {
 static std::mutex g_dbgMtx;
 static std::string g_cpuDbg;   // CPU / PDH 診斷 (監控執行緒寫入，設定視窗讀取)
 static std::string g_latDbg;   // 網路延遲診斷
+static std::vector<std::string> g_mkDbgLines;   // 滑鼠鍵診斷：最近的按鍵事件 (只在 UI 執行緒讀寫，最多 60 行，不寫入檔案)
 
 // 目前的診斷記錄 (不寫入檔案，只顯示在監控設定視窗，可按「複製」)
 static std::wstring BuildDebugText() {
@@ -3754,6 +3788,10 @@ static std::wstring BuildDebugText() {
         std::lock_guard<std::mutex> lk(g_dbgMtx);
         out += g_cpuDbg;
         out += g_latDbg;
+    }
+    if (!g_mkDbgLines.empty()) {   // 滑鼠鍵診斷 (設定：滑鼠鍵 (輸入方式) > 記錄按鍵事件)
+        out += "mouse keys: recent key events\r\n";
+        for (size_t i = 0; i < g_mkDbgLines.size(); ++i) out += "  " + g_mkDbgLines[i] + "\r\n";
     }
     if (!g_clipDbg.empty()) {   // 滑鼠範圍限制：遊戲最後一次為前景時的判斷細節 (這個函式只在 UI 執行緒呼叫)
         char b[96];
@@ -4925,7 +4963,6 @@ static void ImgSetDefaults(int i) {
 
 static void ImgLoadSettings() {
     g_imgMaster = IniBool(L"ImgMaster", 0);
-    g_imgLockAll = IniBool(L"ImgLockAll", 0);
     g_imgCount = std::max(1, std::min(kImgGroups, (int)GetPrivateProfileIntW(L"Settings", L"ImageCount", 1, g_iniPath.c_str())));
     for (int i = g_imgCount; i < kImgGroups; ++i) ImgSetDefaults(i);   // 沒有用到的組別
     for (int i = 0; i < g_imgCount; ++i) {
@@ -4995,7 +5032,7 @@ static void ImgSaveMissing() {
     }
 }
 
-static bool ImgIsLocked(int i) { return g_imgLockAll || g_img[i].locked; }
+static bool ImgIsLocked(int i) { return g_img[i].locked; }
 
 static bool ImgEnsureGdip() {
     if (g_gdipOn) return true;
@@ -10873,8 +10910,13 @@ struct MkCfg {
     int slowPct;       // Shift 的速度倍率 (%)
     int fastPct;       // Ctrl 的速度倍率 (%)
     bool gameOnly;     // 只在遊戲視窗為前景時接管
+    bool intercept;    // 攔截原本的輸入 (低階鍵盤勾點，吃掉按鍵)；關閉 = 用 Raw Input 旁聽，按鍵仍會送給遊戲
+    bool acceptSim;    // 接受遠端控制 / 其他程式模擬 (SendInput) 的按鍵
+    bool looseExt;     // 模擬的方向鍵不檢查「擴充」旗標 (部分遠端軟體送出的方向鍵沒有這個旗標)
+    int moveMode;      // 游標移動方式：0 = SetCursorPos，1 = SendInput (模擬滑鼠輸入)
+    bool debug;        // 診斷：把按鍵事件記錄在「關於」頁的記錄 (不寫入檔案)
 };
-static MkCfg g_mk = { false, 0, 300, 200, 1200, 1500, 0, true, 25, 300, false };
+static MkCfg g_mk = { false, 0, 300, 200, 1200, 1500, 0, true, 25, 300, false, true, true, true, 0, false };
 
 static void MkLoadSettings() {
     g_mk.master = IniBool(L"MouseKeyMaster", 0);
@@ -10888,6 +10930,11 @@ static void MkLoadSettings() {
     g_mk.slowPct = IniInt(L"MouseKeySlowPercent", 25, kMkSlowMin, kMkSlowMax);
     g_mk.fastPct = IniInt(L"MouseKeyFastPercent", 300, kMkFastMin, kMkFastMax);
     g_mk.gameOnly = IniBool(L"MouseKeyGameOnly", 0);
+    g_mk.intercept = IniBool(L"MouseKeyIntercept", 1);
+    g_mk.acceptSim = IniBool(L"MouseKeyAcceptSimulated", 1);
+    g_mk.looseExt = IniBool(L"MouseKeyLooseExtended", 1);
+    g_mk.moveMode = IniInt(L"MouseKeyMoveMode", 0, 0, 1);
+    g_mk.debug = IniBool(L"MouseKeyDebug", 0);
 }
 
 static void MkSaveAll() {
@@ -10902,6 +10949,11 @@ static void MkSaveAll() {
     SaveInt(L"MouseKeySlowPercent", g_mk.slowPct);
     SaveInt(L"MouseKeyFastPercent", g_mk.fastPct);
     SaveInt(L"MouseKeyGameOnly", g_mk.gameOnly ? 1 : 0);
+    SaveInt(L"MouseKeyIntercept", g_mk.intercept ? 1 : 0);
+    SaveInt(L"MouseKeyAcceptSimulated", g_mk.acceptSim ? 1 : 0);
+    SaveInt(L"MouseKeyLooseExtended", g_mk.looseExt ? 1 : 0);
+    SaveInt(L"MouseKeyMoveMode", g_mk.moveMode);
+    SaveInt(L"MouseKeyDebug", g_mk.debug ? 1 : 0);
 }
 
 static void MkSaveMissing() {
@@ -10916,6 +10968,11 @@ static void MkSaveMissing() {
     if (!IniHasS(L"Settings", L"MouseKeySlowPercent")) SaveInt(L"MouseKeySlowPercent", g_mk.slowPct);
     if (!IniHasS(L"Settings", L"MouseKeyFastPercent")) SaveInt(L"MouseKeyFastPercent", g_mk.fastPct);
     if (!IniHasS(L"Settings", L"MouseKeyGameOnly")) SaveInt(L"MouseKeyGameOnly", g_mk.gameOnly ? 1 : 0);
+    if (!IniHasS(L"Settings", L"MouseKeyIntercept")) SaveInt(L"MouseKeyIntercept", g_mk.intercept ? 1 : 0);
+    if (!IniHasS(L"Settings", L"MouseKeyAcceptSimulated")) SaveInt(L"MouseKeyAcceptSimulated", g_mk.acceptSim ? 1 : 0);
+    if (!IniHasS(L"Settings", L"MouseKeyLooseExtended")) SaveInt(L"MouseKeyLooseExtended", g_mk.looseExt ? 1 : 0);
+    if (!IniHasS(L"Settings", L"MouseKeyMoveMode")) SaveInt(L"MouseKeyMoveMode", g_mk.moveMode);
+    if (!IniHasS(L"Settings", L"MouseKeyDebug")) SaveInt(L"MouseKeyDebug", g_mk.debug ? 1 : 0);
 }
 
 static HHOOK g_mkHook = NULL;
@@ -10950,9 +11007,8 @@ static void MkReset() {
 }
 
 // 這個按鍵是哪個方向 (0 上、1 下、2 左、3 右)；不是所選按鍵組的按鍵回傳 -1
-static int MkDirOf(const KBDLLHOOKSTRUCT* k) {
-    bool ext = (k->flags & LLKHF_EXTENDED) != 0;
-    DWORD vk = k->vkCode;
+// ext = 「擴充」旗標；injected = 其他程式 / 遠端軟體模擬的按鍵
+static int MkDirOf(DWORD vk, bool ext, bool injected) {
     if (g_mk.keySet == 1) {
         if (vk == 'W') return 0;
         if (vk == 'S') return 1;
@@ -10967,7 +11023,9 @@ static int MkDirOf(const KBDLLHOOKSTRUCT* k) {
         if (vk == VK_NUMPAD6) return 3;
     }
     // 方向鍵：獨立的方向鍵有「擴充」旗標；NumLock 關閉時，右方數字鍵 8 2 4 6 會變成沒有擴充旗標的方向鍵
-    if (ext == (g_mk.keySet != 2)) {
+    bool extOk = (ext == (g_mk.keySet != 2));
+    if (!extOk && injected && g_mk.looseExt && g_mk.keySet != 2) extOk = true;   // 部分遠端軟體送出的方向鍵沒有擴充旗標：模擬的按鍵不檢查
+    if (extOk) {
         if (vk == VK_UP) return 0;
         if (vk == VK_DOWN) return 1;
         if (vk == VK_LEFT) return 2;
@@ -10998,10 +11056,32 @@ static double MkSpeedAt(double t) {
     return std::min(v, (double)std::max(g_mk.maxSpeed, g_mk.startSpeed));
 }
 
+// 游標移動：0 = SetCursorPos (精準)；1 = SendInput 的絕對座標移動 (會產生真的滑鼠輸入事件，部分遠端軟體 / 遊戲才看得到)
+static void MkMoveBy(int dx, int dy) {
+    POINT p;
+    if (!GetCursorPos(&p)) return;
+    int nx = p.x + dx, ny = p.y + dy;
+    if (g_mk.moveMode == 1) {
+        int vx = GetSystemMetrics(SM_XVIRTUALSCREEN), vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
+        int vw = GetSystemMetrics(SM_CXVIRTUALSCREEN), vh = GetSystemMetrics(SM_CYVIRTUALSCREEN);
+        if (vw > 0 && vh > 0) {
+            nx = std::max(vx, std::min(vx + vw - 1, nx));
+            ny = std::max(vy, std::min(vy + vh - 1, ny));
+            INPUT in;
+            ZeroMemory(&in, sizeof(in));
+            in.type = INPUT_MOUSE;
+            in.mi.dx = (LONG)(((long long)(nx - vx) * 65536 + vw - 1) / vw);   // 正規化座標 (向上取整才會落在正確的像素)
+            in.mi.dy = (LONG)(((long long)(ny - vy) * 65536 + vh - 1) / vh);
+            in.mi.dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
+            if (SendInput(1, &in, sizeof(INPUT)) == 1) return;
+        }
+    }
+    SetCursorPos(nx, ny);
+}
+
 static void MkTap(int d) {
     static const int dxs[4] = { 0, 0, -1, 1 }, dys[4] = { -1, 1, 0, 0 };
-    POINT p;
-    if (GetCursorPos(&p)) SetCursorPos(p.x + dxs[d], p.y + dys[d]);
+    MkMoveBy(dxs[d], dys[d]);
 }
 
 static void CALLBACK MkTimerProc(HWND, UINT, UINT_PTR, DWORD) {
@@ -11039,52 +11119,156 @@ static void CALLBACK MkTimerProc(HWND, UINT, UINT_PTR, DWORD) {
     if (ix == 0 && iy == 0) return;
     g_mkAccX -= ix;
     g_mkAccY -= iy;
-    POINT p;
-    if (GetCursorPos(&p)) SetCursorPos(p.x + ix, p.y + iy);
+    MkMoveBy(ix, iy);
+}
+
+// 診斷：只記錄可能是滑鼠鍵的按鍵 (方向鍵、WASD、右方數字鍵 8 2 4 6)
+static bool MkIsCandidateVk(DWORD vk) {
+    return vk == VK_UP || vk == VK_DOWN || vk == VK_LEFT || vk == VK_RIGHT || vk == 'W' || vk == 'A' || vk == 'S' || vk == 'D' ||
+           vk == VK_NUMPAD8 || vk == VK_NUMPAD2 || vk == VK_NUMPAD4 || vk == VK_NUMPAD6;
+}
+
+static void MkDbgLog(const char* src, DWORD vk, DWORD scan, bool ext, bool injected, bool down, const char* result) {
+    char b[200];
+    snprintf(b, sizeof(b), "t=%llu %s vk=0x%02X scan=0x%02X ext=%d injected=%d %s -> %s", (unsigned long long)(GetTickCount64() % 1000000ULL), src, (unsigned)vk,
+             (unsigned)scan, ext ? 1 : 0, injected ? 1 : 0, down ? "down" : "up", result);
+    g_mkDbgLines.push_back(b);
+    if (g_mkDbgLines.size() > 60) g_mkDbgLines.erase(g_mkDbgLines.begin(), g_mkDbgLines.begin() + (g_mkDbgLines.size() - 60));
+}
+
+// 共用的按鍵處理 (低階鍵盤勾點與 Raw Input 都呼叫這裡)。回傳 true = 這個事件屬於滑鼠鍵 (攔截模式下要吃掉)
+static bool MkKeyEvent(DWORD vk, DWORD scan, bool ext, bool injected, bool down, const char* src) {
+    const char* why = "ignored: not a mouse key (key set / extended flag)";
+    bool taken = false, repeat = false;
+    int d = -1;
+    if (injected && !g_mk.acceptSim) {
+        why = "ignored: simulated key (option off)";
+    } else {
+        d = MkDirOf(vk, ext, injected);
+    }
+    if (d >= 0) {
+        if (down) {
+            if (g_mkDown[d]) {   // 按住時系統送出的重複按鍵
+                taken = true;
+                repeat = true;
+                why = "repeat";
+            } else if (MkShouldPass()) {
+                why = "passed: Alt/Win held, own window in front, or game not in front";
+            } else {
+                bool first = !MkAnyDown();
+                g_mkDown[d] = true;
+                if (first) {
+                    double now = MkNow();
+                    g_mkHoldStart = now;
+                    g_mkLast = now;
+                    g_mkMoving = false;
+                    g_mkAccX = g_mkAccY = 0;
+                    if (!g_mkTimer) g_mkTimer = SetTimer(NULL, 0, 8, MkTimerProc);
+                }
+                if (!g_mkMoving) MkTap(d);   // 單擊：移動 1 像素
+                taken = true;
+                why = "accepted";
+            }
+        } else {
+            if (g_mkDown[d]) {   // 只處理自己接管的按鍵的放開事件
+                g_mkDown[d] = false;
+                if (!MkAnyDown()) MkReset();
+                taken = true;
+                why = "accepted (release)";
+            } else {
+                why = "release not tracked";
+            }
+        }
+    }
+    if (g_mk.debug && !repeat && MkIsCandidateVk(vk)) MkDbgLog(src, vk, scan, ext, injected, down, why);
+    return taken;
 }
 
 static LRESULT CALLBACK MkKeyboardProc(int code, WPARAM wp, LPARAM lp) {
     if (code == HC_ACTION && lp) {
         const KBDLLHOOKSTRUCT* k = (const KBDLLHOOKSTRUCT*)lp;
-        int d = (k->flags & LLKHF_INJECTED) ? -1 : MkDirOf(k);   // 其他程式模擬的按鍵不處理
-        if (d >= 0) {
-            if (wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN) {
-                if (g_mkDown[d]) return 1;   // 按住時系統送出的重複按鍵：吃掉
-                if (!MkShouldPass()) {
-                    bool first = !MkAnyDown();
-                    g_mkDown[d] = true;
-                    if (first) {
-                        double now = MkNow();
-                        g_mkHoldStart = now;
-                        g_mkLast = now;
-                        g_mkMoving = false;
-                        g_mkAccX = g_mkAccY = 0;
-                        if (!g_mkTimer) g_mkTimer = SetTimer(NULL, 0, 8, MkTimerProc);
-                    }
-                    if (!g_mkMoving) MkTap(d);   // 單擊：移動 1 像素
-                    return 1;
-                }
-            } else if (wp == WM_KEYUP || wp == WM_SYSKEYUP) {
-                if (g_mkDown[d]) {   // 只吃掉自己接管的按鍵的放開事件
-                    g_mkDown[d] = false;
-                    if (!MkAnyDown()) MkReset();
-                    return 1;
-                }
-            }
+        bool down = (wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN), up = (wp == WM_KEYUP || wp == WM_SYSKEYUP);
+        if (down || up) {
+            if (MkKeyEvent(k->vkCode, k->scanCode, (k->flags & LLKHF_EXTENDED) != 0, (k->flags & LLKHF_INJECTED) != 0, down, "hook")) return 1;   // 攔截：吃掉
         }
     }
     return CallNextHookEx(NULL, code, wp, lp);
 }
 
-// 把目前的設定套用：沒啟用就移除勾點 (不佔 CPU)
+// 旁聽模式 (不攔截)：用 Raw Input 接收鍵盤事件，按鍵仍照常送給遊戲與其他程式。
+// 模擬的按鍵 (SendInput / 遠端軟體) 的 hDevice 是 NULL
+static HWND g_mkRawWnd = NULL;
+static bool g_mkRawClass = false;
+
+static LRESULT CALLBACK MkRawProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg == WM_INPUT) {
+        UINT size = 0;
+        if (GetRawInputData((HRAWINPUT)lp, RID_INPUT, NULL, &size, sizeof(RAWINPUTHEADER)) == 0 && size > 0 && size <= 256) {
+            alignas(RAWINPUT) BYTE buf[256];
+            if (GetRawInputData((HRAWINPUT)lp, RID_INPUT, buf, &size, sizeof(RAWINPUTHEADER)) == size) {
+                const RAWINPUT* ri = (const RAWINPUT*)buf;
+                if (ri->header.dwType == RIM_TYPEKEYBOARD && ri->data.keyboard.VKey != 0xFF) {
+                    const RAWKEYBOARD& k = ri->data.keyboard;
+                    MkKeyEvent(k.VKey, k.MakeCode, (k.Flags & RI_KEY_E0) != 0, ri->header.hDevice == NULL, (k.Flags & RI_KEY_BREAK) == 0, "raw");
+                }
+            }
+        }
+    }
+    return DefWindowProcW(h, msg, wp, lp);   // WM_INPUT 必須交給 DefWindowProc 讓系統清理
+}
+
+static bool MkRawStart() {
+    if (g_mkRawWnd) return true;
+    if (!g_mkRawClass) {
+        WNDCLASSEXW wc;
+        ZeroMemory(&wc, sizeof(wc));
+        wc.cbSize = sizeof(wc);
+        wc.lpfnWndProc = MkRawProc;
+        wc.hInstance = g_hInst;
+        wc.lpszClassName = L"MabinogiClientManagerMouseKeyRaw";
+        if (!RegisterClassExW(&wc)) return false;
+        g_mkRawClass = true;
+    }
+    g_mkRawWnd = CreateWindowExW(0, L"MabinogiClientManagerMouseKeyRaw", L"", WS_POPUP, 0, 0, 0, 0, NULL, NULL, g_hInst, NULL);   // 不會顯示的視窗，只用來接收 WM_INPUT
+    if (!g_mkRawWnd) return false;
+    RAWINPUTDEVICE rid;
+    rid.usUsagePage = 0x01;   // 一般桌面
+    rid.usUsage = 0x06;       // 鍵盤
+    rid.dwFlags = RIDEV_INPUTSINK;   // 不在前景也接收
+    rid.hwndTarget = g_mkRawWnd;
+    if (!RegisterRawInputDevices(&rid, 1, sizeof(rid))) {
+        DestroyWindow(g_mkRawWnd);
+        g_mkRawWnd = NULL;
+        return false;
+    }
+    return true;
+}
+
+static void MkRawStop() {
+    if (!g_mkRawWnd) return;
+    RAWINPUTDEVICE rid;
+    rid.usUsagePage = 0x01;
+    rid.usUsage = 0x06;
+    rid.dwFlags = RIDEV_REMOVE;
+    rid.hwndTarget = NULL;
+    RegisterRawInputDevices(&rid, 1, sizeof(rid));
+    DestroyWindow(g_mkRawWnd);
+    g_mkRawWnd = NULL;
+}
+
+// 把目前的設定套用：沒啟用就移除勾點 / Raw Input (不佔 CPU)；攔截模式用低階勾點，旁聽模式用 Raw Input
 static void MkSync() {
     MkReset();
-    if (g_mk.master) {
+    bool wantHook = g_mk.master && g_mk.intercept;
+    bool wantRaw = g_mk.master && !g_mk.intercept;
+    if (wantHook) {
         if (!g_mkHook) g_mkHook = SetWindowsHookExW(WH_KEYBOARD_LL, MkKeyboardProc, g_hInst, 0);
     } else if (g_mkHook) {
         UnhookWindowsHookEx(g_mkHook);
         g_mkHook = NULL;
     }
+    if (wantRaw) MkRawStart();
+    else MkRawStop();
 }
 
 static void MkShutdown() {
@@ -11093,10 +11277,12 @@ static void MkShutdown() {
         UnhookWindowsHookEx(g_mkHook);
         g_mkHook = NULL;
     }
+    MkRawStop();
 }
 
 // 設定視窗的頁面 (左側選單)
-enum SetPage { SP_WINDOW = 0, SP_PRIO, SP_CPU, SP_MON, SP_IMG, SP_TMR, SP_MAG, SP_MK, SP_MIR, SP_OTHER, SP_ABOUT, SP_COUNT };
+enum SetPage { SP_WINDOW = 0, SP_PRIO, SP_CPU, SP_MON, SP_IMG, SP_TMR, SP_MAG, SP_MK, SP_MIR, SP_OTHER, SP_ABOUT, SP_MKX, SP_COUNT };   // SP_MKX (滑鼠鍵的輸入方式進階設定) 不在左側分類清單，由滑鼠鍵頁的按鈕進入
+static const int kSpNavCount = SP_MKX;   // 左側分類清單的項目數
 #define WM_SD_SELPAGE (WM_APP + 10)   // 切換到指定的頁面 (wp = 頁面)
 #define WM_SD_MAGCHANGED (WM_APP + 14)   // 放大鏡：總開關在視窗外被變更 (選單)，重新載入此頁
 #define WM_SD_MKCHANGED (WM_APP + 15)   // 滑鼠鍵：總開關在視窗外被變更 (選單)，重新載入此頁
@@ -11248,6 +11434,7 @@ static bool ReadMonDlg(HWND dlg, OvSettings& s) {
 }
 
 static void ClearDebugText() {
+    g_mkDbgLines.clear();
     {
         std::lock_guard<std::mutex> lk(g_dbgMtx);
         g_cpuDbg.clear();
@@ -11383,7 +11570,7 @@ enum SetDlgIds {
 };
 enum { AB_LOG = 3001, AB_COPY, AB_PAUSE, AB_LINK };
 enum ImgDlgIds {
-    SD_I_MASTER = 6100, SD_I_LOCKALL, SD_I_SEL, SD_I_ENABLE, SD_I_LOCK, SD_I_NAME, SD_I_SRC, SD_I_PATH, SD_I_BROWSE,
+    SD_I_MASTER = 6100, SD_I_SEL, SD_I_ENABLE, SD_I_LOCK, SD_I_NAME, SD_I_SRC, SD_I_PATH, SD_I_BROWSE,
     SD_I_OPACITY, SD_I_SCALE, SD_I_X, SD_I_Y, SD_I_W, SD_I_H, SD_I_FLIP, SD_I_ROT, SD_I_Z, SD_I_FGONLY, SD_I_GIFPAUSE, SD_I_GIFSPEED, SD_I_COLOR, SD_I_COLORSW, SD_I_RESETSIZE, SD_I_ADD, SD_I_DEL
 };
 enum TmrDlgIds {
@@ -11406,7 +11593,7 @@ enum MagDlgIds {
 };
 
 enum MkDlgIds {
-    SD_K_MASTER = 6400, SD_K_SET, SD_K_GAMEONLY, SD_K_HOLD, SD_K_START, SD_K_ACCEL, SD_K_MAX, SD_K_CURVE, SD_K_MODS, SD_K_SLOW, SD_K_FAST
+    SD_K_MASTER = 6400, SD_K_SET, SD_K_GAMEONLY, SD_K_HOLD, SD_K_START, SD_K_ACCEL, SD_K_MAX, SD_K_CURVE, SD_K_MODS, SD_K_SLOW, SD_K_FAST, SD_K_ADV
 };
 
 
@@ -11618,7 +11805,7 @@ static bool CommitSetVals(const SetVals& w, const SetVals& b) {
         WakeEngine();
     }
     // --- 其他 ---
-    if (w.dbl != b.dbl && w.dbl >= 0 && w.dbl <= 4 && w.dbl != g_dblAction) HandleCommand(ID_DBL_BASE + w.dbl);
+    if (w.dbl != b.dbl && w.dbl >= 0 && w.dbl <= 9 && w.dbl != g_dblAction) HandleCommand(ID_DBL_BASE + w.dbl);
     bool langChanged = false;
     if (w.lang != b.lang && w.lang >= UL_AUTO && w.lang <= UL_KO && w.lang != g_langSetting) {
         HandleCommand(ID_LANG_BASE + w.lang);
@@ -11748,7 +11935,6 @@ static void ImgPageLoad(HWND dlg, SetCtx* c) {
     int i = c->imgSel;
     const ImgGroup& g = g_img[i];
     DlgSetChecked(dlg, SD_I_MASTER, g_imgMaster);
-    DlgSetChecked(dlg, SD_I_LOCKALL, g_imgLockAll);
     ImgPageFillSel(dlg, c);
     DlgSetChecked(dlg, SD_I_ENABLE, g.enabled);
     DlgSetChecked(dlg, SD_I_LOCK, g.locked);
@@ -11873,13 +12059,6 @@ static bool ImgPageCommand(HWND dlg, SetCtx* c, int id, int code) {
         if (click) {
             g_imgMaster = DlgChecked(dlg, id);
             SaveInt(L"ImgMaster", g_imgMaster ? 1 : 0);
-            ImgSyncAll();
-        }
-        break;
-    case SD_I_LOCKALL:
-        if (click) {
-            g_imgLockAll = DlgChecked(dlg, id);
-            SaveInt(L"ImgLockAll", g_imgLockAll ? 1 : 0);
             ImgSyncAll();
         }
         break;
@@ -12346,6 +12525,67 @@ static void MkPageInit(HWND dlg) {
 }
 
 // ---------------------------------------------------------------------------
+//  滑鼠鍵 (輸入方式) 頁：攔截 / 旁聽、遠端控制相容選項、游標移動方式、診斷。和滑鼠鍵頁一樣，變更後立即生效並儲存
+// ---------------------------------------------------------------------------
+enum MkxDlgIds { SD_X_INTERCEPT = 7100, SD_X_SIM, SD_X_LOOSE, SD_X_MOVE, SD_X_DEBUG, SD_X_BACK };
+
+static void MkxPageLoad(HWND dlg) {
+    DlgSetChecked(dlg, SD_X_INTERCEPT, g_mk.intercept);
+    DlgSetChecked(dlg, SD_X_SIM, g_mk.acceptSim);
+    DlgSetChecked(dlg, SD_X_LOOSE, g_mk.looseExt);
+    ComboSelectValue(dlg, SD_X_MOVE, g_mk.moveMode, L"?");
+    DlgSetChecked(dlg, SD_X_DEBUG, g_mk.debug);
+    EnableWindow(GetDlgItem(dlg, SD_X_LOOSE), g_mk.acceptSim);   // 只對模擬的按鍵有意義
+}
+
+static bool MkxPageCommand(HWND dlg, int id, int code) {
+    if (id < SD_X_INTERCEPT || id > SD_X_DEBUG) return false;
+    bool click = (code == BN_CLICKED);
+    bool sel = (code == CBN_SELCHANGE);
+    switch (id) {
+    case SD_X_INTERCEPT:
+        if (click) {
+            g_mk.intercept = DlgChecked(dlg, id);
+            MkSaveAll();
+            MkSync();   // 攔截 = 低階鍵盤勾點；不攔截 = Raw Input 旁聽
+        }
+        break;
+    case SD_X_SIM:
+        if (click) {
+            g_mk.acceptSim = DlgChecked(dlg, id);
+            EnableWindow(GetDlgItem(dlg, SD_X_LOOSE), g_mk.acceptSim);
+            MkSaveAll();
+        }
+        break;
+    case SD_X_LOOSE:
+        if (click) {
+            g_mk.looseExt = DlgChecked(dlg, id);
+            MkSaveAll();
+        }
+        break;
+    case SD_X_MOVE:
+        if (sel) {
+            g_mk.moveMode = ComboValue(dlg, id, g_mk.moveMode) == 1 ? 1 : 0;
+            MkSaveAll();
+        }
+        break;
+    case SD_X_DEBUG:
+        if (click) {
+            g_mk.debug = DlgChecked(dlg, id);
+            MkSaveAll();
+        }
+        break;
+    }
+    return true;
+}
+
+static void MkxPageInit(HWND dlg) {
+    ComboAdd(dlg, SD_X_MOVE, T(S_MKX_MOVE_0), 0);
+    ComboAdd(dlg, SD_X_MOVE, T(S_MKX_MOVE_1), 1);
+    MkxPageLoad(dlg);
+}
+
+// ---------------------------------------------------------------------------
 //  倒數/計時器頁：此頁的變更立即生效並寫入 ini (不經過下方的「確定 / 取消 / 套用」)，做法同圖片置頂頁
 //  上方：全域開關與計時器選擇；下方用標籤頁分成「基本」「預先提醒」「結束通知」「結束音效」
 //  音效設定有兩組 (結束音效、預先提醒音效)，各自獨立，控制項的編號為 TSND(組別, 項目)
@@ -12403,7 +12643,7 @@ static void TmrPageFillSel(HWND dlg, SetCtx* c) {
         wsprintfW(b, T(S_TMR_GROUPN), k + 1);
         std::wstring s = b;
         if (!g_tmr[k].name.empty()) {
-            s += L"：";
+            s += L" - ";
             s += g_tmr[k].name;
         }
         ComboAdd(dlg, SD_T_SEL, s.c_str(), k);
@@ -12779,7 +13019,7 @@ static bool TmrPageCommand(HWND dlg, SetCtx* c, int id, int code) {
             wchar_t lb[64];
             wsprintfW(lb, T(S_TMR_GROUPN), i + 1);
             std::wstring label = lb;
-            if (!g.name.empty()) label += L"：" + g.name;
+            if (!g.name.empty()) label += L" - " + g.name;
             wchar_t mb[512];
             wsprintfW(mb, T(S_GRP_DEL_CONFIRM), label.c_str());
             if (MessageBoxW(dlg, mb, L"Mabinogi Client Manager", MB_YESNO | MB_ICONQUESTION) == IDYES) {
@@ -13395,7 +13635,7 @@ static void MirPageInit(HWND dlg, SetCtx* c) {
 static void SelectPage(HWND dlg, SetCtx* c, int page) {
     if (page < 0 || page >= SP_COUNT) page = 0;
     c->page = page;
-    SendDlgItemMessageW(dlg, SD_NAV, LB_SETCURSEL, (WPARAM)page, 0);
+    SendDlgItemMessageW(dlg, SD_NAV, LB_SETCURSEL, (WPARAM)(page == SP_MKX ? SP_MK : page), 0);   // 進階頁沒有自己的分類項目：維持「滑鼠鍵」反白
     for (size_t i = 0; i < c->pageOf.size(); ++i) {
         int pg = c->pageOf[i].second;
         if (pg < 0) continue;
@@ -13504,8 +13744,8 @@ static BOOL CALLBACK HideComboFocusEnum(HWND h, LPARAM) {
 static void SetupSettingsDlg(HWND dlg, SetCtx* c) {
     EnumChildWindows(dlg, HideComboFocusEnum, 0);
     // 左側選單
-    static const int navText[SP_COUNT] = { S_CAT_WINDOW, S_CAT_PRIO, S_CAT_CPU, S_M_MON, S_M_IMG, S_M_TMR, S_M_MAG, S_M_MK, S_M_MIR, S_CAT_OTHER, S_ABOUT_TITLE };
-    for (int i = 0; i < SP_COUNT; ++i) SendDlgItemMessageW(dlg, SD_NAV, LB_ADDSTRING, 0, (LPARAM)T(navText[i]));
+    static const int navText[SP_COUNT] = { S_CAT_WINDOW, S_CAT_PRIO, S_CAT_CPU, S_M_MON, S_M_IMG, S_M_TMR, S_M_MAG, S_M_MK, S_M_MIR, S_CAT_OTHER, S_ABOUT_TITLE, S_M_MKX };
+    for (int i = 0; i < kSpNavCount; ++i) SendDlgItemMessageW(dlg, SD_NAV, LB_ADDSTRING, 0, (LPARAM)T(navText[i]));
     // 遊戲視窗
     ComboAdd(dlg, SD_W_LOCKSTYLE, T(S_LOCKSTYLE_0), 0);
     ComboAdd(dlg, SD_W_LOCKSTYLE, T(S_LOCKSTYLE_1), 1);
@@ -13550,9 +13790,14 @@ static void SetupSettingsDlg(HWND dlg, SetCtx* c) {
     // 其他
     ComboAdd(dlg, SD_O_DBL, T(S_DBL_SETTINGS), 0);
     ComboAdd(dlg, SD_O_DBL, T(S_M_TOGGLE), 1);
-    ComboAdd(dlg, SD_O_DBL, T(S_DBL_CPU), 2);
-    ComboAdd(dlg, SD_O_DBL, T(S_DBL_MON), 3);
-    ComboAdd(dlg, SD_O_DBL, T(S_DBL_TASKBAR), 4);
+    ComboAdd(dlg, SD_O_DBL, T(S_DBL_TASKBAR), 2);
+    ComboAdd(dlg, SD_O_DBL, T(S_DBL_CPU), 3);
+    ComboAdd(dlg, SD_O_DBL, T(S_DBL_MON), 4);
+    ComboAdd(dlg, SD_O_DBL, T(S_DBL_IMG), 5);
+    ComboAdd(dlg, SD_O_DBL, T(S_DBL_TMR), 6);
+    ComboAdd(dlg, SD_O_DBL, T(S_DBL_MAG), 7);
+    ComboAdd(dlg, SD_O_DBL, T(S_DBL_MK), 8);
+    ComboAdd(dlg, SD_O_DBL, T(S_DBL_MIR), 9);
     ComboAdd(dlg, SD_O_LANG, T(S_L_AUTO), UL_AUTO);
     for (int l = UL_ZHTW; l <= UL_KO; ++l) ComboAdd(dlg, SD_O_LANG, LangLabel(l), l);
     LoadSetVals(dlg, c->base);
@@ -13562,6 +13807,7 @@ static void SetupSettingsDlg(HWND dlg, SetCtx* c) {
     TmrConsumeSelReq(dlg, c);
     MagPageInit(dlg, c);
     MkPageInit(dlg);
+    MkxPageInit(dlg);
     MirPageInit(dlg, c);
     // 關於：診斷記錄用等寬字型、連結用底線字型
     c->font = CreateFontW(-MulDiv(9, OverlayDpi(), 72), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
@@ -13631,9 +13877,13 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         SetWindowLongPtrW(dlg, GWLP_USERDATA, (LONG_PTR)c);
         g_setDlg = dlg;
         g_monDlgHwnd = dlg;
-        if (g_iconNormal) {   // 工作列 / Alt+Tab 使用程式圖示
-            SendMessageW(dlg, WM_SETICON, ICON_BIG, (LPARAM)g_iconNormal);
-            SendMessageW(dlg, WM_SETICON, ICON_SMALL, (LPARAM)g_iconNormal);
+        {   // 工作列 / Alt+Tab / 標題列使用程式圖示 (和通知區域圖示同一個圖示檔，依大小各載入一次，共用的圖示不需要釋放)
+            HICON big = g_iconNormal;   // 大圖示 (工作列 / Alt+Tab) 和通知區域用同一張 32x32 的圖，顏色才會一致 (圖示檔裡 48 / 64 的版本顏色比較深)
+            HICON smallIcon = (HICON)LoadImageW(g_hInst, MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_SHARED);
+            if (!big) big = (HICON)LoadImageW(g_hInst, MAKEINTRESOURCEW(1), IMAGE_ICON, 32, 32, LR_SHARED);
+            if (!smallIcon) smallIcon = g_iconNormal;
+            if (big) SendMessageW(dlg, WM_SETICON, ICON_BIG, (LPARAM)big);
+            if (smallIcon) SendMessageW(dlg, WM_SETICON, ICON_SMALL, (LPARAM)smallIcon);
         }
         MirUpdateVisibility();   // 設定視窗開啟 (之後前景改變會再判斷一次)
         SetupSettingsDlg(dlg, c);
@@ -13726,7 +13976,16 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         if (c && ImgPageCommand(dlg, c, id, code)) return TRUE;   // 圖片置頂頁
         if (c && TmrPageCommand(dlg, c, id, code)) return TRUE;   // 倒數/計時器頁
         if (c && MagPageCommand(dlg, c, id, code)) return TRUE;   // 放大鏡頁
+        if (c && code == BN_CLICKED && id == SD_K_ADV) {   // 滑鼠鍵頁：輸入方式進階設定
+            SelectPage(dlg, c, SP_MKX);
+            return TRUE;
+        }
+        if (c && code == BN_CLICKED && id == SD_X_BACK) {   // 進階頁：回到滑鼠鍵頁
+            SelectPage(dlg, c, SP_MK);
+            return TRUE;
+        }
         if (c && MirPageCommand(dlg, c, id, code)) return TRUE;   // 畫面鏡像頁
+        if (c && MkxPageCommand(dlg, id, code)) return TRUE;      // 滑鼠鍵 (輸入方式) 頁
         if (MkPageCommand(dlg, id, code)) return TRUE;   // 滑鼠鍵頁
         if (id == SD_NAV && code == LBN_SELCHANGE) {
             int sel = (int)SendDlgItemMessageW(dlg, SD_NAV, LB_GETCURSEL, 0, 0);
@@ -14010,48 +14269,47 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     auto img = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_IMG, st, x, y, cx, cy, id, cls, text); };
     const DWORD NUMEDIT = HEXEDIT_PLAIN | ES_NUMBER;
     img(CHK, 8, 6, 314, 12, SD_I_MASTER, BTN, T(S_IMG_MASTER));
-    img(CHK, 8, 20, 314, 12, SD_I_LOCKALL, BTN, T(S_IMG_LOCKALL));
-    img(BS_GROUPBOX, 8, 36, 314, 262, NOID, BTN, T(S_IMG_GROUPBOX));
-    img(SS_LEFT, 16, 52, 60, 10, NOID, STC, T(S_IMG_SEL));
-    img(COMBO, 80, 50, 150, 120, SD_I_SEL, CMB, L"");
-    img(BS_PUSHBUTTON | WS_TABSTOP, 234, 49, 38, 14, SD_I_ADD, BTN, T(S_GRP_ADD));
-    img(BS_PUSHBUTTON | WS_TABSTOP, 274, 49, 38, 14, SD_I_DEL, BTN, T(S_GRP_DEL));
-    img(CHK, 16, 68, 90, 12, SD_I_ENABLE, BTN, T(S_IMG_ENABLE));
-    img(CHK, 110, 68, 130, 12, SD_I_LOCK, BTN, T(S_IMG_LOCK));
-    img(SS_LEFT, 16, 86, 60, 10, NOID, STC, T(S_IMG_NAME));
-    img(HEXEDIT_PLAIN, 80, 84, 232, 12, SD_I_NAME, EDT, L"");
-    img(SS_LEFT, 16, 102, 60, 10, NOID, STC, T(S_IMG_SRC));
-    img(COMBO, 80, 100, 150, 80, SD_I_SRC, CMB, L"");
-    img(SS_LEFT, 236, 102, 8, 10, NOID, STC, L"#");
-    img(HEXEDIT_PLAIN, 246, 100, 46, 12, SD_I_COLOR, EDT, L"");
-    img(WS_BORDER | SS_LEFT, 296, 100, 14, 12, SD_I_COLORSW, STC, L"");
-    img(SS_LEFT, 16, 118, 60, 10, NOID, STC, T(S_IMG_PATH));
-    img(HEXEDIT_PLAIN, 80, 116, 178, 12, SD_I_PATH, EDT, L"");
-    img(BS_PUSHBUTTON | WS_TABSTOP, 262, 115, 50, 14, SD_I_BROWSE, BTN, T(S_IMG_BROWSE));
-    img(SS_LEFT, 16, 136, 62, 10, NOID, STC, T(S_IMG_OPACITY));
-    img(NUMEDIT, 80, 134, 32, 12, SD_I_OPACITY, EDT, L"");
-    img(SS_LEFT, 116, 136, 40, 10, NOID, STC, L"(5 ~ 100)");
-    img(SS_LEFT, 170, 136, 70, 10, NOID, STC, T(S_IMG_SCALE));
-    img(NUMEDIT, 244, 134, 36, 12, SD_I_SCALE, EDT, L"");
-    img(SS_LEFT, 16, 156, 10, 10, NOID, STC, L"X");
-    img(HEXEDIT_PLAIN, 28, 154, 40, 12, SD_I_X, EDT, L"");
-    img(SS_LEFT, 78, 156, 10, 10, NOID, STC, L"Y");
-    img(HEXEDIT_PLAIN, 90, 154, 40, 12, SD_I_Y, EDT, L"");
-    img(SS_LEFT, 142, 156, 22, 10, NOID, STC, T(S_IMG_W));
-    img(NUMEDIT, 166, 154, 40, 12, SD_I_W, EDT, L"");
-    img(SS_LEFT, 216, 156, 22, 10, NOID, STC, T(S_IMG_H));
-    img(NUMEDIT, 240, 154, 40, 12, SD_I_H, EDT, L"");
-    img(CHK, 16, 174, 100, 12, SD_I_FLIP, BTN, T(S_IMG_FLIP));
-    img(SS_LEFT, 124, 176, 36, 10, NOID, STC, T(S_IMG_ROT));
-    img(COMBO, 162, 172, 56, 80, SD_I_ROT, CMB, L"");
-    img(SS_LEFT, 16, 196, 150, 10, NOID, STC, T(S_IMG_Z));
-    img(COMBO, 170, 194, 50, 120, SD_I_Z, CMB, L"");
-    img(CHK, 16, 212, 296, 12, SD_I_FGONLY, BTN, T(S_IMG_FGONLY));
-    img(CHK, 16, 228, 130, 12, SD_I_GIFPAUSE, BTN, T(S_IMG_GIFPAUSE));
-    img(SS_LEFT, 150, 230, 62, 10, NOID, STC, T(S_IMG_GIFSPEED));
-    img(COMBO, 214, 226, 98, 100, SD_I_GIFSPEED, CMB, L"");
-    img(BS_PUSHBUTTON | WS_TABSTOP, 16, 246, 130, 14, SD_I_RESETSIZE, BTN, T(S_IMG_RESETSIZE));
-    img(SS_LEFT, 16, 266, 296, 30, NOID, STC, T(S_IMG_NOTE));
+    img(BS_GROUPBOX, 8, 20, 314, 262, NOID, BTN, T(S_IMG_GROUPBOX));
+    img(SS_LEFT, 16, 36, 60, 10, NOID, STC, T(S_IMG_SEL));
+    img(COMBO, 80, 34, 150, 120, SD_I_SEL, CMB, L"");
+    img(BS_PUSHBUTTON | WS_TABSTOP, 234, 33, 38, 14, SD_I_ADD, BTN, T(S_GRP_ADD));
+    img(BS_PUSHBUTTON | WS_TABSTOP, 274, 33, 38, 14, SD_I_DEL, BTN, T(S_GRP_DEL));
+    img(CHK, 16, 52, 90, 12, SD_I_ENABLE, BTN, T(S_IMG_ENABLE));
+    img(CHK, 110, 52, 130, 12, SD_I_LOCK, BTN, T(S_IMG_LOCK));
+    img(SS_LEFT, 16, 70, 60, 10, NOID, STC, T(S_IMG_NAME));
+    img(HEXEDIT_PLAIN, 80, 68, 232, 12, SD_I_NAME, EDT, L"");
+    img(SS_LEFT, 16, 86, 60, 10, NOID, STC, T(S_IMG_SRC));
+    img(COMBO, 80, 84, 150, 80, SD_I_SRC, CMB, L"");
+    img(SS_LEFT, 236, 86, 8, 10, NOID, STC, L"#");
+    img(HEXEDIT_PLAIN, 246, 84, 46, 12, SD_I_COLOR, EDT, L"");
+    img(WS_BORDER | SS_LEFT, 296, 84, 14, 12, SD_I_COLORSW, STC, L"");
+    img(SS_LEFT, 16, 102, 60, 10, NOID, STC, T(S_IMG_PATH));
+    img(HEXEDIT_PLAIN, 80, 100, 178, 12, SD_I_PATH, EDT, L"");
+    img(BS_PUSHBUTTON | WS_TABSTOP, 262, 99, 50, 14, SD_I_BROWSE, BTN, T(S_IMG_BROWSE));
+    img(SS_LEFT, 16, 120, 62, 10, NOID, STC, T(S_IMG_OPACITY));
+    img(NUMEDIT, 80, 118, 32, 12, SD_I_OPACITY, EDT, L"");
+    img(SS_LEFT, 116, 120, 40, 10, NOID, STC, L"(5 ~ 100)");
+    img(SS_LEFT, 170, 120, 70, 10, NOID, STC, T(S_IMG_SCALE));
+    img(NUMEDIT, 244, 118, 36, 12, SD_I_SCALE, EDT, L"");
+    img(SS_LEFT, 16, 140, 10, 10, NOID, STC, L"X");
+    img(HEXEDIT_PLAIN, 28, 138, 40, 12, SD_I_X, EDT, L"");
+    img(SS_LEFT, 78, 140, 10, 10, NOID, STC, L"Y");
+    img(HEXEDIT_PLAIN, 90, 138, 40, 12, SD_I_Y, EDT, L"");
+    img(SS_LEFT, 142, 140, 22, 10, NOID, STC, T(S_IMG_W));
+    img(NUMEDIT, 166, 138, 40, 12, SD_I_W, EDT, L"");
+    img(SS_LEFT, 216, 140, 22, 10, NOID, STC, T(S_IMG_H));
+    img(NUMEDIT, 240, 138, 40, 12, SD_I_H, EDT, L"");
+    img(CHK, 16, 158, 100, 12, SD_I_FLIP, BTN, T(S_IMG_FLIP));
+    img(SS_LEFT, 124, 160, 36, 10, NOID, STC, T(S_IMG_ROT));
+    img(COMBO, 162, 156, 56, 80, SD_I_ROT, CMB, L"");
+    img(SS_LEFT, 16, 180, 150, 10, NOID, STC, T(S_IMG_Z));
+    img(COMBO, 170, 178, 50, 120, SD_I_Z, CMB, L"");
+    img(CHK, 16, 196, 296, 12, SD_I_FGONLY, BTN, T(S_IMG_FGONLY));
+    img(CHK, 16, 212, 130, 12, SD_I_GIFPAUSE, BTN, T(S_IMG_GIFPAUSE));
+    img(SS_LEFT, 150, 214, 62, 10, NOID, STC, T(S_IMG_GIFSPEED));
+    img(COMBO, 214, 210, 98, 100, SD_I_GIFSPEED, CMB, L"");
+    img(BS_PUSHBUTTON | WS_TABSTOP, 16, 230, 130, 14, SD_I_RESETSIZE, BTN, T(S_IMG_RESETSIZE));
+    img(SS_LEFT, 16, 250, 296, 30, NOID, STC, T(S_IMG_NOTE));
 
     // ---- 倒數/計時器 ----
     auto tmr = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_TMR, st, x, y, cx, cy, id, cls, text); };
@@ -14206,30 +14464,44 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     mk(SS_LEFT, 16, 40, 130, 10, NOID, STC, T(S_MK_KEYSET));
     mk(COMBO, 150, 38, 160, 60, SD_K_SET, CMB, L"");
     mk(CHK, 16, 58, 298, 12, SD_K_GAMEONLY, BTN, T(S_MK_GAMEONLY));
-    mk(BS_GROUPBOX, 8, 88, 314, 108, NOID, BTN, T(S_MK_G_HOLD));
+    mk(BS_GROUPBOX, 8, 88, 314, 96, NOID, BTN, T(S_MK_G_HOLD));
     mk(SS_LEFT, 16, 104, 134, 10, NOID, STC, T(S_MK_HOLD_MS));
     mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 102, 44, 12, SD_K_HOLD, EDT, L"");
     mk(SS_LEFT, 204, 104, 100, 10, NOID, STC, L"(50 ~ 2000)");
-    mk(SS_LEFT, 16, 122, 134, 10, NOID, STC, T(S_MK_START));
-    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 120, 44, 12, SD_K_START, EDT, L"");
-    mk(SS_LEFT, 204, 122, 100, 10, NOID, STC, L"(10 ~ 3000)");
-    mk(SS_LEFT, 16, 140, 134, 10, NOID, STC, T(S_MK_ACCEL));
-    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 138, 44, 12, SD_K_ACCEL, EDT, L"");
-    mk(SS_LEFT, 204, 140, 100, 10, NOID, STC, L"(0 ~ 20000)");
-    mk(SS_LEFT, 16, 158, 134, 10, NOID, STC, T(S_MK_MAX));
-    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 156, 44, 12, SD_K_MAX, EDT, L"");
-    mk(SS_LEFT, 204, 158, 100, 10, NOID, STC, L"(50 ~ 10000)");
-    mk(SS_LEFT, 16, 176, 134, 10, NOID, STC, T(S_MK_CURVE));
-    mk(COMBO, 154, 174, 90, 60, SD_K_CURVE, CMB, L"");
-    mk(BS_GROUPBOX, 8, 202, 314, 66, NOID, BTN, T(S_MK_G_MOD));
-    mk(CHK, 16, 216, 298, 12, SD_K_MODS, BTN, T(S_MK_MOD_ENABLE));
-    mk(SS_LEFT, 30, 236, 120, 10, NOID, STC, T(S_MK_SLOW));
-    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 234, 44, 12, SD_K_SLOW, EDT, L"");
-    mk(SS_LEFT, 204, 236, 100, 10, NOID, STC, L"(5 ~ 100)");
-    mk(SS_LEFT, 30, 252, 120, 10, NOID, STC, T(S_MK_FAST));
-    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 250, 44, 12, SD_K_FAST, EDT, L"");
-    mk(SS_LEFT, 204, 252, 100, 10, NOID, STC, L"(100 ~ 1000)");
-    mk(SS_LEFT, 8, 274, 314, 98, NOID, STC, T(S_MK_NOTE));
+    mk(SS_LEFT, 16, 120, 134, 10, NOID, STC, T(S_MK_START));
+    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 118, 44, 12, SD_K_START, EDT, L"");
+    mk(SS_LEFT, 204, 120, 100, 10, NOID, STC, L"(10 ~ 3000)");
+    mk(SS_LEFT, 16, 136, 134, 10, NOID, STC, T(S_MK_ACCEL));
+    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 134, 44, 12, SD_K_ACCEL, EDT, L"");
+    mk(SS_LEFT, 204, 136, 100, 10, NOID, STC, L"(0 ~ 20000)");
+    mk(SS_LEFT, 16, 152, 134, 10, NOID, STC, T(S_MK_MAX));
+    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 150, 44, 12, SD_K_MAX, EDT, L"");
+    mk(SS_LEFT, 204, 152, 100, 10, NOID, STC, L"(50 ~ 10000)");
+    mk(SS_LEFT, 16, 168, 134, 10, NOID, STC, T(S_MK_CURVE));
+    mk(COMBO, 154, 166, 90, 60, SD_K_CURVE, CMB, L"");
+    mk(BS_GROUPBOX, 8, 190, 314, 66, NOID, BTN, T(S_MK_G_MOD));
+    mk(CHK, 16, 204, 298, 12, SD_K_MODS, BTN, T(S_MK_MOD_ENABLE));
+    mk(SS_LEFT, 30, 224, 120, 10, NOID, STC, T(S_MK_SLOW));
+    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 222, 44, 12, SD_K_SLOW, EDT, L"");
+    mk(SS_LEFT, 204, 224, 100, 10, NOID, STC, L"(5 ~ 100)");
+    mk(SS_LEFT, 30, 240, 120, 10, NOID, STC, T(S_MK_FAST));
+    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 238, 44, 12, SD_K_FAST, EDT, L"");
+    mk(SS_LEFT, 204, 240, 100, 10, NOID, STC, L"(100 ~ 1000)");
+    mk(SS_LEFT, 8, 262, 314, 92, NOID, STC, T(S_MK_NOTE));
+    mk(BS_PUSHBUTTON | WS_TABSTOP, 202, 358, 120, 14, SD_K_ADV, BTN, T(S_MK_ADV));   // 輸入方式進階設定：右下角，和進階頁的「返回」按鈕同一列
+
+    // ---- 滑鼠鍵 (輸入方式) ----
+    auto mkx = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_MKX, st, x, y, cx, cy, id, cls, text); };
+    mkx(BS_GROUPBOX, 8, 6, 314, 106, NOID, BTN, T(S_MKX_G_INPUT));
+    mkx(CHK | BS_MULTILINE, 16, 20, 298, 22, SD_X_INTERCEPT, BTN, T(S_MKX_INTERCEPT));
+    mkx(CHK | BS_MULTILINE, 16, 44, 298, 12, SD_X_SIM, BTN, T(S_MKX_SIM));
+    mkx(CHK | BS_MULTILINE, 16, 60, 298, 22, SD_X_LOOSE, BTN, T(S_MKX_LOOSE));
+    mkx(SS_LEFT, 16, 90, 110, 10, NOID, STC, T(S_MKX_MOVE));
+    mkx(COMBO, 130, 88, 180, 60, SD_X_MOVE, CMB, L"");
+    mkx(BS_GROUPBOX, 8, 116, 314, 34, NOID, BTN, T(S_MKX_G_DIAG));
+    mkx(CHK | BS_MULTILINE, 16, 130, 298, 12, SD_X_DEBUG, BTN, T(S_MKX_DEBUG));
+    mkx(SS_LEFT, 8, 156, 314, 196, NOID, STC, T(S_MKX_NOTE));
+    mkx(BS_PUSHBUTTON | WS_TABSTOP, 8, 358, 120, 14, SD_X_BACK, BTN, T(S_MKX_BACK));   // 回到滑鼠鍵頁
 
     // ---- 畫面鏡像 ----
     auto mir = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_MIR, st, x, y, cx, cy, id, cls, text); };
@@ -14367,7 +14639,6 @@ static void BuildMonitorMenu(HMENU parent) {
 static void BuildImageMenu(HMENU parent) {
     HMENU m = CreatePopupMenu();
     AppendMenuW(m, MF_STRING | Chk(g_imgMaster), ID_IMG_MASTER, T(S_IMG_MASTER));
-    AppendMenuW(m, MF_STRING | Chk(g_imgLockAll), ID_IMG_LOCKALL, T(S_IMG_LOCKALL));
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     for (int i = 0; i < g_imgCount; ++i) {
         wchar_t b[64];
@@ -14376,7 +14647,7 @@ static void BuildImageMenu(HMENU parent) {
         if (!g_img[i].name.empty()) {
             std::wstring nm = g_img[i].name;
             for (size_t k = nm.find(L'&'); k != std::wstring::npos; k = nm.find(L'&', k + 2)) nm.insert(k, 1, L'&');   // 選單的 & 是快速鍵符號
-            s += L"：";
+            s += L" - ";
             s += nm;
         }
         AppendMenuW(m, MF_STRING | Chk(g_img[i].enabled), ID_IMG_GROUP_BASE + i, s.c_str());
@@ -14386,9 +14657,26 @@ static void BuildImageMenu(HMENU parent) {
     AppendMenuW(parent, MF_POPUP, (UINT_PTR)m, T(S_M_IMG));
 }
 
+// 選單裡各組別的項目文字：「啟用第N組」加上組別名稱 (和圖片置頂相同的樣式)
+static std::wstring GroupMenuText(int i, const std::wstring& name) {
+    wchar_t b[64];
+    wsprintfW(b, T(S_IMG_GROUP), i + 1);
+    std::wstring s = b;
+    if (!name.empty()) {
+        std::wstring nm = name;
+        for (size_t k = nm.find(L'&'); k != std::wstring::npos; k = nm.find(L'&', k + 2)) nm.insert(k, 1, L'&');   // 選單的 & 是快速鍵符號
+        s += L" - ";
+        s += nm;
+    }
+    return s;
+}
+
 static void BuildTimerMenu(HMENU parent) {
     HMENU m = CreatePopupMenu();
     AppendMenuW(m, MF_STRING | Chk(g_tmrMaster), ID_TMR_MASTER, T(S_TMR_MASTER));
+    AppendMenuW(m, MF_SEPARATOR, 0, NULL);
+    for (int i = 0; i < g_tmrCount; ++i) AppendMenuW(m, MF_STRING | Chk(g_tmr[i].enabled), ID_TMR_GROUP_BASE + i, GroupMenuText(i, g_tmr[i].name).c_str());
+    AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING, ID_TMR_SETTINGS, T(S_TMR_SETTINGS));
     if (TmrAnyMini()) {   // 有計時器正在微型化 / 滑鼠穿透：提供從選單恢復互動的方法
         AppendMenuW(m, MF_SEPARATOR, 0, NULL);
@@ -14440,6 +14728,9 @@ static void HandleMkCommand(int id) {
 static void BuildMirMenu(HMENU parent) {
     HMENU m = CreatePopupMenu();
     AppendMenuW(m, MF_STRING | Chk(g_mirMaster), ID_MIR_MASTER, T(S_MIR_MASTER));
+    AppendMenuW(m, MF_SEPARATOR, 0, NULL);
+    for (int i = 0; i < g_mirCount; ++i) AppendMenuW(m, MF_STRING | Chk(g_mir[i].enabled), ID_MIR_GROUP_BASE + i, GroupMenuText(i, g_mir[i].name).c_str());
+    AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING, ID_MIR_SETTINGS, T(S_MIR_SETTINGS));
     AppendMenuW(parent, MF_POPUP, (UINT_PTR)m, T(S_M_MIR));
 }
@@ -14453,6 +14744,12 @@ static void HandleMirCommand(int id) {
         g_mirMaster = !g_mirMaster;
         g_mirPendMaster = g_mirMaster;   // 設定視窗開啟時，暫存的總開關也一併更新
         SaveInt(L"MirrorMaster", g_mirMaster ? 1 : 0);
+        MirSync();
+    } else if (id >= ID_MIR_GROUP_BASE && id < ID_MIR_GROUP_BASE + g_mirCount) {
+        int i = id - ID_MIR_GROUP_BASE;
+        g_mir[i].enabled = !g_mir[i].enabled;
+        if (i < g_mirPendCount) g_mirPend[i].enabled = g_mir[i].enabled;   // 設定視窗開啟時，暫存的啟用狀態也一併更新
+        SaveIntS(MirSec(i), L"Enabled", g_mir[i].enabled ? 1 : 0);
         MirSync();
     }
     MirNotifyDlg();   // 設定視窗開啟時同步更新畫面上的勾選
@@ -14469,6 +14766,11 @@ static void HandleTimerCommand(int id) {
         TmrSyncAll();
     } else if (id == ID_TMR_RESTORE) {
         TmrRestoreInteraction();
+    } else if (id >= ID_TMR_GROUP_BASE && id < ID_TMR_GROUP_BASE + g_tmrCount) {
+        int i = id - ID_TMR_GROUP_BASE;
+        g_tmr[i].enabled = !g_tmr[i].enabled;
+        TmrSaveAll(i);
+        TmrSync(i);
     }
     TmrNotifyDlg();   // 設定視窗開啟時同步更新畫面上的勾選
 }
@@ -14481,10 +14783,6 @@ static void HandleImageCommand(int id) {
     if (id == ID_IMG_MASTER) {
         g_imgMaster = !g_imgMaster;
         SaveInt(L"ImgMaster", g_imgMaster ? 1 : 0);
-        ImgSyncAll();
-    } else if (id == ID_IMG_LOCKALL) {
-        g_imgLockAll = !g_imgLockAll;
-        SaveInt(L"ImgLockAll", g_imgLockAll ? 1 : 0);
         ImgSyncAll();
     } else if (id >= ID_IMG_GROUP_BASE && id < ID_IMG_GROUP_BASE + g_imgCount) {
         int i = id - ID_IMG_GROUP_BASE;
@@ -14698,6 +14996,38 @@ static void OnTrayDoubleClick() {
         ShowSettingsDialog();
         return;
     }
+    if (a >= 5) {   // 啟用 / 關閉圖片置頂、計時工具、放大鏡、滑鼠鍵、畫面鏡像 (不需要遊戲正在執行)
+        bool before = false, after = false;
+        int name = S_M_IMG;
+        if (a == 5) {
+            before = g_imgMaster;
+            HandleImageCommand(ID_IMG_MASTER);
+            after = g_imgMaster;
+            name = S_M_IMG;
+        } else if (a == 6) {
+            before = g_tmrMaster;
+            HandleTimerCommand(ID_TMR_MASTER);
+            after = g_tmrMaster;
+            name = S_M_TMR;
+        } else if (a == 7) {
+            before = g_mag.master;
+            HandleMagCommand(ID_MAG_MASTER);
+            after = g_mag.master;
+            name = S_M_MAG;
+        } else if (a == 8) {
+            before = g_mk.master;
+            HandleMkCommand(ID_MK_MASTER);
+            after = g_mk.master;
+            name = S_M_MK;
+        } else {
+            before = g_mirMaster;
+            HandleMirCommand(ID_MIR_MASTER);
+            after = g_mirMaster;
+            name = S_M_MIR;
+        }
+        if (after != before) ToastState(name, after);
+        return;
+    }
     if (GetClientPids().empty()) {
         ShowNoGameDialog();
         return;
@@ -14707,18 +15037,18 @@ static void OnTrayDoubleClick() {
         ToggleBorderless();
         if (g_borderless != before) ToastState(S_BORDERLESS, g_borderless);
     } else if (a == 2) {
+        bool before = g_hideTaskbar;
+        HandleCommand(ID_HIDE_TASKBAR);
+        if (g_hideTaskbar != before) ToastState(S_M_HIDE_TASKBAR, g_hideTaskbar);
+    } else if (a == 3) {
         g_cpuEnabled = !g_cpuEnabled;
         SaveInt(L"CpuEnabled", g_cpuEnabled ? 1 : 0);
         WakeEngine();
         ToastState(S_M_LIMIT, g_cpuEnabled);
-    } else if (a == 3) {
+    } else if (a == 4) {
         bool before = g_ovEnabled;
         HandleOverlayCommand(ID_OV_ENABLE);   // 設定視窗開啟時不會切換 (和選單相同)
         if (g_ovEnabled != before) ToastState(S_M_MON, g_ovEnabled);
-    } else if (a == 4) {
-        bool before = g_hideTaskbar;
-        HandleCommand(ID_HIDE_TASKBAR);
-        if (g_hideTaskbar != before) ToastState(S_M_HIDE_TASKBAR, g_hideTaskbar);
     }
 }
 
@@ -15045,9 +15375,14 @@ static void ShowMenu(HWND hwnd) {
     int da = g_dblAction;
     AppendMenuW(dbl, MF_STRING | (da == 0 ? MF_CHECKED : 0), ID_DBL_BASE + 0, T(S_DBL_SETTINGS));
     AppendMenuW(dbl, MF_STRING | (da == 1 ? MF_CHECKED : 0), ID_DBL_BASE + 1, T(S_M_TOGGLE));
-    AppendMenuW(dbl, MF_STRING | (da == 2 ? MF_CHECKED : 0), ID_DBL_BASE + 2, T(S_DBL_CPU));
-    AppendMenuW(dbl, MF_STRING | (da == 3 ? MF_CHECKED : 0), ID_DBL_BASE + 3, T(S_DBL_MON));
-    AppendMenuW(dbl, MF_STRING | (da == 4 ? MF_CHECKED : 0), ID_DBL_BASE + 4, T(S_DBL_TASKBAR));
+    AppendMenuW(dbl, MF_STRING | (da == 2 ? MF_CHECKED : 0), ID_DBL_BASE + 2, T(S_DBL_TASKBAR));
+    AppendMenuW(dbl, MF_STRING | (da == 3 ? MF_CHECKED : 0), ID_DBL_BASE + 3, T(S_DBL_CPU));
+    AppendMenuW(dbl, MF_STRING | (da == 4 ? MF_CHECKED : 0), ID_DBL_BASE + 4, T(S_DBL_MON));
+    AppendMenuW(dbl, MF_STRING | (da == 5 ? MF_CHECKED : 0), ID_DBL_BASE + 5, T(S_DBL_IMG));
+    AppendMenuW(dbl, MF_STRING | (da == 6 ? MF_CHECKED : 0), ID_DBL_BASE + 6, T(S_DBL_TMR));
+    AppendMenuW(dbl, MF_STRING | (da == 7 ? MF_CHECKED : 0), ID_DBL_BASE + 7, T(S_DBL_MAG));
+    AppendMenuW(dbl, MF_STRING | (da == 8 ? MF_CHECKED : 0), ID_DBL_BASE + 8, T(S_DBL_MK));
+    AppendMenuW(dbl, MF_STRING | (da == 9 ? MF_CHECKED : 0), ID_DBL_BASE + 9, T(S_DBL_MIR));
     AppendMenuW(m, MF_POPUP, (UINT_PTR)dbl, T(S_M_DBLCLICK));
 
     HMENU lang = CreatePopupMenu();
@@ -15141,7 +15476,7 @@ static void HandleCommand(int id) {
             unsigned long long nm = (cur ^ (1ULL << (id - ID_AFFCORE_BASE))) & (unsigned long long)g_maskAll;
             if (nm == 0) Notify(T(S_NEED_ONE_CORE));
             else SetAffMask(nm);
-        } else if (id >= ID_DBL_BASE && id <= ID_DBL_BASE + 4) {
+        } else if (id >= ID_DBL_BASE && id <= ID_DBL_BASE + 9) {
             g_dblAction = id - ID_DBL_BASE;
             SaveInt(L"DoubleClick", g_dblAction);
         } else if (id >= ID_OV_ENABLE && id <= ID_OV_LAST) {
