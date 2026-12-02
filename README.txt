@@ -299,7 +299,7 @@ GitHub：https://github.com/WhiteCat0214/ClientManager
       除了「開啟設定頁面」以外，切換後會在通知區域圖示上方短暫顯示該項目已啟用或已關閉。
 
   強制重啟 / 結束遊戲
-      重啟遊戲 (Client.exe)     結束遊戲後用最後一次的路徑與啟動參數重新開啟 (不含官方網頁登入器的 /N: /V: /T: 參數)。
+      重啟遊戲 (Client.exe)     結束遊戲後用最後一次的路徑與啟動參數重新開啟。
       重啟遊戲 (Mabinogi.exe)   結束遊戲後改開同資料夾的啟動器。
       強制結束遊戲              立即結束 Client.exe。
       遊戲沒有在執行時，會使用最後一次記住的路徑 (沒有紀錄時嘗試 C:\Nexon\Mabinogi\Client.exe)。
@@ -321,21 +321,18 @@ GitHub：https://github.com/WhiteCat0214/ClientManager
   結束程式
 
 【設定檔】
-  ClientManager.ini (與 ClientManager.exe 同一個資料夾)，每個數值都標註了功能、可調整範圍與預設值 (圖片置頂的每一組設定在檔案最後面的 [Image1]、[Image2]...，組數由 ImageCount 決定；計時工具的每一組設定在 [Timer1]、[Timer2]...，組數由 TimerCount 決定；畫面鏡像的每一組設定在 [Mirror1]、[Mirror2]...，組數由 MirrorCount 決定)。
+  ClientManager.ini (與 ClientManager.exe 同一個資料夾)，每個數值都標註了功能、可調整範圍與預設值。
   壓縮檔內附的是含完整說明的預設檔 ClientManager.default.ini (程式不會讀取它)，想使用時複製 (或改名) 為
   ClientManager.ini 放在 exe 旁即可；沒有 ClientManager.ini 時，程式會使用預設值並自動建立 (不含說明文字)。
-  升級新版時直接覆蓋 ClientManager.exe，原本的 ClientManager.ini 會保留。程式會記住選單設定、遊戲路徑與啟動參數
-  (官方網頁登入器帶入的 /N: /V: 臨時登入帳號密碼與 /T: 參數不會被儲存)。
-  (設定檔內的說明文字為繁體中文。)
+  升級新版時直接覆蓋 ClientManager.exe，原本的 ClientManager.ini 會保留。程式會記住選單設定、遊戲路徑與啟動參數。
+  (ClientManager.default.ini設定檔內的說明文字為繁體中文)
 
 【其他】
   * 若同時用 Process Lasso 管理 Client.exe 的優先權，請擇一使用，避免互相覆蓋。
   * 若工具被強制結束而遊戲停在暫停狀態或留著藍色圖示，重新執行 ClientManager.exe 或執行 ClientManager.exe /resume 即可解除。
-  * 要正常結束執行中的本工具 (不經過選單)，可執行 ClientManager.exe /exit；build.bat 重新建置前也是用這個方式，
-    必要時才強制結束。
-  * 透過官方網頁登入器啟動遊戲時帶入的 /N:、/V: (臨時登入帳號密碼) 與 /T: (橘子標誌，通常為 /T:gamania) 參數，
-    不會儲存到設定檔，重啟遊戲時也不會帶入。因此用重啟遊戲的方式不會直接進入遊戲，
-    請改用第三方登入器獲得登入帳號密碼後進行登入，或是結束遊戲後自行透過官網啟動遊戲。
+  * 要正常結束執行中的本工具 (不經過選單)，可執行 ClientManager.exe /exit；build.bat 重新建置前也是用這個方式，必要時才強制結束。
+  * 透過官方網頁登入器啟動遊戲時帶入的 /N:、/V: (臨時登入帳號密碼) 與 /T: (橘子標誌，通常為 /T:gamania) 參數，不會儲存到設定檔，
+    重啟遊戲時也不會帶入。因此用重啟遊戲的方式不會直接進入遊戲，請改用第三方登入器獲得登入帳號密碼後進行登入，或是結束遊戲後自行透過官網啟動遊戲。
 
 【版本記錄】
   v1.2.0 (2026-12-01)

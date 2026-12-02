@@ -257,7 +257,7 @@ GitHub：<https://github.com/WhiteCat0214/ClientManager>
 
 | 項目 | 說明 |
 | --- | --- |
-| 重啟遊戲 (Client.exe) | 結束遊戲後用最後一次的路徑與啟動參數重新開啟 (不含官方網頁登入器的 `/N:` `/V:` `/T:` 參數)。 |
+| 重啟遊戲 (Client.exe) | 結束遊戲後用最後一次的路徑與啟動參數重新開啟。 |
 | 重啟遊戲 (Mabinogi.exe) | 結束遊戲後改開同資料夾的啟動器。 |
 | 強制結束遊戲 | 立即結束 `Client.exe`。 |
 
@@ -282,11 +282,10 @@ GitHub：<https://github.com/WhiteCat0214/ClientManager>
 
 ## 設定檔
 
-`ClientManager.ini` (與 `ClientManager.exe` 同一個資料夾)，每個數值都標註了功能、可調整範圍與預設值 (圖片置頂的每一組設定在檔案最後面的 `[Image1]`、`[Image2]`...，組數由 `ImageCount` 決定；計時工具的每一組設定在 `[Timer1]`、`[Timer2]`...，組數由 `TimerCount` 決定；畫面鏡像的每一組設定在 `[Mirror1]`、`[Mirror2]`...，組數由 `MirrorCount` 決定)。程式會記住選單設定、遊戲路徑與啟動參數 (官方網頁登入器帶入的 `/N:` `/V:` 臨時登入帳號密碼與 `/T:` 參數不會被儲存)。(設定檔內的說明文字為繁體中文。)
+`ClientManager.ini` (與 `ClientManager.exe` 同一個資料夾)，每個數值都標註了功能、可調整範圍與預設值。(ClientManager.default.ini設定檔內的說明文字為繁體中文)
 
 - Release 壓縮檔與倉庫內附的是含完整說明的預設檔 `ClientManager.default.ini`，程式不會讀取它；想使用時，複製 (或改名) 為 `ClientManager.ini` 放在 exe 旁即可。
 - 沒有 `ClientManager.ini` 時，程式會使用預設值並自動建立 (不含說明文字)。升級新版時直接覆蓋 `ClientManager.exe` 即可，原本的 `ClientManager.ini` 會保留；新版新增的設定項目請參考 `ClientManager.default.ini`。
-- 設定檔會記錄遊戲路徑與啟動參數；官方網頁登入器帶入的 `/N:`、`/V:` (臨時登入帳號密碼) 與 `/T:` 參數不會被儲存。分享或上傳設定檔前，仍建議先確認內容。
 
 ## 其他
 
