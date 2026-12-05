@@ -489,6 +489,50 @@ enum StrId {
     S_IMG_NOTSET,
     S_IMG_LOADFAIL,
     S_IMG_FILTER,
+    S_IMG_SRC_N,
+    S_NOTE_TITLE,
+    S_NOTE_TIP_EDIT,
+    S_NOTE_TIP_SAVE,
+    S_NOTE_TIP_CANCEL,
+    S_NOTE_EMPTY,
+    S_NOTE_MISSING,
+    S_NOTE_TOOBIG,
+    S_NOTE_FILTER,
+    S_NOTE_SAVE_TITLE,
+    S_NOTE_SAVEFAIL,
+    S_NOTE_ENCCHG,
+    S_NOTE_ASK_SAVE,
+    S_NOTE_ASK_DISCARD,
+    S_NOTE_PATH,
+    S_NOTE_BG,
+    S_NOTE_FG,
+    S_NOTE_FONT,
+    S_NOTE_FSIZE,
+    S_NOTE_WRAP,
+    S_NOTE_BORDER,
+    S_NOTE_BWIDTH,
+    S_NOTE_BCOLOR,
+    S_NOTE_BAUTO,
+    S_NOTE_BS0,
+    S_NOTE_BS1,
+    S_NOTE_BS2,
+    S_NOTE_BS3,
+    S_NOTE_BS4,
+    S_NOTE_BS5,
+    S_NOTE_BS6,
+    S_NOTE_BS7,
+    S_NOTE_RESETSIZE,
+    S_NOTE_RANDOM,
+    S_IMG_KEEPRATIO,
+    S_IMG_CTX_DISABLE,
+    S_IMG_CTX_LOCK,
+    S_IMG_CTX_RESET,
+    S_IMG_CTX_SETTINGS,
+    S_IMG_LARGE_MSG,
+    S_IMG_CTX_UNLOCK,
+    S_IMG_ZHINT,
+    S_NOTE_TIP_OPEN,
+    S_NOTE_EXTCHG,
     S_MON_SETTINGS,
     S_M_TMR,
     S_TMR_MASTER,
@@ -851,7 +895,7 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"內建料理尺 (黑色)", L"内置料理尺 (黑色)", L"Built-in cooking ruler (black)", L"内蔵の料理定規 (黒)", L"내장 요리 자 (검정)" },   // IMG_SRC_B
     { L"內建料理尺 (自訂顏色)", L"内置料理尺 (自定义颜色)", L"Built-in cooking ruler (custom color)", L"内蔵の料理定規 (カスタム色)", L"내장 요리 자 (사용자 색상)" },   // IMG_SRC_C
     { L"自選圖片 (jpg / png / gif)", L"自选图片 (jpg / png / gif)", L"Custom image (jpg / png / gif)", L"画像ファイル (jpg / png / gif)", L"사용자 이미지 (jpg / png / gif)" },   // IMG_SRC_F
-    { L"路徑", L"路径", L"Path", L"パス", L"경로" },   // IMG_PATH
+    { L"圖片路徑", L"图片路径", L"Image path", L"画像のパス", L"이미지 경로" },   // IMG_PATH
     { L"瀏覽...", L"浏览...", L"Browse...", L"参照...", L"찾아보기..." },   // IMG_BROWSE
     { L"不透明度 (%)", L"不透明度 (%)", L"Opacity (%)", L"不透明度 (%)", L"불투명도 (%)" },   // IMG_OPACITY
     { L"縮放比例 (%)", L"缩放比例 (%)", L"Scale (%)", L"拡大率 (%)", L"배율 (%)" },   // IMG_SCALE
@@ -859,17 +903,61 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"高", L"高", L"H", L"高さ", L"높이" },   // IMG_H
     { L"水平翻轉", L"水平翻转", L"Flip horizontally", L"左右反転", L"좌우 반전" },   // IMG_FLIP
     { L"旋轉", L"旋转", L"Rotate", L"回転", L"회전" },   // IMG_ROT
-    { L"層級 (數字越大越上層)", L"层级 (数字越大越靠上)", L"Layer (higher = on top)", L"重なり順 (大きいほど上)", L"레이어 (클수록 위)" },   // IMG_Z
+    { L"層級", L"层级", L"Layer", L"重なり順", L"레이어" },   // IMG_Z
     { L"僅在遊戲視窗為前景時顯示", L"仅在游戏窗口为前台时显示", L"Show only when the game window is in the foreground", L"ゲームウィンドウが前面のときのみ表示", L"게임 창이 전면일 때만 표시" },   // IMG_FGONLY
     { L"暫停 GIF 動畫", L"暂停 GIF 动画", L"Pause GIF animation", L"GIF アニメを一時停止", L"GIF 애니메이션 일시 정지" },   // IMG_GIFPAUSE
     { L"GIF 播放速度", L"GIF 播放速度", L"GIF speed", L"GIF の再生速度", L"GIF 재생 속도" },   // IMG_GIFSPEED
     { L"重置為原始大小", L"重置为原始大小", L"Reset to original size", L"元のサイズに戻す", L"원래 크기로 초기화" },   // IMG_RESETSIZE
-    { L"未鎖定時：拖曳圖片可移動，拖曳四角的控制點可等比例縮放，點一下圖片後可用方向鍵微調 1 像素 (按住 Shift 為 10 像素)。位置以所在螢幕的左上角起算。\n此頁的變更會立即生效並儲存，不需按「確定」。", L"未锁定时：拖动图片可移动，拖动四角的控制点可等比例缩放，点一下图片后可用方向键微调 1 像素 (按住 Shift 为 10 像素)。位置以所在屏幕的左上角起算。\n此页的更改会立即生效并保存，无需点击「确定」。", L"While unlocked: drag the image to move it, drag a corner handle to resize it proportionally, and click the image then use the arrow keys to nudge it 1 px (Shift = 10 px). Positions are measured from the top-left of the screen the image is on.\nChanges on this page apply and are saved immediately; OK is not needed.", L"固定していないとき：画像をドラッグして移動、四隅のハンドルをドラッグして縦横比を保ったまま拡大縮小、画像をクリックしてから矢印キーで 1 ピクセル単位で微調整できます (Shift で 10 ピクセル)。位置は画像があるモニターの左上が基準です。\nこのページの変更は即時に反映・保存され、「OK」は不要です。", L"고정하지 않았을 때: 이미지를 끌어 이동하고, 모서리 핸들을 끌어 비율을 유지한 채 크기를 조절하며, 이미지를 클릭한 뒤 방향키로 1픽셀씩 미세 조정할 수 있습니다 (Shift = 10픽셀). 위치는 이미지가 있는 모니터의 왼쪽 위 기준입니다.\n이 페이지의 변경 사항은 즉시 적용·저장되며 '확인'이 필요 없습니다." },   // IMG_NOTE
+    { L"未鎖定時：拖曳可移動，拖曳邊緣可縮放，點一下後可用方向鍵微調 1 像素 (按住 Shift 為 10 像素)。位置以所在螢幕的左上角起算。\n在圖片 / 便利貼上按右鍵可停用此組、鎖定 / 解除鎖定、重設大小或開啟設定；已鎖定時，按住 Ctrl 再按右鍵。\n此頁的變更會立即生效並儲存，不需按「確定」。", L"未锁定时：拖动可移动，拖动边缘可缩放，点一下后可用方向键微调 1 像素 (按住 Shift 为 10 像素)。位置以所在屏幕的左上角起算。\n在图片 / 便利贴上按右键可停用此组、锁定 / 解除锁定、重置大小或打开设置；已锁定时，按住 Ctrl 再按右键。\n此页的更改会立即生效并保存，无需点击「确定」。", L"While unlocked: drag to move, drag an edge to resize, and click then use the arrow keys to nudge 1 px (Shift = 10 px). Positions are measured from the top-left of the screen it is on.\nRight-click an image or note to disable the group, lock / unlock it, reset its size or open the settings; while it is locked, hold Ctrl and right-click.\nChanges on this page apply and are saved immediately; OK is not needed.", L"固定していないとき：ドラッグで移動、縁をドラッグでサイズ変更、クリックしてから矢印キーで 1 ピクセル単位で微調整できます (Shift で 10 ピクセル)。位置は表示先モニターの左上が基準です。\n画像 / 付箋を右クリックすると、このグループの無効化、固定 / 固定解除、サイズのリセット、設定を開くことができます。固定中は Ctrl を押しながら右クリックしてください。\nこのページの変更は即時に反映・保存され、「OK」は不要です。", L"고정하지 않았을 때: 끌어서 이동하고, 가장자리를 끌어 크기를 조절하며, 클릭한 뒤 방향키로 1픽셀씩 미세 조정할 수 있습니다 (Shift = 10픽셀). 위치는 해당 모니터의 왼쪽 위 기준입니다.\n이미지/메모지를 마우스 오른쪽 버튼으로 클릭하면 이 그룹 사용 안 함, 고정/고정 해제, 크기 초기화, 설정 열기를 할 수 있습니다. 고정 중에는 Ctrl을 누른 채 오른쪽 버튼을 클릭하세요.\n이 페이지의 변경 사항은 즉시 적용·저장되며 '확인'이 필요 없습니다." },   // IMG_NOTE
     { L"圖片遺失：%s", L"图片丢失：%s", L"Image missing: %s", L"画像が見つかりません：%s", L"이미지를 찾을 수 없음: %s" },   // IMG_MISSING
     { L"請在設定中重新指定圖片", L"请在设置中重新指定图片", L"Please choose the image again in Settings", L"設定で画像を指定し直してください", L"설정에서 이미지를 다시 지정하세요" },   // IMG_MISSING2
     { L"尚未選擇圖片", L"尚未选择图片", L"No image selected", L"画像が未選択です", L"이미지가 선택되지 않음" },   // IMG_NOTSET
     { L"第 %d 組的圖片無法載入：\n%s\n請到「設定」的「圖片置頂」頁重新指定圖片。", L"第 %d 组的图片无法加载：\n%s\n请到「设置」的「图片置顶」页重新指定图片。", L"The image of group %d could not be loaded:\n%s\nPlease choose it again on the Pinned images page in Settings.", L"グループ %d の画像を読み込めませんでした：\n%s\n「設定」の「画像の最前面表示」ページで指定し直してください。", L"그룹 %d의 이미지를 불러올 수 없습니다:\n%s\n'설정'의 '이미지 항상 위에' 페이지에서 다시 지정하세요." },   // IMG_LOADFAIL
     { L"圖片檔 (jpg / png / gif)", L"图片文件 (jpg / png / gif)", L"Image files (jpg / png / gif)", L"画像ファイル (jpg / png / gif)", L"이미지 파일 (jpg / png / gif)" },   // IMG_FILTER
+    { L"文字便利貼 (txt)", L"文字便利贴 (txt)", L"Text sticky note (txt)", L"テキスト付箋 (txt)", L"텍스트 메모지 (txt)" },   // IMG_SRC_N
+    { L"便利貼", L"便利贴", L"Note", L"付箋", L"메모지" },   // NOTE_TITLE
+    { L"編輯文字", L"编辑文字", L"Edit text", L"テキストを編集", L"텍스트 편집" },   // NOTE_TIP_EDIT
+    { L"儲存並完成 (Ctrl+S)", L"保存并完成 (Ctrl+S)", L"Save and finish (Ctrl+S)", L"保存して完了 (Ctrl+S)", L"저장하고 완료 (Ctrl+S)" },   // NOTE_TIP_SAVE
+    { L"取消編輯 (Esc)", L"取消编辑 (Esc)", L"Cancel editing (Esc)", L"編集をキャンセル (Esc)", L"편집 취소 (Esc)" },   // NOTE_TIP_CANCEL
+    { L"(尚未選擇文字檔)\n解除鎖定後按編輯圖示即可輸入文字", L"(尚未选择文本文件)\n解除锁定后点击编辑图标即可输入文字", L"(No text file selected)\nUnlock the note and click the edit icon to type", L"(テキストファイル未選択)\n固定を解除して編集アイコンを押すと入力できます", L"(텍스트 파일이 선택되지 않음)\n고정을 해제하고 편집 아이콘을 누르면 입력할 수 있습니다" },   // NOTE_EMPTY
+    { L"找不到文字檔：%s", L"找不到文本文件：%s", L"Text file not found: %s", L"テキストファイルが見つかりません：%s", L"텍스트 파일을 찾을 수 없음: %s" },   // NOTE_MISSING
+    { L"檔案過大，只顯示前 %d 字 (無法編輯)", L"文件过大，只显示前 %d 字 (无法编辑)", L"File too large: showing only the first %d characters (read-only)", L"ファイルが大きすぎます：先頭の %d 文字のみ表示 (編集不可)", L"파일이 너무 큼: 처음 %d자만 표시 (편집 불가)" },   // NOTE_TOOBIG
+    { L"文字檔 (*.txt)", L"文本文件 (*.txt)", L"Text files (*.txt)", L"テキストファイル (*.txt)", L"텍스트 파일 (*.txt)" },   // NOTE_FILTER
+    { L"儲存便利貼文字", L"保存便利贴文字", L"Save note text", L"付箋のテキストを保存", L"메모지 텍스트 저장" },   // NOTE_SAVE_TITLE
+    { L"無法儲存文字檔：\n%s", L"无法保存文本文件：\n%s", L"Could not save the text file:\n%s", L"テキストファイルを保存できません：\n%s", L"텍스트 파일을 저장할 수 없습니다:\n%s" },   // NOTE_SAVEFAIL
+    { L"原檔案的編碼無法表示全部文字，已改存為 UTF-8。", L"原文件的编码无法表示全部文字，已改存为 UTF-8。", L"The file's original encoding cannot represent all of the text, so it was saved as UTF-8.", L"元のエンコードでは一部の文字を表せないため、UTF-8 で保存しました。", L"원래 파일의 인코딩으로 모든 글자를 표현할 수 없어 UTF-8로 저장했습니다." },   // NOTE_ENCCHG
+    { L"便利貼「%s」的內容尚未儲存，要儲存嗎？", L"便利贴「%s」的内容尚未保存，要保存吗？", L"The note \"%s\" has unsaved changes. Save them?", L"付箋「%s」の内容が保存されていません。保存しますか？", L"메모지 '%s'의 내용이 저장되지 않았습니다. 저장하시겠습니까?" },   // NOTE_ASK_SAVE
+    { L"放棄目前的修改？", L"放弃当前的修改？", L"Discard your changes?", L"変更を破棄しますか？", L"변경 사항을 취소하시겠습니까?" },   // NOTE_ASK_DISCARD
+    { L"文字檔路徑", L"文本文件路径", L"Text file", L"テキストファイル", L"텍스트 파일" },   // NOTE_PATH
+    { L"背景顏色", L"背景颜色", L"Background", L"背景色", L"배경색" },   // NOTE_BG
+    { L"文字顏色", L"文字颜色", L"Text color", L"文字色", L"글자색" },   // NOTE_FG
+    { L"字型", L"字体", L"Font", L"フォント", L"글꼴" },   // NOTE_FONT
+    { L"大小", L"大小", L"Size", L"サイズ", L"크기" },   // NOTE_FSIZE
+    { L"自動換行", L"自动换行", L"Wrap text", L"折り返し", L"자동 줄바꿈" },   // NOTE_WRAP
+    { L"邊框", L"边框", L"Border", L"枠", L"테두리" },   // NOTE_BORDER
+    { L"粗細", L"粗细", L"Width", L"太さ", L"두께" },   // NOTE_BWIDTH
+    { L"邊框顏色", L"边框颜色", L"Border color", L"枠の色", L"테두리색" },   // NOTE_BCOLOR
+    { L"(空白 = 自動)", L"(留空 = 自动)", L"(blank = auto)", L"(空白 = 自動)", L"(비워 두면 자동)" },   // NOTE_BAUTO
+    { L"無", L"无", L"None", L"なし", L"없음" },   // NOTE_BS0
+    { L"細線框", L"细线框", L"Thin line", L"細線", L"가는 선" },   // NOTE_BS1
+    { L"圓角卡片", L"圆角卡片", L"Rounded card", L"角丸カード", L"둥근 카드" },   // NOTE_BS2
+    { L"便利貼紙", L"便利贴纸", L"Sticky paper", L"付箋紙", L"메모지" },   // NOTE_BS3
+    { L"膠帶", L"胶带", L"Tape", L"テープ", L"테이프" },   // NOTE_BS4
+    { L"圖釘", L"图钉", L"Pushpin", L"画鋲", L"압정" },   // NOTE_BS5
+    { L"縫線", L"缝线", L"Stitched", L"ステッチ", L"스티치" },   // NOTE_BS6
+    { L"雙線", L"双线", L"Double line", L"二重線", L"이중선" },   // NOTE_BS7
+    { L"重設為預設樣式", L"重置为默认样式", L"Reset to default style", L"既定のスタイルに戻す", L"기본 스타일로 초기화" },   // NOTE_RESETSIZE
+    { L"隨機顏色", L"随机颜色", L"Random color", L"ランダムな色", L"무작위 색" },   // NOTE_RANDOM
+    { L"等比例", L"等比例", L"Keep ratio", L"縦横比を維持", L"비율 유지" },   // IMG_KEEPRATIO
+    { L"停用此組", L"停用此组", L"Disable this group", L"このグループを無効にする", L"이 그룹 사용 안 함" },   // IMG_CTX_DISABLE
+    { L"鎖定位置 (滑鼠穿透)", L"锁定位置 (鼠标穿透)", L"Lock position (click-through)", L"位置を固定 (クリック透過)", L"위치 고정 (마우스 통과)" },   // IMG_CTX_LOCK
+    { L"重設大小", L"重置大小", L"Reset size", L"サイズをリセット", L"크기 초기화" },   // IMG_CTX_RESET
+    { L"開啟設定...", L"打开设置...", L"Open settings...", L"設定を開く...", L"설정 열기..." },   // IMG_CTX_SETTINGS
+    { L"所選圖片的大小 (%d × %d) 超過所在螢幕畫面的 1/4。\n\n是：先縮小後套用 (縮小為 %d%%，約佔畫面的 1/4)\n否：以原始大小套用\n取消：不更換圖片", L"所选图片的大小 (%d × %d) 超过所在屏幕画面的 1/4。\n\n是：先缩小后应用 (缩小为 %d%%，约占画面的 1/4)\n否：以原始大小应用\n取消：不更换图片", L"The selected image (%d x %d) is larger than 1/4 of the screen it is on.\n\nYes: shrink it first and apply it (to %d%%, about 1/4 of the screen)\nNo: apply it at its original size\nCancel: keep the current image", L"選択した画像 (%d × %d) が、表示先の画面の 1/4 より大きくなっています。\n\nはい：縮小して適用 (%d%%、画面の約 1/4)\nいいえ：元のサイズで適用\nキャンセル：画像を変更しない", L"선택한 이미지(%d × %d)가 해당 화면의 1/4보다 큽니다.\n\n예: 축소해서 적용 (%d%%, 화면의 약 1/4)\n아니요: 원래 크기로 적용\n취소: 이미지를 변경하지 않음" },   // IMG_LARGE_MSG
+    { L"解除鎖定", L"解除锁定", L"Unlock position", L"位置の固定を解除", L"위치 고정 해제" },   // IMG_CTX_UNLOCK
+    { L"(數字越大越上層)", L"(数字越大越靠上)", L"(higher = on top)", L"(大きいほど上)", L"(클수록 위)" },   // IMG_ZHINT
+    { L"以預設程式開啟文字檔", L"用默认程序打开文本文件", L"Open the text file with the default program", L"既定のプログラムでテキストファイルを開く", L"기본 프로그램으로 텍스트 파일 열기" },   // NOTE_TIP_OPEN
+    { L"文字檔在編輯期間已被其他程式修改過。\n\n是：以目前編輯的內容覆寫\n否：先不要儲存，繼續編輯", L"文本文件在编辑期间已被其他程序修改过。\n\n是：以当前编辑的内容覆盖\n否：先不要保存，继续编辑", L"The text file was modified by another program while you were editing.\n\nYes: overwrite it with what you are editing\nNo: do not save yet and keep editing", L"編集中に、テキストファイルが他のプログラムで変更されました。\n\nはい：編集中の内容で上書き\nいいえ：まだ保存せず編集を続ける", L"편집하는 동안 다른 프로그램이 텍스트 파일을 수정했습니다.\n\n예: 편집 중인 내용으로 덮어쓰기\n아니요: 아직 저장하지 않고 계속 편집" },   // NOTE_EXTCHG
     { L"效能監控設定...", L"效能监控设置...", L"Performance monitor settings...", L"パフォーマンスモニターの設定...", L"성능 모니터 설정..." },   // MON_SETTINGS
     { L"計時工具", L"计时工具", L"Timer tools", L"タイマーツール", L"타이머 도구" },   // M_TMR
     { L"啟用計時工具", L"启用计时工具", L"Enable timer tools", L"タイマーツールを有効にする", L"타이머 도구 사용" },   // TMR_MASTER
@@ -4809,12 +4897,12 @@ static void StopMonitor() {
 //  圖片置頂 (料理尺)：最多 10 組，每組一個獨立的分層視窗 (WS_EX_LAYERED，每個像素獨立 Alpha)
 //  * 圖片以 GDI+ 解碼：靜態圖片轉成 32bpp 預乘 Alpha 位圖後就釋放檔案串流；GIF 保留串流，每個影格播放時才解碼
 //  * 選擇檔案後不複製，只記錄原始路徑；檔案遺失時顯示占位框
-//  * 未鎖定：半透明深色背景 + 四角縮放控制點，可拖曳 / 縮放 / 方向鍵微調；鎖定：沒有背景與控制點，整個視窗滑鼠穿透
+//  * 未鎖定：半透明深色背景，可拖曳 / 邊緣縮放 / 方向鍵微調；鎖定：沒有背景，整個視窗滑鼠穿透
 //  * 只有「啟用 + 總開關開啟」的組別才會建立視窗並載入圖片；其餘不佔用記憶體與 CPU
 //  * 只在 UI 執行緒使用
 // ===========================================================================
 static const int kImgGroups = 10;
-static const int kImgPad = 10;                         // 未鎖定時，圖片四周留給縮放控制點的邊 (像素)
+static const int kImgPad = 10;                         // 未鎖定時，圖片四周留給邊緣縮放的邊 (像素)
 static const int kImgMinShort = 4;                     // 縮放後短邊的最小像素數
 static const int kImgMinLong = 24;                     // 縮放後長邊的最小像素數
 static const int kImgMaxSide = 7680;                   // 縮放後單邊的最大像素數
@@ -4836,15 +4924,27 @@ static const char* const kRulerHex[9] = {
 struct ImgGroup {
     // ---- 設定 (存入 ClientManager.ini 的 [ImageN]) ----
     bool enabled, locked, fgOnly, flipH, gifPaused;
-    int source;        // 0 = 內建料理尺 (白)，1 = 內建料理尺 (黑)，2 = 內建料理尺 (自訂顏色)，3 = 自選圖片
+    int source;        // 0 = 內建料理尺 (白)，1 = 內建料理尺 (黑)，2 = 內建料理尺 (自訂顏色)，3 = 自選圖片，4 = 文字便利貼
     unsigned int rulerColor;   // source = 2 時的顏色 (0xRRGGBB)
     int opacity;       // 5 ~ 100 (%)
-    int scale;         // 縮放比例 (%)，相對於旋轉後的原始大小
+    int scale;         // 縮放比例 (%)，相對於旋轉後的原始大小；長寬不等比例時只代表寬
+    bool keepRatio;    // 長寬等比例 (取消後寬 / 高可各自調整)
+    int scaleH;        // 長寬不等比例時，高的縮放比例 (%)；等比例時與 scale 相同
     int rot;           // 0 / 90 / 180 / 270 (順時針)
     int gifSpeed;      // GIF 播放速度 (%)
     int z;             // 層級：0 = 最底層 ... 9 = 最上層 (10 組各佔一個，不重複)
     int x, y;          // 圖片左上角，相對於所在螢幕左上角 (像素)
     std::wstring name, path, monitor;
+    // ---- 文字便利貼 (source = 4) 的設定 ----
+    int noteW, noteH;               // 便利貼本體大小 (不含未鎖定時的外圈與標題列)
+    unsigned int noteBg, noteFg;    // 背景色 / 文字色 (0xRRGGBB)
+    std::wstring noteFont, notePath;   // 字型名稱 / 文字檔路徑
+    int noteFontPt;                 // 字體大小 (pt)
+    bool noteWrap;                  // 自動換行
+    int noteBorder;                 // 邊框樣式 0 ~ 7
+    bool noteBorderAuto;            // 邊框顏色：自動 (由背景色推算)
+    unsigned int noteBorderC;       // 自訂的邊框顏色
+    int noteBorderW;                // 邊框粗細 1 ~ 6
     // ---- 執行階段 ----
     HWND hwnd;
     Gdiplus::Bitmap* bmp;
@@ -4858,10 +4958,53 @@ struct ImgGroup {
     HGDIOBJ oldBmp;
     void* bits;
     int dibW, dibH;
+    // 文字便利貼的執行階段狀態
+    std::wstring noteText;          // 從文字檔讀入的內容 (換行一律 \r\n)
+    int noteState;                  // 0 = 已讀取，1 = 尚未選擇文字檔，2 = 找不到檔案
+    int noteEnc;                    // 檔案編碼：0 = UTF-8，1 = UTF-8 (BOM)，2 = UTF-16 LE，3 = UTF-16 BE，4 = ANSI
+    bool noteEolLF, noteTooBig;     // 原檔的換行是 LF / 檔案過大只顯示前段
+    FILETIME noteMtime;
+    ULONGLONG noteSize;
+    int scrollX, scrollY;           // 捲動位置 (像素)，不存檔
+    int noteTotW, noteTotH, noteViewW, noteViewH, noteLineH;   // 上次繪製時的文字總大小 / 可視大小 / 行高
+    bool notePass;                  // 鎖定時是否讓滑鼠穿透 (滑鼠在捲動條上或按住 Ctrl 時暫時不穿透)
+    HWND noteEdit, noteEditCtl;     // 編輯中的輸入視窗 / 裡面的輸入框
+    bool noteEditWrap;              // 輸入框建立時的自動換行設定 (編輯中改變設定時，要重建輸入框)
+    unsigned int noteEditBg, noteEditFg;   // 編輯中使用的顏色 / 字型 (設定改變時要同步更新輸入視窗)
+    std::wstring noteEditFont;
+    int noteEditPt;
+    int noteEditRgnKey;             // 編輯視窗目前套用的外形 (便利貼紙：挖掉折角方塊) 的識別值，0 = 沒有
+    bool noteHover;                 // 滑鼠在便利貼上 (鎖定時：按住 Ctrl 且滑鼠在便利貼上)：才顯示細捲動條
+    bool noteVOn, noteHOn;          // 文字超出 (需要垂直 / 水平捲動條)
+    int probeW, probeH, probeFrames;   // 設定頁用：群組沒有載入時探測到的圖片大小 / 影格數
+    std::wstring probeSig;
+    HBRUSH noteBrush;
+    HFONT noteHFont;
+    int noteEditTotW;               // 編輯中：最寬一行的寬度 (不換行時的水平捲動條用)
+    bool noteEditDirty;
+    RECT vTrack, vThumb, hTrack, hThumb;   // 細捲動條的位置 (視窗座標，空矩形 = 沒有)
+    int sbDrag, sbOff;              // 正在拖曳的捲動條：0 = 無，1 = 垂直，2 = 水平；抓住滑塊的位置
+    RECT noteIconRc[3];
+    int noteIconKind[3];            // 0 = 編輯，1 = 儲存，2 = 取消
+    int noteIconN, noteHot, noteDown;
     ImgGroup() : enabled(false), locked(false), fgOnly(false), flipH(false), gifPaused(false),
-                 source(0), rulerColor(0xFFFFFFu), opacity(100), scale(100), rot(0), gifSpeed(100), z(0), x(100), y(100),
+                 source(0), rulerColor(0xFFFFFFu), opacity(100), scale(100), keepRatio(true), scaleH(100), rot(0), gifSpeed(100), z(0), x(100), y(100),
+                 noteW(240), noteH(160), noteBg(0xFFF2A8u), noteFg(0u), noteFontPt(14), noteWrap(true), noteBorder(3),
+                 noteBorderAuto(true), noteBorderC(0u), noteBorderW(1),
                  hwnd(NULL), bmp(NULL), stream(NULL), srcW(0), srcH(0), frames(1), frame(0),
-                 missing(false), loaded(false), shown(false), dc(NULL), dib(NULL), oldBmp(NULL), bits(NULL), dibW(0), dibH(0) {}
+                 missing(false), loaded(false), shown(false), dc(NULL), dib(NULL), oldBmp(NULL), bits(NULL), dibW(0), dibH(0),
+                 noteState(1), noteEnc(0), noteEolLF(false), noteTooBig(false), noteSize(0), scrollX(0), scrollY(0),
+                 noteTotW(0), noteTotH(0), noteViewW(0), noteViewH(0), noteLineH(16), notePass(true),
+                 noteEdit(NULL), noteEditCtl(NULL), noteEditWrap(true), noteEditBg(0), noteEditFg(0), noteEditPt(0), noteEditRgnKey(0), noteHover(false), noteVOn(false), noteHOn(false), probeW(0), probeH(0), probeFrames(1), noteBrush(NULL), noteHFont(NULL), noteEditTotW(0), noteEditDirty(false),
+                 sbDrag(0), sbOff(0), noteIconN(0), noteHot(-1), noteDown(-1) {
+        ZeroMemory(&noteMtime, sizeof(noteMtime));
+        ZeroMemory(&vTrack, sizeof(vTrack));
+        ZeroMemory(&vThumb, sizeof(vThumb));
+        ZeroMemory(&hTrack, sizeof(hTrack));
+        ZeroMemory(&hThumb, sizeof(hThumb));
+        ZeroMemory(noteIconRc, sizeof(noteIconRc));
+        noteIconKind[0] = noteIconKind[1] = noteIconKind[2] = 0;
+    }
 };
 
 static ImgGroup g_img[kImgGroups];
@@ -4955,6 +5098,8 @@ static void ImgSetDefaults(int i) {
     g.rulerColor = 0xFFFFFFu;
     g.opacity = 100;
     g.scale = 100;
+    g.keepRatio = true;
+    g.scaleH = 100;
     g.rot = 0;
     g.gifSpeed = 100;
     g.z = i;
@@ -4963,6 +5108,18 @@ static void ImgSetDefaults(int i) {
     g.name.clear();
     g.path.clear();
     g.monitor.clear();
+    g.noteW = 240;
+    g.noteH = 160;
+    g.noteBg = 0xFFF2A8u;
+    g.noteFg = 0u;
+    g.noteFont = L"Microsoft JhengHei";
+    g.noteFontPt = 14;
+    g.noteWrap = true;
+    g.noteBorder = 3;
+    g.noteBorderAuto = true;
+    g.noteBorderC = 0u;
+    g.noteBorderW = 1;
+    g.notePath.clear();
 }
 
 static void ImgLoadSettings() {
@@ -4977,11 +5134,13 @@ static void ImgLoadSettings() {
         g.locked = IniIntS(s, L"Locked", 0, 0, 1) != 0;
         g.fgOnly = IniIntS(s, L"FgOnly", 0, 0, 1) != 0;
         g.name = IniStrS(s, L"Name", 40);
-        g.source = IniIntS(s, L"Source", g.source, 0, 3);
+        g.source = IniIntS(s, L"Source", g.source, 0, 4);
         g.rulerColor = ParseHexColor(IniStrS(s, L"RulerColor", 16), 0xFFFFFFu);
         g.path = IniStrS(s, L"Path", 1000);
         g.opacity = IniIntS(s, L"Opacity", 100, 5, 100);
         g.scale = IniIntS(s, L"Scale", 100, 1, 10000);   // 實際的範圍在載入圖片後，依圖片大小修正
+        g.keepRatio = IniIntS(s, L"KeepRatio", 1, 0, 1) != 0;
+        g.scaleH = g.keepRatio ? g.scale : IniIntS(s, L"ScaleH", g.scale, 1, 10000);
         g.monitor = IniStrS(s, L"Monitor", 60);
         g.x = IniIntS(s, L"X", g.x, -100000, 100000);
         g.y = IniIntS(s, L"Y", g.y, -100000, 100000);
@@ -4990,6 +5149,24 @@ static void ImgLoadSettings() {
         g.gifPaused = IniIntS(s, L"GifPaused", 0, 0, 1) != 0;
         g.gifSpeed = IniIntS(s, L"GifSpeed", 100, 10, 1000);
         g.z = IniIntS(s, L"Z", i, 0, g_imgCount - 1);
+        g.notePath = IniStrS(s, L"NotePath", 1000);
+        g.noteW = IniIntS(s, L"NoteW", 240, 20, 20000);
+        g.noteH = IniIntS(s, L"NoteH", 160, 20, 20000);
+        g.noteBg = ParseHexColor(IniStrS(s, L"NoteBg", 16), 0xFFF2A8u);
+        g.noteFg = ParseHexColor(IniStrS(s, L"NoteFg", 16), 0u);
+        g.noteFont = IniStrS(s, L"NoteFont", 64);
+        if (g.noteFont.empty()) g.noteFont = L"Microsoft JhengHei";
+        g.noteFontPt = IniIntS(s, L"NoteFontSize", 14, 6, 200);
+        g.noteWrap = IniIntS(s, L"NoteWrap", 1, 0, 1) != 0;
+        g.noteBorder = IniIntS(s, L"NoteBorder", 3, 0, 7);
+        {
+            std::wstring bc = IniStrS(s, L"NoteBorderColor", 16);
+            bool okc = false;
+            unsigned int v = ParseHexColor(bc, 0u, &okc);
+            g.noteBorderAuto = !okc;
+            g.noteBorderC = okc ? v : 0u;
+        }
+        g.noteBorderW = IniIntS(s, L"NoteBorderWidth", 1, 0, 6);
     }
     int order[kImgGroups];   // 層級必須是 0 ~ (組數 - 1) 的排列：重複或缺少時依目前順序重新編號
     ImgZOrder(order);
@@ -5008,6 +5185,8 @@ static void ImgSaveAll(int i) {
     SaveStringS(s, L"Path", g.path);
     SaveIntS(s, L"Opacity", g.opacity);
     SaveIntS(s, L"Scale", g.scale);
+    SaveIntS(s, L"KeepRatio", g.keepRatio ? 1 : 0);
+    SaveIntS(s, L"ScaleH", g.keepRatio ? g.scale : g.scaleH);
     SaveStringS(s, L"Monitor", g.monitor);
     SaveIntS(s, L"X", g.x);
     SaveIntS(s, L"Y", g.y);
@@ -5016,6 +5195,17 @@ static void ImgSaveAll(int i) {
     SaveIntS(s, L"GifPaused", g.gifPaused ? 1 : 0);
     SaveIntS(s, L"GifSpeed", g.gifSpeed);
     SaveIntS(s, L"Z", g.z);
+    SaveStringS(s, L"NotePath", g.notePath);
+    SaveIntS(s, L"NoteW", g.noteW);
+    SaveIntS(s, L"NoteH", g.noteH);
+    SaveStringS(s, L"NoteBg", HexColorText(g.noteBg));
+    SaveStringS(s, L"NoteFg", HexColorText(g.noteFg));
+    SaveStringS(s, L"NoteFont", g.noteFont);
+    SaveIntS(s, L"NoteFontSize", g.noteFontPt);
+    SaveIntS(s, L"NoteWrap", g.noteWrap ? 1 : 0);
+    SaveIntS(s, L"NoteBorder", g.noteBorder);
+    SaveStringS(s, L"NoteBorderColor", g.noteBorderAuto ? std::wstring() : HexColorText(g.noteBorderC));
+    SaveIntS(s, L"NoteBorderWidth", g.noteBorderW);
 }
 
 // 拖曳 / 縮放 / 方向鍵後只更新位置與大小
@@ -5026,6 +5216,11 @@ static void ImgSaveGeom(int i) {
     SaveIntS(s, L"X", g.x);
     SaveIntS(s, L"Y", g.y);
     SaveIntS(s, L"Scale", g.scale);
+    SaveIntS(s, L"ScaleH", g.keepRatio ? g.scale : g.scaleH);
+    if (g.source == 4) {
+        SaveIntS(s, L"NoteW", g.noteW);
+        SaveIntS(s, L"NoteH", g.noteH);
+    }
 }
 
 // 設定檔裡還沒有的組別，補上完整的預設值 (已經有的不動，保留使用者加的註解)
@@ -5074,7 +5269,293 @@ static Gdiplus::Bitmap* ImgMakeRuler(unsigned int rgb) {
     return b;
 }
 
+// ===========================================================================
+//  文字便利貼 (來源 = 4)：常數、視窗四周的邊、大小限制、文字檔讀寫
+// ===========================================================================
+static const int kNoteM = 8;            // 未鎖定時，便利貼左 / 右 / 下方的外圈寬度 (兼作縮放區)
+static const int kNoteTop = 24;         // 未鎖定時，便利貼上方的標題列高度
+static const int kNoteEdge = 4;         // 標題列最上面這幾個像素是「上緣」縮放區
+static const int kNoteIcon = 16;        // 標題列圖示的大小
+static const int kNoteGut = 8;          // 細捲動條所在的窄欄寬度 (固定保留)
+static const int kNoteDefW = 240, kNoteDefH = 160;   // 預設大小
+static const int kNoteMaxChars = 50000; // 文字檔最多讀入的字數
+
+static void NoteEditReposition(int i);
+static bool NoteEditForceEnd(int i);
+static void NoteHookUpdate();
+static void NoteTipHide();
+
+// 視窗四周多出來的邊：鎖定 = 0；未鎖定時圖片四周 kImgPad，便利貼左右下 kNoteM、上方 kNoteTop (標題列)
+// 便利貼的膠帶 / 圖釘有一半在外面：鎖定 (沒有標題列) 時，視窗上方多留這麼多像素
+static int NoteDecoTop(const ImgGroup& g) { return (g.noteBorder == 4 || g.noteBorder == 5) ? 8 : 0; }
+
+static void ImgPads(int i, int* l, int* t, int* r, int* b) {
+    const ImgGroup& g = g_img[i];
+    if (ImgIsLocked(i)) {
+        *l = *r = *b = 0;
+        *t = (g.source == 4) ? NoteDecoTop(g) : 0;
+        return;
+    }
+    if (g.source == 4) {
+        *l = *r = *b = kNoteM;
+        *t = kNoteTop;
+        return;
+    }
+    *l = *t = *r = *b = kImgPad;
+}
+
+// 邊框樣式佔用的內縮 (文字與便利貼邊緣的距離)
+// 便利貼紙：上緣深色橫條的高度 (粗細 x 3 像素，0 = 沒有橫條)
+static int NoteBandH(const ImgGroup& g) { return std::min(18, g.noteBorderW * 3); }
+
+// 文字區與邊緣的距離。下方與右方各有一條 8 px 的捲動條窄欄 (固定保留)，所以上方多留同樣的 8 px，讓文字可視範圍的上下邊界等高
+static void NoteInsets(const ImgGroup& g, int* l, int* t, int* r, int* b) {
+    int bw = g.noteBorderW;
+    switch (g.noteBorder) {
+    case 1: *l = *r = *b = bw + 6; *t = bw + 6 + kNoteGut; break;
+    case 2: *l = *r = *b = bw + 8; *t = bw + 8 + kNoteGut; break;
+    case 3: *l = 8; *t = std::max(13, NoteBandH(g) + 5); *r = 5; *b = 5; break;   // 捲動條窄欄的中心對齊右下角翻角方塊 (18 px) 的中心 (下方窄欄固定保留，不管有沒有自動換行)
+    case 4: *l = 8; *t = 18; *r = 8; *b = 8; break;
+    case 5: *l = 8; *t = 16; *r = 8; *b = 8; break;
+    case 6: *l = *r = *b = bw + 9; *t = bw + 9 + kNoteGut; break;
+    case 7: *l = *r = *b = bw * 3 + 7; *t = bw * 3 + 7 + kNoteGut; break;
+    default: *l = *r = *b = 6; *t = 6 + kNoteGut; break;
+    }
+}
+
+static void NoteMinSize(const ImgGroup& g, int* mw, int* mh) {
+    int l, t, r, b;
+    NoteInsets(g, &l, &t, &r, &b);
+    *mw = std::max(60, l + r + kNoteGut + 24);
+    *mh = std::max(40, t + b + 20 + kNoteGut);
+}
+
+// 修正大小與位置：便利貼必須完整位於所在螢幕內
+static void NoteClamp(int i) {
+    ImgGroup& g = g_img[i];
+    RECT mon = MonitorRectByName(g.monitor);
+    int mw = mon.right - mon.left, mh = mon.bottom - mon.top;
+    int minW, minH;
+    NoteMinSize(g, &minW, &minH);
+    g.noteW = std::max(minW, std::min(std::max(minW, mw), g.noteW));
+    g.noteH = std::max(minH, std::min(std::max(minH, mh), g.noteH));
+    if (g.noteW <= mw) g.x = std::max(0, std::min(g.x, mw - g.noteW));
+    if (g.noteH <= mh) g.y = std::max(0, std::min(g.y, mh - g.noteH));
+}
+
+// 「重設為預設」：便利貼的大小與外觀 (背景色 / 文字色 / 字型 / 字體大小 / 自動換行 / 邊框) 回到預設值；名稱、位置、不透明度、文字檔路徑不動
+static void NoteResetStyle(ImgGroup& g) {
+    g.noteW = kNoteDefW;
+    g.noteH = kNoteDefH;
+    g.noteBg = 0xFFF2A8u;
+    g.noteFg = 0u;
+    g.noteFont = L"Microsoft JhengHei";
+    g.noteFontPt = 14;
+    g.noteWrap = true;
+    g.noteBorder = 3;
+    g.noteBorderAuto = true;
+    g.noteBorderC = 0u;
+    g.noteBorderW = 1;
+    g.scrollX = g.scrollY = 0;
+}
+
+static bool NoteStatFile(const std::wstring& path, FILETIME* ft, ULONGLONG* size) {
+    WIN32_FILE_ATTRIBUTE_DATA d;
+    if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &d)) return false;
+    if (d.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) return false;
+    *ft = d.ftLastWriteTime;
+    *size = ((ULONGLONG)d.nFileSizeHigh << 32) | d.nFileSizeLow;
+    return true;
+}
+
+// 讀取文字檔：辨識 UTF-8 (含 / 不含 BOM)、UTF-16、其他視為 ANSI；換行一律轉成 \r\n；超過 kNoteMaxChars 字時只取前段
+static bool NoteReadFile(const std::wstring& path, std::wstring& out, int* enc, bool* lf, bool* tooBig) {
+    HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    LARGE_INTEGER sz;
+    if (!GetFileSizeEx(h, &sz) || sz.QuadPart < 0) {
+        CloseHandle(h);
+        return false;
+    }
+    LONGLONG cap = (LONGLONG)kNoteMaxChars * 4 + 16;
+    DWORD want = (DWORD)std::min<LONGLONG>(sz.QuadPart, cap);
+    std::vector<BYTE> buf((size_t)want + 4);
+    DWORD rd = 0;
+    if (want > 0 && !ReadFile(h, buf.data(), want, &rd, NULL)) {
+        CloseHandle(h);
+        return false;
+    }
+    CloseHandle(h);
+    bool truncated = sz.QuadPart > (LONGLONG)rd;
+    std::wstring w;
+    int e = 0;
+    size_t off = 0;
+    if (rd >= 3 && buf[0] == 0xEF && buf[1] == 0xBB && buf[2] == 0xBF) {
+        e = 1;
+        off = 3;
+    } else if (rd >= 2 && buf[0] == 0xFF && buf[1] == 0xFE) {
+        e = 2;
+        off = 2;
+    } else if (rd >= 2 && buf[0] == 0xFE && buf[1] == 0xFF) {
+        e = 3;
+        off = 2;
+    }
+    if (e == 2 || e == 3) {
+        size_t n = (rd - off) / 2;
+        w.resize(n);
+        for (size_t k = 0; k < n; ++k) {
+            unsigned a = buf[off + 2 * k], b = buf[off + 2 * k + 1];
+            w[k] = (wchar_t)(e == 2 ? (a | (b << 8)) : ((a << 8) | b));
+        }
+    } else {
+        const char* p = (const char*)buf.data() + off;
+        int len = (int)(rd - off);
+        if (len > 0) {
+            int n = 0, useLen = len;
+            if (e == 1) {
+                n = MultiByteToWideChar(CP_UTF8, 0, p, len, NULL, 0);
+            } else {
+                for (int t = 0; t <= (truncated ? 3 : 0) && len - t > 0; ++t) {
+                    n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, p, len - t, NULL, 0);
+                    if (n > 0) {
+                        useLen = len - t;
+                        break;
+                    }
+                }
+            }
+            if (n > 0) {
+                w.resize((size_t)n);
+                MultiByteToWideChar(CP_UTF8, 0, p, useLen, &w[0], n);
+            } else {
+                e = 4;
+                n = MultiByteToWideChar(CP_ACP, 0, p, len, NULL, 0);
+                if (n > 0) {
+                    w.resize((size_t)n);
+                    MultiByteToWideChar(CP_ACP, 0, p, len, &w[0], n);
+                }
+            }
+        }
+    }
+    if (!w.empty() && w[0] == 0xFEFF) w.erase(0, 1);
+    bool big = truncated;
+    if ((int)w.size() > kNoteMaxChars) {
+        w.resize((size_t)kNoteMaxChars);
+        big = true;
+    }
+    if (big && !w.empty() && w[w.size() - 1] >= 0xD800 && w[w.size() - 1] <= 0xDBFF) w.resize(w.size() - 1);
+    bool lfOnly = false;
+    size_t pos = w.find(L'\n');
+    if (pos != std::wstring::npos) lfOnly = (pos == 0 || w[pos - 1] != L'\r');
+    out.clear();
+    out.reserve(w.size() + w.size() / 16 + 8);
+    for (size_t k = 0; k < w.size(); ++k) {
+        wchar_t c = w[k];
+        if (c == L'\r') {
+            if (k + 1 < w.size() && w[k + 1] == L'\n') ++k;
+            out += L"\r\n";
+        } else if (c == L'\n') {
+            out += L"\r\n";
+        } else if (c == 0) {
+            out.push_back(L' ');
+        } else {
+            out.push_back(c);
+        }
+    }
+    *enc = e;
+    *lf = lfOnly;
+    *tooBig = big;
+    return true;
+}
+
+// 寫入文字檔 (text 的換行是 \r\n)：enc / lf 沿用原檔；ANSI 無法表示全部文字時改存 UTF-8 (含 BOM)，實際使用的編碼回傳在 usedEnc
+static bool NoteWriteFile(const std::wstring& path, const std::wstring& text, int enc, bool lf, int* usedEnc) {
+    std::wstring t;
+    if (lf) {
+        t.reserve(text.size());
+        for (size_t k = 0; k < text.size(); ++k) {
+            if (text[k] == L'\r' && k + 1 < text.size() && text[k + 1] == L'\n') continue;
+            t.push_back(text[k]);
+        }
+    } else {
+        t = text;
+    }
+    std::string bytes;
+    int use = enc;
+    if (use == 4) {
+        int n = t.empty() ? 0 : WideCharToMultiByte(CP_ACP, 0, t.c_str(), (int)t.size(), NULL, 0, NULL, NULL);
+        BOOL usedDef = FALSE;
+        if (n > 0) {
+            bytes.resize((size_t)n);
+            WideCharToMultiByte(CP_ACP, 0, t.c_str(), (int)t.size(), &bytes[0], n, NULL, &usedDef);
+        }
+        if (usedDef) {
+            use = 1;
+            bytes.clear();
+        }
+    }
+    if (use == 2 || use == 3) {
+        if (use == 2) bytes += "\xFF\xFE";
+        else bytes += "\xFE\xFF";
+        for (size_t k = 0; k < t.size(); ++k) {
+            unsigned v = (unsigned)t[k];
+            if (use == 2) {
+                bytes.push_back((char)(v & 0xFF));
+                bytes.push_back((char)((v >> 8) & 0xFF));
+            } else {
+                bytes.push_back((char)((v >> 8) & 0xFF));
+                bytes.push_back((char)(v & 0xFF));
+            }
+        }
+    } else if (use == 0 || use == 1) {
+        if (use == 1) bytes += "\xEF\xBB\xBF";
+        int n = t.empty() ? 0 : WideCharToMultiByte(CP_UTF8, 0, t.c_str(), (int)t.size(), NULL, 0, NULL, NULL);
+        if (n > 0) {
+            size_t base = bytes.size();
+            bytes.resize(base + (size_t)n);
+            WideCharToMultiByte(CP_UTF8, 0, t.c_str(), (int)t.size(), &bytes[base], n, NULL, NULL);
+        }
+    }
+    HANDLE h = CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    DWORD wr = 0;
+    BOOL ok = bytes.empty() ? TRUE : WriteFile(h, bytes.data(), (DWORD)bytes.size(), &wr, NULL);
+    CloseHandle(h);
+    if (!ok || wr != (DWORD)bytes.size()) return false;
+    *usedEnc = use;
+    return true;
+}
+
+// 重新讀取這一組的文字檔，更新狀態 (找不到檔案或尚未選擇時不算失敗，便利貼上會顯示提示)
+static bool NoteLoadFile(int i) {
+    ImgGroup& g = g_img[i];
+    g.noteText.clear();
+    g.noteTooBig = false;
+    g.noteEnc = 0;
+    g.noteEolLF = false;
+    g.noteState = 1;
+    g.noteMtime.dwLowDateTime = g.noteMtime.dwHighDateTime = 0;
+    g.noteSize = 0;
+    if (g.notePath.empty()) return true;
+    FILETIME ft;
+    ULONGLONG sz = 0;
+    g.noteState = 2;
+    if (!NoteStatFile(g.notePath, &ft, &sz)) return true;
+    std::wstring t;
+    int enc = 0;
+    bool lf = false, big = false;
+    if (!NoteReadFile(g.notePath, t, &enc, &lf, &big)) return true;
+    g.noteText = t;
+    g.noteEnc = enc;
+    g.noteEolLF = lf;
+    g.noteTooBig = big;
+    g.noteState = 0;
+    g.noteMtime = ft;
+    g.noteSize = sz;
+    return true;
+}
+
 static std::wstring ImgSigOf(const ImgGroup& g) {
+    if (g.source == 4) return L"N|" + g.notePath;
     if (g.source == 3) return L"F|" + g.path;
     if (g.source == 2) return L"B2|" + HexColorText(g.rulerColor);
     return g.source == 1 ? L"B1" : L"B0";
@@ -5215,6 +5696,7 @@ static bool ImgLoad(int i) {
     ImgFreeImage(i);
     g.loaded = true;
     g.loadedSig = ImgSigOf(g);
+    if (g.source == 4) return NoteLoadFile(i);
     if (g.source != 3) {
         Gdiplus::Bitmap* b = ImgMakeRuler(g.source == 1 ? 0x000000u : (g.source == 2 ? g.rulerColor : 0xFFFFFFu));
         if (!b) {
@@ -5234,24 +5716,42 @@ static bool ImgLoad(int i) {
     return true;
 }
 
-static bool ImgIsPlaceholder(const ImgGroup& g) { return g.missing || !g.bmp; }
+static bool ImgIsPlaceholder(const ImgGroup& g) { return g.source != 4 && (g.missing || !g.bmp); }
 
 // 旋轉後、縮放比例 100% 時的大小；占位框使用固定大小
 static void ImgBaseSize(int i, int* bw, int* bh) {
     const ImgGroup& g = g_img[i];
-    if (ImgIsPlaceholder(g)) {
-        *bw = kImgPlaceholderW;
-        *bh = kImgPlaceholderH;
+    if (g.source == 4) {
+        *bw = g.noteW;
+        *bh = g.noteH;
         return;
     }
     int w = g.srcW, h = g.srcH;
+    if (ImgIsPlaceholder(g)) {
+        if (!g.hwnd && g.probeW > 0 && g.probeH > 0) {   // 群組沒有載入 (沒啟用 / 總開關關閉)：用設定頁探測到的大小
+            w = g.probeW;
+            h = g.probeH;
+        } else {
+            *bw = kImgPlaceholderW;
+            *bh = kImgPlaceholderH;
+            return;
+        }
+    }
     if (g.rot == 90 || g.rot == 270) std::swap(w, h);
     *bw = std::max(1, w);
     *bh = std::max(1, h);
 }
 
+// 垂直方向的縮放比例：等比例時與水平相同
+static int ImgScaleV(const ImgGroup& g) { return g.keepRatio ? g.scale : g.scaleH; }
+
 static void ImgDispSize(int i, int* w, int* h) {
     const ImgGroup& g = g_img[i];
+    if (g.source == 4) {
+        *w = g.noteW;
+        *h = g.noteH;
+        return;
+    }
     int bw, bh;
     ImgBaseSize(i, &bw, &bh);
     if (ImgIsPlaceholder(g)) {
@@ -5260,7 +5760,7 @@ static void ImgDispSize(int i, int* w, int* h) {
         return;
     }
     *w = std::max(1, MulDiv(bw, g.scale, 100));
-    *h = std::max(1, MulDiv(bh, g.scale, 100));
+    *h = std::max(1, MulDiv(bh, ImgScaleV(g), 100));
 }
 
 // 縮放比例下限：避免縮到看不見 (短邊至少 4 像素、長邊至少 24 像素，而且不低於 10%)
@@ -5294,21 +5794,51 @@ static POINT ImgScreenPos(int i) {
     return p;
 }
 
+// 長寬不等比例時：單一方向的縮放比例範圍 (縮放後至少 kImgMinShort 像素，單邊不超過 kImgMaxSide)
+static int ImgAxisMin(int base) { return (int)std::min<long long>(100, std::max<long long>(1, (100LL * kImgMinShort + base - 1) / base)); }
+static int ImgAxisMax(int base) { return (int)std::max<long long>(ImgAxisMin(base), std::min<long long>(1000, 100LL * kImgMaxSide / base)); }
+
 // 修正縮放比例與位置：圖片 (縮放後) 必須完整位於所在螢幕內；圖片本身 (100%) 比螢幕大時不限制位置
 static void ImgClamp(int i) {
     ImgGroup& g = g_img[i];
+    if (g.source == 4) {
+        NoteClamp(i);
+        return;
+    }
     bool ph = ImgIsPlaceholder(g);
-    int mn = ImgMinScale(i), mx = ImgMaxScale(i);
-    if (!ph) g.scale = std::max(mn, std::min(mx, g.scale));
-    RECT mon = MonitorRectByName(g.monitor);
-    int mw = mon.right - mon.left, mh = mon.bottom - mon.top;
     int bw, bh;
     ImgBaseSize(i, &bw, &bh);
-    if (bw > mw || bh > mh) return;
+    int mn = ImgMinScale(i), mx = ImgMaxScale(i);
     if (!ph) {
-        int fit = (int)std::min<long long>(100LL * mw / bw, 100LL * mh / bh);
-        if (g.scale > fit) g.scale = std::max(mn, fit);
+        if (g.keepRatio) {
+            g.scale = std::max(mn, std::min(mx, g.scale));
+        } else {
+            g.scale = std::max(ImgAxisMin(bw), std::min(ImgAxisMax(bw), g.scale));
+            g.scaleH = std::max(ImgAxisMin(bh), std::min(ImgAxisMax(bh), g.scaleH));
+            double px = (double)bw * g.scale / 100.0 * (double)bh * g.scaleH / 100.0;
+            if (px > (double)kImgMaxPixels) {   // 像素數太多 (記憶體)：兩個方向一起縮小
+                double f = std::sqrt((double)kImgMaxPixels / px);
+                g.scale = std::max(ImgAxisMin(bw), (int)(g.scale * f));
+                g.scaleH = std::max(ImgAxisMin(bh), (int)(g.scaleH * f));
+            }
+        }
     }
+    RECT mon = MonitorRectByName(g.monitor);
+    int mw = mon.right - mon.left, mh = mon.bottom - mon.top;
+    if (bw > mw || bh > mh) {
+        if (g.keepRatio) g.scaleH = g.scale;
+        return;
+    }
+    if (!ph) {
+        if (g.keepRatio) {
+            int fit = (int)std::min<long long>(100LL * mw / bw, 100LL * mh / bh);
+            if (g.scale > fit) g.scale = std::max(mn, fit);
+        } else {
+            g.scale = std::min(g.scale, std::max(ImgAxisMin(bw), (int)(100LL * mw / bw)));
+            g.scaleH = std::min(g.scaleH, std::max(ImgAxisMin(bh), (int)(100LL * mh / bh)));
+        }
+    }
+    if (g.keepRatio) g.scaleH = g.scale;
     int dw, dh;
     ImgDispSize(i, &dw, &dh);
     if (dw <= mw) g.x = std::max(0, std::min(g.x, mw - dw));
@@ -5320,11 +5850,636 @@ static std::wstring ImgFileName(const std::wstring& p) {
     return (k == std::wstring::npos) ? p : p.substr(k + 1);
 }
 
+// ---- 設定頁用：不載入圖片就取得大小 ----
+// 只讀檔頭 (不解碼全部影格)：回傳圖片寬 / 高 / 影格數
+static bool ImgProbeFile(const std::wstring& path, int* w, int* h, int* frames) {
+    if (path.empty()) return false;
+    Gdiplus::Image img(path.c_str());
+    if (img.GetLastStatus() != Gdiplus::Ok) return false;
+    UINT iw = img.GetWidth(), ih = img.GetHeight();
+    if (iw == 0 || ih == 0) return false;
+    int f = 1;
+    UINT dimCount = img.GetFrameDimensionsCount();
+    if (dimCount > 0) {
+        std::vector<GUID> ids(dimCount);
+        img.GetFrameDimensionsList(ids.data(), dimCount);
+        if (IsEqualGUID(ids[0], Gdiplus::FrameDimensionTime)) {
+            UINT n = img.GetFrameCount(&ids[0]);
+            if (n > 1) f = (int)n;
+        }
+    }
+    *w = (int)iw;
+    *h = (int)ih;
+    *frames = f;
+    return true;
+}
+
+// 這一組的圖片大小是否已知：已載入、便利貼、內建料理尺，或自選圖片探測成功。沒有載入 (沒啟用 / 總開關關閉) 時也能設定縮放與大小
+static bool ImgProbe(int i) {
+    ImgGroup& g = g_img[i];
+    if (g.source == 4 || !ImgIsPlaceholder(g)) return true;
+    std::wstring sig = ImgSigOf(g);
+    if (g.source != 3) {
+        g.probeW = kRulerW;
+        g.probeH = kRulerH;
+        g.probeFrames = 1;
+        g.probeSig = sig;
+        return true;
+    }
+    if (g.probeSig == sig && g.probeW > 0) return true;
+    g.probeW = g.probeH = 0;
+    g.probeFrames = 1;
+    g.probeSig = sig;
+    if (g.path.empty() || !ImgEnsureGdip()) return false;
+    int w = 0, h = 0, f = 1;
+    if (!ImgProbeFile(g.path, &w, &h, &f)) return false;
+    g.probeW = w;
+    g.probeH = h;
+    g.probeFrames = f;
+    return true;
+}
+
+// 選了自選圖片後：圖片 (原始大小) 超過所在螢幕畫面的 1/4 時，詢問是否真的要套用，並提供「先縮小後套用」
+// 回傳 false = 使用者取消 (不更換圖片)；*scale = 套用時的縮放比例 (100 = 原始大小)
+static bool ImgConfirmLarge(HWND owner, int i, const std::wstring& path, int* scale) {
+    *scale = 100;
+    ImgGroup& g = g_img[i];
+    int w = 0, h = 0, f = 1;
+    if (path.empty() || !ImgEnsureGdip() || !ImgProbeFile(path, &w, &h, &f)) return true;
+    if (g.rot == 90 || g.rot == 270) std::swap(w, h);
+    RECT mon = MonitorRectByName(g.monitor);
+    long long mw = std::max<long long>(1, mon.right - mon.left), mh = std::max<long long>(1, mon.bottom - mon.top);
+    long long area = (long long)w * h;
+    if (area * 4 <= mw * mh) return true;
+    int sc = (int)std::floor(std::sqrt((double)(mw * mh) / 4.0 / (double)area) * 100.0);   // 縮小到約佔螢幕的 1/4 (面積)
+    sc = std::max(1, std::min(sc, (int)std::min<long long>(100LL * mw / w, 100LL * mh / h)));   // 單邊也不超過螢幕
+    wchar_t b[700];
+    wsprintfW(b, T(S_IMG_LARGE_MSG), w, h, sc);
+    int r = MessageBoxW(owner, b, L"Mabinogi Client Manager", MB_YESNOCANCEL | MB_ICONQUESTION);
+    if (r == IDYES) {
+        *scale = sc;
+        return true;
+    }
+    return r == IDNO;
+}
+
+// ===========================================================================
+//  文字便利貼：繪製 (底色 + 邊框裝飾 + 文字 + 細捲動條 + 未鎖定時的標題列與外圈)
+// ===========================================================================
+static void TmrRoundRect(Gdiplus::GraphicsPath& p, float x, float y, float w, float h, float r);
+
+static Gdiplus::Color NoteCol(unsigned int rgb, int a) {
+    return Gdiplus::Color((BYTE)a, (BYTE)((rgb >> 16) & 0xFF), (BYTE)((rgb >> 8) & 0xFF), (BYTE)(rgb & 0xFF));
+}
+
+static COLORREF NoteRef(unsigned int rgb) {
+    return RGB((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+}
+
+// 邊框顏色：自動 = 由背景色推算 (亮色加深、暗色提亮)
+static unsigned int NoteBorderRgb(const ImgGroup& g) {
+    if (!g.noteBorderAuto) return g.noteBorderC;
+    int r = (g.noteBg >> 16) & 0xFF, gg = (g.noteBg >> 8) & 0xFF, b = g.noteBg & 0xFF;
+    int lum = (r * 299 + gg * 587 + b * 114) / 1000;
+    if (lum >= 90) {
+        r = r * 70 / 100;
+        gg = gg * 70 / 100;
+        b = b * 70 / 100;
+    } else {
+        r += (255 - r) * 45 / 100;
+        gg += (255 - gg) * 45 / 100;
+        b += (255 - b) * 45 / 100;
+    }
+    return ((unsigned int)r << 16) | ((unsigned int)gg << 8) | (unsigned int)b;
+}
+
+static HFONT NoteMakeFont(const ImgGroup& g) {
+    int px = std::max(6, MulDiv(g.noteFontPt, OverlayDpi(), 72));
+    return CreateFontW(-px, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                       ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_DONTCARE, g.noteFont.empty() ? L"Microsoft JhengHei" : g.noteFont.c_str());
+}
+
+struct NoteLay {
+    int tx, ty, tw, th;       // 文字區 (含右側 / 下方的捲動條窄欄)，本體座標
+    int viewW, viewH;         // 實際顯示文字的範圍
+    int totW, totH;           // 文字全部排完的大小
+    int lineH;
+    bool vbar, hbar;
+};
+
+// 捲動範圍 (像素)：以整行為單位，與編輯時的輸入框 (只顯示完整的行) 一致
+static int NoteMaxScrollY(int totH, int viewH, int lineH) {
+    int lh = std::max(1, lineH);
+    int vis = std::max(1, viewH / lh), tot = (totH + lh - 1) / lh;
+    return std::max(0, tot - vis) * lh;
+}
+
+// 計算文字區與文字大小；dc 必須已經選入字型
+static void NoteLayout(const ImgGroup& g, HDC dc, const std::wstring& text, NoteLay* L) {
+    int il, it, ir, ib;
+    NoteInsets(g, &il, &it, &ir, &ib);
+    L->tx = il;
+    L->ty = it;
+    L->tw = std::max(1, g.noteW - il - ir);
+    L->th = std::max(1, g.noteH - it - ib);
+    L->viewW = std::max(1, L->tw - kNoteGut);
+    L->viewH = std::max(1, L->th - kNoteGut);   // 水平捲動條的窄欄固定保留：切換自動換行時，文字範圍不會改變
+    TEXTMETRICW tm;
+    ZeroMemory(&tm, sizeof(tm));
+    GetTextMetricsW(dc, &tm);
+    L->lineH = std::max(1, (int)(tm.tmHeight + tm.tmExternalLeading));
+    RECT rc;
+    rc.left = 0;
+    rc.top = 0;
+    rc.right = g.noteWrap ? L->viewW : 1;
+    rc.bottom = 0;
+    UINT fl = DT_CALCRECT | DT_NOPREFIX | DT_EXPANDTABS | DT_EDITCONTROL | DT_LEFT | DT_TOP | (g.noteWrap ? DT_WORDBREAK : 0);
+    if (!text.empty()) DrawTextW(dc, text.c_str(), (int)text.size(), &rc, fl);
+    L->totW = std::max(0, (int)(rc.right - rc.left));
+    L->totH = std::max(L->lineH, (int)(rc.bottom - rc.top));
+    L->vbar = (L->totH + L->lineH - 1) / L->lineH > std::max(1, L->viewH / L->lineH);
+    L->hbar = !g.noteWrap && L->totW > L->viewW;
+}
+
+// 只需要版面 (不需要文字內容) 時使用：取得文字區的位置與行高
+static void NoteGetLayout(int i, NoteLay* L) {
+    const ImgGroup& g = g_img[i];
+    HDC sdc = GetDC(NULL);
+    HDC dc = CreateCompatibleDC(sdc);
+    HFONT f = NoteMakeFont(g);
+    HGDIOBJ of = SelectObject(dc, f);
+    NoteLayout(g, dc, std::wstring(), L);
+    SelectObject(dc, of);
+    DeleteObject(f);
+    DeleteDC(dc);
+    ReleaseDC(NULL, sdc);
+}
+
+// 細捲動條的長度上限 (便利貼紙樣式：要停在右下角的翻角方塊之前)；viewLen = 文字可視範圍的長度
+static int NoteBarCap(const ImgGroup& g, bool vertical, int viewLen) {
+    if (g.noteBorder != 3) return viewLen;
+    int il, it, ir, ib;
+    NoteInsets(g, &il, &it, &ir, &ib);
+    // 折角方塊 18 px；捲動條離折角的距離 7 px，與另一條捲動條離便利貼邊緣的距離 (窄欄 8 px、捲動條寬 4 px 置中，離邊 5 + 2 = 7 px) 相同
+    int cap = vertical ? (g.noteH - 25 - it) : (g.noteW - 25 - il);
+    return std::max(16, std::min(viewLen, cap));
+}
+
+// 目前要顯示的文字；沒有檔案 / 找不到檔案時顯示提示 (hint = true，用較淡的顏色)
+static std::wstring NoteShownText(const ImgGroup& g, bool* hint) {
+    *hint = false;
+    if (g.noteState == 0) return g.noteText;
+    *hint = true;
+    if (g.noteState == 2) {
+        std::wstring fn = ImgFileName(g.notePath);
+        if (fn.size() > 120) fn.resize(120);
+        wchar_t tb[400];
+        wsprintfW(tb, T(S_NOTE_MISSING), fn.c_str());
+        return tb;
+    }
+    return T(S_NOTE_EMPTY);
+}
+
+static void NoteDrawBody(Gdiplus::Graphics& gfx, const ImgGroup& g, int W, int H) {
+    unsigned int bc = NoteBorderRgb(g);
+    float bw = (float)g.noteBorderW;
+    float fw = (float)W, fh = (float)H;
+    Gdiplus::SolidBrush bgb(NoteCol(g.noteBg, 255));
+    switch (g.noteBorder) {
+    case 1: {   // 細線框
+        gfx.FillRectangle(&bgb, 0, 0, W, H);
+        if (bw > 0.0f) {
+            Gdiplus::Pen p(NoteCol(bc, 255), bw);
+            gfx.DrawRectangle(&p, bw / 2.0f, bw / 2.0f, fw - bw, fh - bw);
+        }
+        break;
+    }
+    case 2: {   // 圓角卡片
+        Gdiplus::GraphicsPath gp;
+        TmrRoundRect(gp, 0.0f, 0.0f, fw, fh, 10.0f);
+        gfx.FillPath(&bgb, &gp);
+        Gdiplus::GraphicsPath gp2;
+        TmrRoundRect(gp2, bw / 2.0f, bw / 2.0f, fw - bw, fh - bw, 10.0f - bw / 2.0f);
+        if (bw > 0.0f) {
+            Gdiplus::Pen p(NoteCol(bc, 230), bw);
+            gfx.DrawPath(&p, &gp2);
+        }
+        Gdiplus::Pen hl(Gdiplus::Color(80, 255, 255, 255), 1.0f);
+        gfx.DrawLine(&hl, 10.0f, bw + 1.5f, fw - 10.0f, bw + 1.5f);
+        break;
+    }
+    case 3: {   // 便利貼紙：上緣黏貼條 + 右下角翻角
+        float fold = std::min(18.0f, std::min(fw, fh) / 3.0f);
+        Gdiplus::PointF pts[5] = { Gdiplus::PointF(0, 0), Gdiplus::PointF(fw, 0), Gdiplus::PointF(fw, fh - fold),
+                                   Gdiplus::PointF(fw - fold, fh), Gdiplus::PointF(0, fh) };
+        Gdiplus::GraphicsPath gp;
+        gp.AddPolygon(pts, 5);
+        gfx.FillPath(&bgb, &gp);
+        int bandH = NoteBandH(g);   // 上緣深色橫條：高度由「粗細」決定 (0 = 沒有)
+        if (bandH > 0) {
+            Gdiplus::SolidBrush band(NoteCol(bc, 70));
+            gfx.FillRectangle(&band, 0, 0, W, bandH);
+        }
+        Gdiplus::Pen edge(NoteCol(bc, 120), 1.0f);
+        gfx.DrawPath(&edge, &gp);
+        Gdiplus::PointF tri[3] = { Gdiplus::PointF(fw - fold, fh), Gdiplus::PointF(fw, fh - fold), Gdiplus::PointF(fw - fold, fh - fold) };
+        Gdiplus::SolidBrush fb(NoteCol(bc, 200));
+        gfx.FillPolygon(&fb, tri, 3);
+        Gdiplus::Pen fe(NoteCol(bc, 255), 1.0f);
+        gfx.DrawPolygon(&fe, tri, 3);
+        break;
+    }
+    case 4: {   // 膠帶 (膠帶本身由 NoteDrawTape 另外畫，一半在便利貼外面)
+        gfx.FillRectangle(&bgb, 0, 0, W, H);
+        if (bw > 0.0f) {   // 外框線條：粗細可調，0 = 沒有
+            Gdiplus::Pen p(NoteCol(bc, 150), bw);
+            gfx.DrawRectangle(&p, bw / 2.0f, bw / 2.0f, fw - bw, fh - bw);
+        }
+        break;
+    }
+    case 5: {   // 圖釘 (圖釘本身由 NoteDrawPin 另外畫，一半在便利貼外面)
+        gfx.FillRectangle(&bgb, 0, 0, W, H);
+        if (bw > 0.0f) {   // 外框線條：粗細可調，0 = 沒有
+            Gdiplus::Pen p(NoteCol(bc, 150), bw);
+            gfx.DrawRectangle(&p, bw / 2.0f, bw / 2.0f, fw - bw, fh - bw);
+        }
+        break;
+    }
+    case 6: {   // 縫線
+        gfx.FillRectangle(&bgb, 0, 0, W, H);
+        Gdiplus::Pen outer(NoteCol(bc, 90), 1.0f);
+        gfx.DrawRectangle(&outer, 0, 0, W - 1, H - 1);
+        if (bw > 0.0f) {
+            Gdiplus::Pen sp(NoteCol(bc, 255), bw);
+            sp.SetDashStyle(Gdiplus::DashStyleDash);
+            float in = 4.0f + bw / 2.0f;
+            gfx.DrawRectangle(&sp, in, in, fw - 2.0f * in, fh - 2.0f * in);
+        }
+        break;
+    }
+    case 7: {   // 雙線
+        gfx.FillRectangle(&bgb, 0, 0, W, H);
+        Gdiplus::Pen o(NoteCol(bc, 255), bw + 1.0f);
+        gfx.DrawRectangle(&o, (bw + 1.0f) / 2.0f, (bw + 1.0f) / 2.0f, fw - (bw + 1.0f), fh - (bw + 1.0f));
+        Gdiplus::Pen in(NoteCol(bc, 255), 1.0f);
+        float k = bw + 3.5f;
+        gfx.DrawRectangle(&in, k, k, fw - 2.0f * k, fh - 2.0f * k);
+        break;
+    }
+    default:   // 無邊框
+        gfx.FillRectangle(&bgb, 0, 0, W, H);
+        break;
+    }
+}
+
+// 膠帶：中心在便利貼上緣 (一半在外面、一半在裡面)，微微傾斜；opacityPct 用在未鎖定時 (本體的不透明度之後才套用，所以這裡自己乘上)
+static void NoteDrawTape(Gdiplus::Graphics& gfx, const ImgGroup& g, int W, int opacityPct) {
+    unsigned int bc = NoteBorderRgb(g);
+    float fw = (float)W, tw = std::min(64.0f, fw * 0.45f), th = 16.0f;
+    int a = 190 * opacityPct / 100, la = 70 * opacityPct / 100;
+    Gdiplus::GraphicsState st = gfx.Save();
+    gfx.TranslateTransform(fw / 2.0f, 0.0f);
+    gfx.RotateTransform(-3.0f);
+    Gdiplus::SolidBrush tb(g.noteBorderAuto ? Gdiplus::Color(a, 255, 244, 190) : NoteCol(bc, a));
+    gfx.FillRectangle(&tb, -tw / 2.0f, -th / 2.0f, tw, th);
+    Gdiplus::Pen tp(Gdiplus::Color(la, 0, 0, 0), 1.0f);
+    gfx.DrawLine(&tp, -tw / 2.0f, -th / 2.0f, tw / 2.0f, -th / 2.0f);
+    gfx.DrawLine(&tp, -tw / 2.0f, th / 2.0f, tw / 2.0f, th / 2.0f);
+    gfx.Restore(st);
+}
+
+// 圖釘：斜斜地釘在上緣，一半在便利貼外面、一半在裡面；針很短，看起來是插進紙裡。opacityPct 用在未鎖定時 (本體的不透明度之後才套用，所以這裡自己乘上)
+static void NoteDrawPin(Gdiplus::Graphics& gfx, const ImgGroup& g, int W, int opacityPct) {
+    int br = 205, bgc = 45, bb = 45;
+    if (!g.noteBorderAuto) {
+        br = (int)((g.noteBorderC >> 16) & 0xFF);
+        bgc = (int)((g.noteBorderC >> 8) & 0xFF);
+        bb = (int)(g.noteBorderC & 0xFF);
+    }
+    float tipX = (float)W / 2.0f - 3.0f, tipY = 10.0f;   // 針尖插進紙裡的位置
+    for (int pass = 0; pass < 2; ++pass) {   // pass 0：陰影 (偏移到右下)，pass 1：本體
+        Gdiplus::GraphicsState st = gfx.Save();
+        gfx.TranslateTransform(tipX + (pass == 0 ? 2.5f : 0.0f), tipY + (pass == 0 ? 3.0f : 0.0f));
+        gfx.RotateTransform(30.0f);
+        if (pass == 0) {
+            int sa = 60 * opacityPct / 100;
+            Gdiplus::SolidBrush sh(Gdiplus::Color(sa, 0, 0, 0));
+            Gdiplus::Pen shp(Gdiplus::Color(sa, 0, 0, 0), 1.6f);
+            gfx.DrawLine(&shp, 0.0f, 0.0f, 0.0f, -6.0f);
+            gfx.FillEllipse(&sh, -8.0f, -14.0f, 16.0f, 9.0f);
+        } else {
+            int a = 255 * opacityPct / 100, ha = 170 * opacityPct / 100;
+            Gdiplus::Pen needleD(Gdiplus::Color(a, 90, 90, 90), 1.8f);
+            Gdiplus::Pen needleL(Gdiplus::Color(a, 215, 215, 215), 0.8f);
+            gfx.DrawLine(&needleD, 0.0f, 0.0f, 0.0f, -6.0f);
+            gfx.DrawLine(&needleL, -0.4f, -0.5f, -0.4f, -6.0f);
+            Gdiplus::SolidBrush side(Gdiplus::Color(a, br * 60 / 100, bgc * 60 / 100, bb * 60 / 100));
+            gfx.FillEllipse(&side, -8.0f, -14.0f, 16.0f, 9.0f);   // 釘帽的厚度 (下層偏暗)
+            Gdiplus::SolidBrush face(Gdiplus::Color(a, br, bgc, bb));
+            gfx.FillEllipse(&face, -8.0f, -16.0f, 16.0f, 9.0f);   // 釘帽的面
+            Gdiplus::SolidBrush inner(Gdiplus::Color(a, std::min(255, br + (255 - br) * 25 / 100), std::min(255, bgc + (255 - bgc) * 25 / 100), std::min(255, bb + (255 - bb) * 25 / 100)));
+            gfx.FillEllipse(&inner, -5.0f, -14.8f, 10.0f, 5.6f);
+            Gdiplus::SolidBrush hl(Gdiplus::Color(ha, 255, 255, 255));
+            gfx.FillEllipse(&hl, -4.5f, -14.2f, 4.5f, 2.2f);   // 高光
+        }
+        gfx.Restore(st);
+    }
+}
+
+// 細捲動條 (顯示用)；同時記錄位置 (視窗座標) 供滑鼠操作使用
+static void NoteDrawBars(Gdiplus::Graphics& gfx, ImgGroup& g, const NoteLay& L, int ox, int oy) {
+    SetRectEmpty(&g.vTrack);
+    SetRectEmpty(&g.vThumb);
+    SetRectEmpty(&g.hTrack);
+    SetRectEmpty(&g.hThumb);
+    Gdiplus::SolidBrush trackB(NoteCol(g.noteFg, 40)), thumbB(NoteCol(g.noteFg, 150));
+    if (L.vbar) {
+        int gx = ox + L.tx + L.viewW, y0 = oy + L.ty, trackH = NoteBarCap(g, true, L.viewH);
+        int maxY = NoteMaxScrollY(L.totH, L.viewH, L.lineH);
+        int thumbH = std::min(trackH, std::max(16, (int)((long long)trackH * L.viewH / L.totH)));
+        int thumbY = y0 + (maxY > 0 ? (int)((long long)(trackH - thumbH) * g.scrollY / maxY) : 0);
+        SetRect(&g.vTrack, gx, y0, gx + kNoteGut, y0 + trackH);
+        SetRect(&g.vThumb, gx, thumbY, gx + kNoteGut, thumbY + thumbH);
+        Gdiplus::GraphicsPath tp, hp;
+        TmrRoundRect(tp, (float)(gx + 2), (float)y0, 4.0f, (float)trackH, 2.0f);
+        TmrRoundRect(hp, (float)(gx + 2), (float)thumbY, 4.0f, (float)thumbH, 2.0f);
+        gfx.FillPath(&trackB, &tp);
+        gfx.FillPath(&thumbB, &hp);
+    }
+    if (L.hbar) {
+        int gy = oy + L.ty + L.viewH, x0 = ox + L.tx, trackW = NoteBarCap(g, false, L.viewW);
+        int maxX = L.totW - L.viewW;
+        int thumbW = std::min(trackW, std::max(16, (int)((long long)trackW * L.viewW / L.totW)));
+        int thumbX = x0 + (maxX > 0 ? (int)((long long)(trackW - thumbW) * g.scrollX / maxX) : 0);
+        SetRect(&g.hTrack, x0, gy, x0 + trackW, gy + kNoteGut);
+        SetRect(&g.hThumb, thumbX, gy, thumbX + thumbW, gy + kNoteGut);
+        Gdiplus::GraphicsPath tp, hp;
+        TmrRoundRect(tp, (float)x0, (float)(gy + 2), (float)trackW, 4.0f, 2.0f);
+        TmrRoundRect(hp, (float)thumbX, (float)(gy + 2), (float)thumbW, 4.0f, 2.0f);
+        gfx.FillPath(&trackB, &tp);
+        gfx.FillPath(&thumbB, &hp);
+    }
+}
+
+// 標題列圖示：0 = 編輯 (鉛筆)，1 = 儲存 (磁碟片)，2 = 取消 (叉)
+static void NoteDrawIcon(Gdiplus::Graphics& gfx, int kind, int x, int y, bool hot, bool down) {
+    if (hot || down) {
+        Gdiplus::GraphicsPath gp;
+        TmrRoundRect(gp, (float)x - 1.0f, (float)y - 1.0f, (float)kNoteIcon + 2.0f, (float)kNoteIcon + 2.0f, 3.0f);
+        Gdiplus::SolidBrush hb(Gdiplus::Color(down ? 110 : 60, 255, 255, 255));
+        gfx.FillPath(&hb, &gp);
+    }
+    float fx = (float)x, fy = (float)y;
+    if (kind == 0) {
+        Gdiplus::SolidBrush w(Gdiplus::Color(255, 255, 255, 255));
+        Gdiplus::PointF body[4] = { Gdiplus::PointF(fx + 3.5f, fy + 11.5f), Gdiplus::PointF(fx + 11.0f, fy + 4.0f),
+                                    Gdiplus::PointF(fx + 13.5f, fy + 6.5f), Gdiplus::PointF(fx + 6.0f, fy + 14.0f) };
+        gfx.FillPolygon(&w, body, 4);
+        Gdiplus::PointF tip[3] = { Gdiplus::PointF(fx + 3.5f, fy + 11.5f), Gdiplus::PointF(fx + 6.0f, fy + 14.0f), Gdiplus::PointF(fx + 2.5f, fy + 15.5f) };
+        gfx.FillPolygon(&w, tip, 3);
+        Gdiplus::SolidBrush cap(Gdiplus::Color(255, 255, 190, 120));
+        Gdiplus::PointF cp[4] = { Gdiplus::PointF(fx + 11.5f, fy + 3.5f), Gdiplus::PointF(fx + 12.8f, fy + 2.2f),
+                                  Gdiplus::PointF(fx + 15.0f, fy + 4.4f), Gdiplus::PointF(fx + 13.7f, fy + 5.7f) };
+        gfx.FillPolygon(&cap, cp, 4);
+    } else if (kind == 1) {
+        Gdiplus::Pen pw(Gdiplus::Color(255, 160, 255, 160), 1.5f);
+        gfx.DrawRectangle(&pw, fx + 2.5f, fy + 2.5f, 11.0f, 11.0f);
+        Gdiplus::SolidBrush gb(Gdiplus::Color(255, 160, 255, 160));
+        gfx.FillRectangle(&gb, fx + 5.0f, fy + 2.5f, 6.0f, 4.0f);
+        gfx.FillRectangle(&gb, fx + 4.5f, fy + 9.0f, 7.0f, 4.5f);
+    } else if (kind == 3) {   // 以外部程式開啟：視窗方塊 + 往上的箭頭
+        Gdiplus::GraphicsPath gp;
+        TmrRoundRect(gp, fx + 1.5f, fy + 1.5f, 13.0f, 13.0f, 2.0f);
+        Gdiplus::Pen pw(Gdiplus::Color(255, 255, 255, 255), 1.4f);
+        gfx.DrawPath(&pw, &gp);
+        Gdiplus::SolidBrush wb(Gdiplus::Color(255, 255, 255, 255));
+        gfx.FillRectangle(&wb, fx + 1.5f, fy + 1.5f, 13.0f, 3.5f);
+        Gdiplus::Pen ap(Gdiplus::Color(255, 255, 255, 255), 1.6f);
+        gfx.DrawLine(&ap, fx + 8.0f, fy + 13.0f, fx + 8.0f, fy + 7.5f);
+        Gdiplus::PointF head[3] = { Gdiplus::PointF(fx + 5.0f, fy + 9.0f), Gdiplus::PointF(fx + 8.0f, fy + 6.0f), Gdiplus::PointF(fx + 11.0f, fy + 9.0f) };
+        gfx.FillPolygon(&wb, head, 3);
+    } else {
+        Gdiplus::Pen pr(Gdiplus::Color(255, 255, 150, 150), 2.0f);
+        gfx.DrawLine(&pr, fx + 3.5f, fy + 3.5f, fx + 12.5f, fy + 12.5f);
+        gfx.DrawLine(&pr, fx + 12.5f, fy + 3.5f, fx + 3.5f, fy + 12.5f);
+    }
+}
+
+static void NoteRender(int i) {
+    ImgGroup& g = g_img[i];
+    if (!g.hwnd) return;
+    bool unlocked = !ImgIsLocked(i);
+    int pl, pt, pr, pb;
+    ImgPads(i, &pl, &pt, &pr, &pb);
+    int W = g.noteW, H = g.noteH;
+    int ww = W + pl + pr, wh = H + pt + pb;
+    if (!g.dc) {
+        HDC sdc = GetDC(NULL);
+        g.dc = CreateCompatibleDC(sdc);
+        ReleaseDC(NULL, sdc);
+        if (!g.dc) return;
+    }
+    if (!g.dib || g.dibW != ww || g.dibH != wh) {
+        if (g.dib) {
+            SelectObject(g.dc, g.oldBmp);
+            DeleteObject(g.dib);
+            g.dib = NULL;
+            g.bits = NULL;
+        }
+        void* bits = NULL;
+        g.dib = CreateDib32(g.dc, ww, wh, &bits);
+        if (!g.dib || !bits) {
+            if (g.dib) DeleteObject(g.dib);
+            g.dib = NULL;
+            g.bits = NULL;
+            g.dibW = g.dibH = 0;
+            return;
+        }
+        g.bits = bits;
+        g.oldBmp = SelectObject(g.dc, g.dib);
+        g.dibW = ww;
+        g.dibH = wh;
+    }
+    // 1. 本體：底色與邊框裝飾
+    {
+        Gdiplus::Bitmap target(ww, wh, ww * 4, PixelFormat32bppPARGB, (BYTE*)g.bits);
+        Gdiplus::Graphics gfx(&target);
+        gfx.Clear(Gdiplus::Color(0, 0, 0, 0));
+        gfx.SetCompositingMode(Gdiplus::CompositingModeSourceOver);
+        gfx.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+        gfx.TranslateTransform((Gdiplus::REAL)pl, (Gdiplus::REAL)pt);
+        NoteDrawBody(gfx, g, W, H);
+        if (g.noteBorder == 4 && !unlocked) NoteDrawTape(gfx, g, W, 100);   // 未鎖定時，膠帶 / 圖釘最後才畫 (蓋在標題列上面)
+        else if (g.noteBorder == 5 && !unlocked) NoteDrawPin(gfx, g, W, 100);
+        gfx.Flush(Gdiplus::FlushIntentionSync);
+    }
+    // 2. 文字 (編輯中由輸入視窗蓋住文字區，不需要畫)
+    NoteLay L;
+    {
+        HFONT font = NoteMakeFont(g);
+        HGDIOBJ oldFont = SelectObject(g.dc, font);
+        bool hint = false;
+        std::wstring text = NoteShownText(g, &hint);
+        NoteLayout(g, g.dc, text, &L);
+        g.noteTotW = L.totW;
+        g.noteTotH = L.totH;
+        g.noteViewW = L.viewW;
+        g.noteViewH = L.viewH;
+        g.noteLineH = L.lineH;
+        g.scrollY = std::max(0, std::min(g.scrollY, NoteMaxScrollY(L.totH, L.viewH, L.lineH)));
+        g.scrollY = g.scrollY / L.lineH * L.lineH;   // 以整行為單位
+        g.scrollX = g.noteWrap ? 0 : std::max(0, std::min(g.scrollX, L.totW - L.viewW));
+        if (!g.noteEdit) {
+            int sv = SaveDC(g.dc);
+            SetViewportOrgEx(g.dc, pl, pt, NULL);
+            IntersectClipRect(g.dc, L.tx, L.ty, L.tx + L.viewW, L.ty + std::max(1, L.viewH / L.lineH) * L.lineH);   // 只顯示完整的行 (與編輯時相同)
+            SetBkMode(g.dc, TRANSPARENT);
+            COLORREF col = NoteRef(g.noteFg);
+            if (hint) {
+                int fr = (g.noteFg >> 16) & 0xFF, fg2 = (g.noteFg >> 8) & 0xFF, fb = g.noteFg & 0xFF;
+                int br = (g.noteBg >> 16) & 0xFF, bg2 = (g.noteBg >> 8) & 0xFF, bb = g.noteBg & 0xFF;
+                col = RGB((fr * 60 + br * 40) / 100, (fg2 * 60 + bg2 * 40) / 100, (fb * 60 + bb * 40) / 100);
+            }
+            SetTextColor(g.dc, col);
+            RECT rc;
+            rc.left = L.tx - g.scrollX;
+            rc.top = L.ty - g.scrollY;
+            rc.right = rc.left + (g.noteWrap ? L.viewW : L.totW + 8);
+            rc.bottom = rc.top + L.totH + L.lineH;
+            UINT fl = DT_NOPREFIX | DT_EXPANDTABS | DT_EDITCONTROL | DT_LEFT | DT_TOP | (g.noteWrap ? DT_WORDBREAK : 0);
+            if (!text.empty()) DrawTextW(g.dc, text.c_str(), (int)text.size(), &rc, fl);
+            RestoreDC(g.dc, sv);
+            GdiFlush();
+            // GDI 畫文字時不會維護 Alpha：文字區內整塊都是不透明的底色，直接補回 Alpha = 255
+            for (int y = pt + L.ty; y < pt + L.ty + L.viewH && y < wh; ++y) {
+                unsigned int* row = (unsigned int*)((BYTE*)g.bits + (size_t)y * ww * 4);
+                for (int x = pl + L.tx; x < pl + L.tx + L.viewW && x < ww; ++x) row[x] |= 0xFF000000u;
+            }
+        }
+        SelectObject(g.dc, oldFont);
+        DeleteObject(font);
+    }
+    // 3. 細捲動條
+    g.noteVOn = L.vbar;
+    g.noteHOn = L.hbar;
+    if (!g.noteEdit && (L.vbar || L.hbar) && (g.noteHover || g.sbDrag)) {   // 隱藏式：滑鼠在便利貼上 (鎖定時要按住 Ctrl) 才顯示
+        Gdiplus::Bitmap target(ww, wh, ww * 4, PixelFormat32bppPARGB, (BYTE*)g.bits);
+        Gdiplus::Graphics gfx(&target);
+        gfx.SetCompositingMode(Gdiplus::CompositingModeSourceOver);
+        gfx.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+        NoteDrawBars(gfx, g, L, pl, pt);
+        gfx.Flush(Gdiplus::FlushIntentionSync);
+    } else {
+        SetRectEmpty(&g.vTrack);
+        SetRectEmpty(&g.vThumb);
+        SetRectEmpty(&g.hTrack);
+        SetRectEmpty(&g.hThumb);
+    }
+    // 4. 不透明度：只作用在本體 (預乘 Alpha，所以四個通道一起乘)
+    if (g.opacity < 100) {
+        unsigned int op = (unsigned int)g.opacity;
+        for (int y = unlocked ? pt : std::max(0, pt - NoteDecoTop(g)); y < pt + H && y < wh; ++y) {   // 鎖定時，上方外露的膠帶也要算進去
+            unsigned int* row = (unsigned int*)((BYTE*)g.bits + (size_t)y * ww * 4);
+            for (int x = pl; x < pl + W && x < ww; ++x) {
+                unsigned int u = row[x];
+                unsigned int a = ((u >> 24) * op + 50) / 100, r = (((u >> 16) & 0xFF) * op + 50) / 100;
+                unsigned int gr = (((u >> 8) & 0xFF) * op + 50) / 100, b = ((u & 0xFF) * op + 50) / 100;
+                row[x] = (a << 24) | (r << 16) | (gr << 8) | b;
+            }
+        }
+    }
+    // 5. 未鎖定：外圈 + 標題列 + 圖示
+    g.noteIconN = 0;
+    if (unlocked) {
+        if (g.noteEdit) {
+            g.noteIconKind[0] = 1;
+            g.noteIconKind[1] = 2;
+            g.noteIconN = 2;
+        } else {
+            if (!g.notePath.empty() && g.noteState == 0) g.noteIconKind[g.noteIconN++] = 3;   // 以預設程式開啟文字檔 (在編輯圖示的左邊)
+            if (!g.noteTooBig) g.noteIconKind[g.noteIconN++] = 0;
+        }
+        int right = ww - kNoteM - 2;
+        int iy = 4;   // 反白框 (圖示 + 上下各 1 px) 在 24 px 高的標題列裡上下置中
+        for (int k = 0; k < g.noteIconN; ++k) {
+            int rem = g.noteIconN - k;
+            int x0 = right - rem * kNoteIcon - (rem - 1) * 3;
+            SetRect(&g.noteIconRc[k], x0, iy, x0 + kNoteIcon, iy + kNoteIcon);
+        }
+        Gdiplus::Bitmap target(ww, wh, ww * 4, PixelFormat32bppPARGB, (BYTE*)g.bits);
+        Gdiplus::Graphics gfx(&target);
+        gfx.SetCompositingMode(Gdiplus::CompositingModeSourceOver);
+        gfx.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+        Gdiplus::SolidBrush cb(Gdiplus::Color(150, 20, 20, 20));
+        gfx.FillRectangle(&cb, 0, 0, ww, pt);
+        gfx.FillRectangle(&cb, 0, pt + H, ww, pb);
+        gfx.FillRectangle(&cb, 0, pt, pl, H);
+        gfx.FillRectangle(&cb, pl + W, pt, pr, H);
+        Gdiplus::Pen op(Gdiplus::Color(150, 255, 255, 255), 1.0f);
+        gfx.DrawRectangle(&op, pl - 1, pt - 1, W + 1, H + 1);
+        // 標題：組別名稱 (空白時用預設名稱)；檔案過大時改顯示警告
+        std::wstring title = g.name.empty() ? std::wstring(T(S_NOTE_TITLE)) : g.name;
+        Gdiplus::Color tcol(235, 255, 255, 255);
+        if (g.noteTooBig) {
+            wchar_t tb[200];
+            wsprintfW(tb, T(S_NOTE_TOOBIG), kNoteMaxChars);
+            title = tb;
+            tcol = Gdiplus::Color(255, 255, 200, 80);
+        }
+        int tl = kNoteM + 2;
+        int trr = g.noteIconN > 0 ? g.noteIconRc[0].left - 4 : ww - kNoteM;
+        if (trr > tl + 8) {
+            Gdiplus::Font font(L"Segoe UI", 12.0f, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
+            Gdiplus::StringFormat sf;
+            sf.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+            sf.SetTrimming(Gdiplus::StringTrimmingEllipsisCharacter);
+            sf.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
+            Gdiplus::SolidBrush tbr(tcol);
+            gfx.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAliasGridFit);
+            Gdiplus::RectF rc((Gdiplus::REAL)tl, 4.0f, (Gdiplus::REAL)(trr - tl), 18.0f);
+            gfx.DrawString(title.c_str(), -1, &font, rc, &sf, &tbr);
+        }
+        for (int k = 0; k < g.noteIconN; ++k)
+            NoteDrawIcon(gfx, g.noteIconKind[k], g.noteIconRc[k].left, g.noteIconRc[k].top, g.noteHot == k, g.noteDown == k);
+        if (g.noteBorder == 4 || g.noteBorder == 5) {
+            gfx.TranslateTransform((Gdiplus::REAL)pl, (Gdiplus::REAL)pt);
+            if (g.noteBorder == 4) NoteDrawTape(gfx, g, W, g.opacity);
+            else NoteDrawPin(gfx, g, W, g.opacity);
+        }
+        gfx.Flush(Gdiplus::FlushIntentionSync);
+    }
+    // 6. 更新分層視窗
+    POINT sp = ImgScreenPos(i);
+    POINT pos;
+    pos.x = sp.x - pl;
+    pos.y = sp.y - pt;
+    SIZE size;
+    size.cx = ww;
+    size.cy = wh;
+    POINT src;
+    src.x = 0;
+    src.y = 0;
+    BLENDFUNCTION bf;
+    bf.BlendOp = AC_SRC_OVER;
+    bf.BlendFlags = 0;
+    bf.SourceConstantAlpha = 255;
+    bf.AlphaFormat = AC_SRC_ALPHA;
+    HDC sdc = GetDC(NULL);
+    UpdateLayeredWindow(g.hwnd, sdc, &pos, &size, g.dc, &src, 0, &bf, ULW_ALPHA);
+    ReleaseDC(NULL, sdc);
+    if (g.noteEdit) NoteEditReposition(i);
+    NoteHookUpdate();
+}
+
 // 繪製：以 GDI+ 畫到 32bpp 預乘 Alpha 的 DIB，再用 UpdateLayeredWindow 更新視窗。
 // fast = true (拖曳縮放中) 使用較快的內插方式。
 static void ImgRender(int i, bool fast) {
     ImgGroup& g = g_img[i];
     if (!g.hwnd) return;
+    if (g.source == 4) {
+        NoteRender(i);
+        return;
+    }
     int dw, dh;
     ImgDispSize(i, &dw, &dh);
     bool unlocked = !ImgIsLocked(i);
@@ -5396,7 +6551,8 @@ static void ImgRender(int i, bool fast) {
                 g.bmp->SelectActiveFrame(&tm, (UINT)g.frame);
             }
             Gdiplus::InterpolationMode im = Gdiplus::InterpolationModeHighQualityBicubic;
-            if (g.scale == 100 || (g.source != 3 && g.scale % 100 == 0)) im = Gdiplus::InterpolationModeNearestNeighbor;   // 整數倍：維持像素的銳利
+            int sv = ImgScaleV(g);
+            if ((g.scale == 100 && sv == 100) || (g.source != 3 && g.scale % 100 == 0 && sv % 100 == 0)) im = Gdiplus::InterpolationModeNearestNeighbor;   // 整數倍：維持像素的銳利
             else if (fast) im = Gdiplus::InterpolationModeBilinear;
             gfx.SetInterpolationMode(im);
             gfx.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
@@ -5426,17 +6582,9 @@ static void ImgRender(int i, bool fast) {
             Gdiplus::Point pts[3] = { ul, ur, ll };
             gfx.DrawImage(g.bmp, pts, 3, 0, 0, g.srcW, g.srcH, Gdiplus::UnitPixel, &ia);
         }
-        if (unlocked) {   // 圖片外框 + 四角縮放控制點
+        if (unlocked) {   // 圖片外框 (縮放：滑鼠移到邊緣拖曳)
             Gdiplus::Pen op(Gdiplus::Color(220, 255, 255, 255), 1.0f);
             gfx.DrawRectangle(&op, pad - 1, pad - 1, dw + 1, dh + 1);
-            Gdiplus::SolidBrush hb(Gdiplus::Color(235, 255, 255, 255));
-            Gdiplus::Pen hp(Gdiplus::Color(255, 40, 40, 40), 1.0f);
-            int hx[4] = { 0, pad + dw, 0, pad + dw };
-            int hy[4] = { 0, 0, pad + dh, pad + dh };
-            for (int k = 0; k < 4; ++k) {
-                gfx.FillRectangle(&hb, hx[k], hy[k], pad, pad);
-                gfx.DrawRectangle(&hp, hx[k], hy[k], pad - 1, pad - 1);
-            }
         }
         gfx.Flush(Gdiplus::FlushIntentionSync);
     }
@@ -5463,9 +6611,11 @@ static void ImgRender(int i, bool fast) {
 static void ImgPlaceWindow(int i) {
     ImgGroup& g = g_img[i];
     if (!g.hwnd) return;
-    int pad = ImgIsLocked(i) ? 0 : kImgPad;
+    int pl, pt, pr, pb;
+    ImgPads(i, &pl, &pt, &pr, &pb);
     POINT p = ImgScreenPos(i);
-    SetWindowPos(g.hwnd, NULL, p.x - pad, p.y - pad, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    SetWindowPos(g.hwnd, NULL, p.x - pl, p.y - pt, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    if (g.source == 4 && g.noteEdit) NoteEditReposition(i);
 }
 
 // GIF：依影格的顯示時間與播放速度排下一次更新 (每次 WM_TIMER 後重新排)。隱藏 / 暫停 / 靜態圖片不使用計時器
@@ -5473,6 +6623,10 @@ static void ImgSchedule(int i) {
     ImgGroup& g = g_img[i];
     if (!g.hwnd) return;
     KillTimer(g.hwnd, 1);
+    if (g.source == 4) {   // 文字便利貼：每 2 秒檢查一次文字檔有沒有被改過
+        if (g.shown && !g.notePath.empty()) SetTimer(g.hwnd, 1, 2000, NULL);
+        return;
+    }
     if (g.frames > 1 && !g.delays.empty() && g.bmp && !g.missing && !g.gifPaused && g.shown) {
         int d = g.delays[(size_t)g.frame % g.delays.size()];
         int ms = std::max(20, (int)((long long)d * 100 / std::max(10, g.gifSpeed)));
@@ -5502,7 +6656,10 @@ static void ImgRaiseAll() {
     ImgZOrder(order);
     for (int k = 0; k < g_imgCount; ++k) {
         ImgGroup& g = g_img[order[k]];
-        if (g.hwnd && g.shown) SetWindowPos(g.hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        if (g.hwnd && g.shown) {
+            SetWindowPos(g.hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            if (g.source == 4 && g.noteEdit) SetWindowPos(g.noteEdit, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);   // 編輯中的輸入視窗要留在便利貼上面
+        }
     }
 }
 
@@ -5532,8 +6689,13 @@ static void ImgApplyStyle(int i) {
     if (!g.hwnd) return;
     LONG_PTR ex = GetWindowLongPtrW(g.hwnd, GWL_EXSTYLE);
     LONG_PTR want = ex;
-    if (ImgIsLocked(i)) want |= (WS_EX_TRANSPARENT | WS_EX_NOACTIVATE);
-    else want &= ~(LONG_PTR)(WS_EX_TRANSPARENT | WS_EX_NOACTIVATE);
+    bool locked = ImgIsLocked(i);
+    if (!locked) g.notePass = true;
+    if (locked) want |= WS_EX_NOACTIVATE;
+    else want &= ~(LONG_PTR)WS_EX_NOACTIVATE;
+    bool trans = locked && g.notePass;   // 鎖定時，按住 Ctrl 且滑鼠在視窗上時暫時不穿透 (右鍵選單 / 便利貼捲動)
+    if (trans) want |= WS_EX_TRANSPARENT;
+    else want &= ~(LONG_PTR)WS_EX_TRANSPARENT;
     if (want != ex) SetWindowLongPtrW(g.hwnd, GWL_EXSTYLE, want);
 }
 
@@ -5550,8 +6712,10 @@ static void ImgSetShown(int i, bool show) {
         KillTimer(g.hwnd, 1);
         ShowWindow(g.hwnd, SW_HIDE);
         g.shown = false;
+        NoteTipHide();
     }
     ImgCoverTimer();
+    NoteHookUpdate();
 }
 
 // 這一組現在是否該顯示：總開關 + 啟用；「僅在遊戲視窗為前景時顯示」時，前景是本工具 (選單 / 設定視窗 / 圖片本身) 或工作列則維持目前狀態
@@ -5579,6 +6743,7 @@ static void ImgUpdateVisibility() {
 
 static void ImgDestroy(int i) {
     ImgGroup& g = g_img[i];
+    NoteEditForceEnd(i);   // 便利貼編輯中：先儲存 / 詢問，再關閉視窗
     if (g.hwnd) {
         KillTimer(g.hwnd, 1);
         if (GetCapture() == g.hwnd) ReleaseCapture();
@@ -5587,9 +6752,14 @@ static void ImgDestroy(int i) {
         DestroyWindow(h);
     }
     g.shown = false;
+    g.sbDrag = 0;
+    g.notePass = true;
+    g.noteHover = false;
+    NoteTipHide();
     ImgFreeImage(i);
     ImgFreeDib(i);
     ImgCoverTimer();
+    NoteHookUpdate();
 }
 
 struct ImgDragState {
@@ -5601,13 +6771,1186 @@ struct ImgDragState {
 };
 static ImgDragState g_imgDrag;
 
-// 視窗內的位置落在哪個控制點：0 = 左上，1 = 右上，2 = 左下，3 = 右下，-1 = 不在控制點上
-static int ImgHitCorner(int px, int py, int w, int h) {
-    if (px < kImgPad && py < kImgPad) return 0;
-    if (px >= w - kImgPad && py < kImgPad) return 1;
-    if (px < kImgPad && py >= h - kImgPad) return 2;
-    if (px >= w - kImgPad && py >= h - kImgPad) return 3;
-    return -1;
+// 視窗內的位置落在哪個邊緣區域 (位元旗標)：1 = 左，2 = 右，4 = 上，8 = 下 (同時有兩個 = 四角)，0 = 在圖片上
+static int ImgEdgeZone(int px, int py, int w, int h) {
+    int m = 0;
+    if (px < kImgPad) m |= 1;
+    if (px >= w - kImgPad) m |= 2;
+    if (py < kImgPad) m |= 4;
+    if (py >= h - kImgPad) m |= 8;
+    return m;
+}
+
+// ===========================================================================
+//  文字便利貼：提示框、捲動、鎖定時的滑鼠處理、文字檔對話框、編輯用的輸入視窗
+// ===========================================================================
+static HWND g_noteTip = NULL;
+static bool g_noteTipShown = false;
+static std::wstring g_noteTipText;
+
+static void NoteTipHide() {
+    if (!g_noteTip || !g_noteTipShown) return;
+    TTTOOLINFOW ti;
+    ZeroMemory(&ti, sizeof(ti));
+    ti.cbSize = TTTOOLINFOW_V1_SIZE;
+    ti.hwnd = g_hWnd;
+    ti.uId = 2;
+    SendMessageW(g_noteTip, TTM_TRACKACTIVATE, FALSE, (LPARAM)&ti);
+    g_noteTipShown = false;
+}
+
+// 在圖示 (螢幕座標) 的下方顯示提示
+static void NoteTipShow(const RECT& iconScreen, const wchar_t* text) {
+    if (!g_noteTip) {
+        g_noteTip = CreateWindowExW(WS_EX_TOPMOST, TOOLTIPS_CLASSW, NULL, WS_POPUP | TTS_NOPREFIX | TTS_ALWAYSTIP,
+                                    CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, g_hWnd, NULL, g_hInst, NULL);
+        if (!g_noteTip) return;
+        TTTOOLINFOW ti0;
+        ZeroMemory(&ti0, sizeof(ti0));
+        ti0.cbSize = TTTOOLINFOW_V1_SIZE;
+        ti0.uFlags = TTF_TRACK | TTF_ABSOLUTE;
+        ti0.hwnd = g_hWnd;
+        ti0.uId = 2;
+        ti0.lpszText = (LPWSTR)L"";
+        SendMessageW(g_noteTip, TTM_ADDTOOLW, 0, (LPARAM)&ti0);
+        SendMessageW(g_noteTip, TTM_SETMAXTIPWIDTH, 0, MulDiv(400, OverlayDpi(), 96));
+    }
+    g_noteTipText = text;
+    TTTOOLINFOW ti;
+    ZeroMemory(&ti, sizeof(ti));
+    ti.cbSize = TTTOOLINFOW_V1_SIZE;
+    ti.hwnd = g_hWnd;
+    ti.uId = 2;
+    ti.lpszText = (LPWSTR)g_noteTipText.c_str();
+    SendMessageW(g_noteTip, TTM_UPDATETIPTEXTW, 0, (LPARAM)&ti);
+    HFONT f = (HFONT)SendMessageW(g_noteTip, WM_GETFONT, 0, 0);
+    HDC dc = GetDC(NULL);
+    HGDIOBJ oldf = f ? SelectObject(dc, f) : NULL;
+    SIZE sz = { 0, 0 };
+    GetTextExtentPoint32W(dc, g_noteTipText.c_str(), (int)g_noteTipText.size(), &sz);
+    if (oldf) SelectObject(dc, oldf);
+    ReleaseDC(NULL, dc);
+    int tw = sz.cx + MulDiv(16, OverlayDpi(), 96);
+    MONITORINFO mi;
+    ZeroMemory(&mi, sizeof(mi));
+    mi.cbSize = sizeof(mi);
+    RECT rc = iconScreen;
+    GetMonitorInfoW(MonitorFromRect(&rc, MONITOR_DEFAULTTONEAREST), &mi);
+    int x = rc.left, y = rc.bottom + MulDiv(6, OverlayDpi(), 96);
+    if (x + tw > mi.rcWork.right) x = mi.rcWork.right - tw;
+    if (x < mi.rcWork.left) x = mi.rcWork.left;
+    SendMessageW(g_noteTip, TTM_TRACKPOSITION, 0, MAKELPARAM(x, y));
+    SendMessageW(g_noteTip, TTM_TRACKACTIVATE, TRUE, (LPARAM)&ti);
+    SetWindowPos(g_noteTip, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);   // 編輯用的輸入視窗是後建立的最上層視窗，提示框要再抬到它上面
+    g_noteTipShown = true;
+}
+
+// 文字檔對話框：開啟既有檔案 (設定頁的瀏覽)
+static bool NoteBrowse(HWND owner, std::wstring& path) {
+    wchar_t file[MAX_PATH * 2];
+    file[0] = 0;
+    if (!path.empty()) lstrcpynW(file, path.c_str(), MAX_PATH * 2);
+    std::wstring filter = T(S_NOTE_FILTER);
+    filter.push_back(L'\0');
+    filter += L"*.txt";
+    filter.push_back(L'\0');
+    filter.push_back(L'\0');
+    OPENFILENAMEW ofn;
+    ZeroMemory(&ofn, sizeof(ofn));
+    ofn.lStructSize = sizeof(ofn);
+    ofn.hwndOwner = owner;
+    ofn.lpstrFilter = filter.c_str();
+    ofn.lpstrFile = file;
+    ofn.nMaxFile = MAX_PATH * 2;
+    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
+    if (!GetOpenFileNameW(&ofn)) return false;
+    path = file;
+    return true;
+}
+
+// 文字檔對話框：儲存 (尚未選擇路徑時，按儲存圖示會跳出)
+static bool NoteSaveDialog(HWND owner, std::wstring& path) {
+    wchar_t file[MAX_PATH * 2];
+    file[0] = 0;
+    std::wstring def = std::wstring(T(S_NOTE_TITLE)) + L".txt";
+    lstrcpynW(file, def.c_str(), MAX_PATH * 2);
+    std::wstring filter = T(S_NOTE_FILTER);
+    filter.push_back(L'\0');
+    filter += L"*.txt";
+    filter.push_back(L'\0');
+    filter.push_back(L'\0');
+    OPENFILENAMEW ofn;
+    ZeroMemory(&ofn, sizeof(ofn));
+    ofn.lStructSize = sizeof(ofn);
+    ofn.hwndOwner = owner;
+    ofn.lpstrFilter = filter.c_str();
+    ofn.lpstrFile = file;
+    ofn.nMaxFile = MAX_PATH * 2;
+    ofn.lpstrDefExt = L"txt";
+    ofn.lpstrTitle = T(S_NOTE_SAVE_TITLE);
+    ofn.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
+    if (!GetSaveFileNameW(&ofn)) return false;
+    path = file;
+    return true;
+}
+
+// 顯示中的便利貼：文字檔被外部修改 / 刪除 / 重建時重新讀取 (編輯中不重新讀取)
+static void NoteCheckFile(int i) {
+    ImgGroup& g = g_img[i];
+    if (g.noteEdit || g.notePath.empty() || !g.shown) return;
+    FILETIME ft;
+    ZeroMemory(&ft, sizeof(ft));
+    ULONGLONG sz = 0;
+    bool ex = NoteStatFile(g.notePath, &ft, &sz);
+    bool changed;
+    if (!ex) changed = (g.noteState != 2);
+    else changed = (g.noteState != 0) || CompareFileTime(&ft, &g.noteMtime) != 0 || sz != g.noteSize;
+    if (!changed) return;
+    NoteLoadFile(i);
+    NoteRender(i);
+}
+
+// ---- 捲動 ----
+static void NoteScrollTo(int i, int x, int y) {
+    ImgGroup& g = g_img[i];
+    int maxY = NoteMaxScrollY(g.noteTotH, g.noteViewH, g.noteLineH), maxX = std::max(0, g.noteTotW - g.noteViewW);
+    x = g.noteWrap ? 0 : std::max(0, std::min(maxX, x));
+    y = std::max(0, std::min(maxY, y));
+    if (x == g.scrollX && y == g.scrollY) return;
+    g.scrollX = x;
+    g.scrollY = y;
+    NoteRender(i);
+}
+
+static void NoteWheel(int i, int delta, bool horiz) {
+    ImgGroup& g = g_img[i];
+    UINT lines = 3;
+    SystemParametersInfoW(SPI_GETWHEELSCROLLLINES, 0, &lines, 0);
+    if (lines == 0 || lines > 20) lines = 3;
+    int step = (int)((long long)lines * std::max(1, g.noteLineH) * delta / WHEEL_DELTA);
+    if (step == 0) step = delta > 0 ? 1 : -1;
+    if (horiz) NoteScrollTo(i, g.scrollX - step, g.scrollY);
+    else NoteScrollTo(i, g.scrollX, g.scrollY - step);
+}
+
+// 按在捲動條上：開始拖曳 (回傳 true)
+static void NoteBarDrag(int i, int mpos);
+static bool NoteBarPress(int i, int px, int py) {
+    ImgGroup& g = g_img[i];
+    POINT pt;
+    pt.x = px;
+    pt.y = py;
+    if (!IsRectEmpty(&g.vTrack) && PtInRect(&g.vTrack, pt)) {
+        g.sbOff = PtInRect(&g.vThumb, pt) ? py - g.vThumb.top : (g.vThumb.bottom - g.vThumb.top) / 2;
+        g.sbDrag = 1;
+        NoteBarDrag(i, py);
+        return true;
+    }
+    if (!IsRectEmpty(&g.hTrack) && PtInRect(&g.hTrack, pt)) {
+        g.sbOff = PtInRect(&g.hThumb, pt) ? px - g.hThumb.left : (g.hThumb.right - g.hThumb.left) / 2;
+        g.sbDrag = 2;
+        NoteBarDrag(i, px);
+        return true;
+    }
+    return false;
+}
+
+static void NoteBarDrag(int i, int mpos) {
+    ImgGroup& g = g_img[i];
+    if (g.sbDrag == 1) {
+        int trackH = g.vTrack.bottom - g.vTrack.top, thumbH = g.vThumb.bottom - g.vThumb.top;
+        int range = trackH - thumbH, maxY = NoteMaxScrollY(g.noteTotH, g.noteViewH, g.noteLineH);
+        int pos = std::max(0, std::min(range, (int)(mpos - g.sbOff - g.vTrack.top)));
+        NoteScrollTo(i, g.scrollX, range > 0 ? (int)((long long)pos * maxY / range) : 0);
+    } else if (g.sbDrag == 2) {
+        int trackW = g.hTrack.right - g.hTrack.left, thumbW = g.hThumb.right - g.hThumb.left;
+        int range = trackW - thumbW, maxX = std::max(0, g.noteTotW - g.noteViewW);
+        int pos = std::max(0, std::min(range, (int)(mpos - g.sbOff - g.hTrack.left)));
+        NoteScrollTo(i, range > 0 ? (int)((long long)pos * maxX / range) : 0, g.scrollY);
+    }
+}
+
+// ---- 鎖定時的滑鼠處理 ----
+// 按住 Ctrl 且滑鼠在圖片 / 便利貼上時，視窗暫時不穿透：便利貼可用滾輪 / 捲動條捲動，圖片與便利貼都可以按右鍵叫出選單；
+// 其餘情況讓點擊與滾輪穿透給遊戲。不使用滑鼠勾點：只在有「鎖定且顯示中」的視窗時，以 50 ms 的計時器檢查滑鼠位置與 Ctrl 鍵。
+static bool g_noteHoverOn = false;
+
+static void NoteHoverAt(POINT pt, bool ctrl) {
+    for (int i = 0; i < g_imgCount; ++i) {
+        ImgGroup& g = g_img[i];
+        if (!g.hwnd || !g.shown || !ImgIsLocked(i)) continue;
+        RECT wr;
+        bool inside = GetWindowRect(g.hwnd, &wr) && PtInRect(&wr, pt);
+        bool pass = !(g.sbDrag || (ctrl && inside));
+        if (pass != g.notePass) {
+            g.notePass = pass;
+            ImgApplyStyle(i);
+        }
+        if (g.source == 4) {   // 便利貼：按住 Ctrl 且滑鼠在上面時才顯示捲動條
+            bool hv = g.sbDrag != 0 || (ctrl && inside);
+            if (hv != g.noteHover) {
+                g.noteHover = hv;
+                if (g.noteVOn || g.noteHOn) NoteRender(i);
+            }
+        }
+    }
+}
+
+static void NoteHoverPoll() {
+    POINT pt;
+    GetCursorPos(&pt);
+    NoteHoverAt(pt, (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0);
+}
+
+// 有「鎖定且顯示中」的圖片 / 便利貼才需要定時檢查；沒有就停止，並恢復穿透
+static void NoteHookUpdate() {
+    bool any = false;
+    for (int i = 0; i < g_imgCount; ++i) {
+        const ImgGroup& g = g_img[i];
+        if (g.hwnd && g.shown && ImgIsLocked(i)) any = true;
+    }
+    if (any) {
+        if (!g_noteHoverOn && g_hWnd) {
+            SetTimer(g_hWnd, 23, 50, NULL);
+            g_noteHoverOn = true;
+        }
+        return;
+    }
+    if (g_noteHoverOn) {
+        KillTimer(g_hWnd, 23);
+        g_noteHoverOn = false;
+    }
+    for (int i = 0; i < g_imgCount; ++i) {
+        ImgGroup& g = g_img[i];
+        if (g.hwnd && !g.notePass) {
+            g.notePass = true;
+            ImgApplyStyle(i);
+        }
+        g.noteHover = false;
+    }
+}
+
+// ---- 編輯用的輸入視窗：蓋在文字區上，裡面是原生多行輸入框 + 我們自己畫的細捲動條 ----
+static bool g_noteClassReg = false;
+static WNDPROC g_noteEditOld = NULL;
+static const wchar_t* const kNoteEditClass = L"MabinogiClientManagerNoteEdit";
+static const UINT WM_NOTE_EDITCMD = WM_APP + 41;   // wp = 1 儲存並完成，2 取消
+
+static void NoteEditRect(int i, RECT* sr, int* viewW, int* viewH) {
+    const ImgGroup& g = g_img[i];
+    int il, it, ir, ib;
+    NoteInsets(g, &il, &it, &ir, &ib);
+    int tw = std::max(1, g.noteW - il - ir), th = std::max(1, g.noteH - it - ib);
+    POINT p = ImgScreenPos(i);
+    sr->left = p.x + il;
+    sr->top = p.y + it;
+    sr->right = sr->left + tw;
+    sr->bottom = sr->top + th;
+    *viewW = std::max(1, tw - kNoteGut);
+    *viewH = std::max(1, th - kNoteGut);
+}
+
+static HWND NoteEditMakeCtl(int i);
+
+// 便利貼紙：編輯視窗蓋住的範圍會碰到右下角的折角方塊，用視窗外形把折角方塊挖掉，讓底下的便利貼露出來
+static void NoteEditApplyRegion(int i, int w, int h) {
+    ImgGroup& g = g_img[i];
+    int key = 0, fold = 0, il = 0, it = 0, ir = 0, ib = 0;
+    if (g.noteBorder == 3) {
+        fold = std::min(18, std::min(g.noteW, g.noteH) / 3);
+        NoteInsets(g, &il, &it, &ir, &ib);
+        key = ((g.noteW & 0x7FF) << 18) | ((g.noteH & 0x7FF) << 5) | 1;
+    }
+    if (key == g.noteEditRgnKey) return;
+    g.noteEditRgnKey = key;
+    if (!key) {
+        SetWindowRgn(g.noteEdit, NULL, TRUE);
+        return;
+    }
+    HRGN all = CreateRectRgn(0, 0, w, h);
+    HRGN cut = CreateRectRgn(g.noteW - fold - il, g.noteH - fold - it, w + fold, h + fold);
+    CombineRgn(all, all, cut, RGN_DIFF);
+    DeleteObject(cut);
+    SetWindowRgn(g.noteEdit, all, TRUE);   // 區域由系統接管，不用自己刪除
+}
+static std::wstring NoteEditGetText(const ImgGroup& g);
+static int NoteEditMeasureW(const ImgGroup& g);
+
+static void NoteEditReposition(int i) {
+    ImgGroup& g = g_img[i];
+    if (!g.noteEdit) return;
+    if (g.noteEditBg != g.noteBg) {   // 編輯中改了背景色 (例如按「隨機」)：輸入視窗的底色也要換
+        HBRUSH nb = CreateSolidBrush(NoteRef(g.noteBg));
+        HBRUSH ob = g.noteBrush;
+        g.noteBrush = nb;
+        g.noteEditBg = g.noteBg;
+        if (ob) DeleteObject(ob);
+        if (g.noteEditCtl) InvalidateRect(g.noteEditCtl, NULL, TRUE);
+    }
+    if (g.noteEditFg != g.noteFg) {
+        g.noteEditFg = g.noteFg;
+        if (g.noteEditCtl) InvalidateRect(g.noteEditCtl, NULL, TRUE);
+    }
+    if (g.noteEditFont != g.noteFont || g.noteEditPt != g.noteFontPt) {   // 編輯中改了字型 / 字體大小
+        HFONT nf = NoteMakeFont(g);
+        HFONT of = g.noteHFont;
+        g.noteHFont = nf;
+        g.noteEditFont = g.noteFont;
+        g.noteEditPt = g.noteFontPt;
+        if (g.noteEditCtl) SendMessageW(g.noteEditCtl, WM_SETFONT, (WPARAM)nf, TRUE);
+        if (of) DeleteObject(of);
+        g.noteEditDirty = true;
+    }
+    if (g.noteEditCtl && g.noteEditWrap != g.noteWrap) {   // 編輯中切換了自動換行：用新的樣式重建輸入框 (保留文字、選取範圍與捲動位置)
+        std::wstring t = NoteEditGetText(g);
+        DWORD sa = 0, sb = 0;
+        SendMessageW(g.noteEditCtl, EM_GETSEL, (WPARAM)&sa, (LPARAM)&sb);
+        int first = (int)SendMessageW(g.noteEditCtl, EM_GETFIRSTVISIBLELINE, 0, 0);
+        HWND old = g.noteEditCtl;
+        g.noteEditCtl = NULL;
+        DestroyWindow(old);
+        HWND ctl = NoteEditMakeCtl(i);
+        if (ctl) {
+            SetWindowTextW(ctl, t.c_str());
+            SendMessageW(ctl, EM_SETSEL, (WPARAM)sa, (LPARAM)sb);
+            SendMessageW(ctl, EM_LINESCROLL, 0, (LPARAM)first);
+            g.noteEditTotW = g.noteWrap ? 0 : NoteEditMeasureW(g);
+            g.noteEditDirty = false;
+        }
+    }
+    RECT sr;
+    int vw, vh;
+    NoteEditRect(i, &sr, &vw, &vh);
+    int nw = sr.right - sr.left, nh = sr.bottom - sr.top;
+    RECT cur;
+    GetWindowRect(g.noteEdit, &cur);
+    bool same = cur.left == sr.left && cur.top == sr.top && (cur.right - cur.left) == nw && (cur.bottom - cur.top) == nh;
+    if (!same) {   // 位置 / 大小沒變 (例如滑鼠只是在標題列圖示之間移動) 就不重畫，避免捲動條閃爍
+        SetWindowPos(g.noteEdit, NULL, sr.left, sr.top, nw, nh, SWP_NOZORDER | SWP_NOACTIVATE);
+        if (g.noteEditCtl) SetWindowPos(g.noteEditCtl, NULL, 0, 0, vw, vh, SWP_NOZORDER | SWP_NOACTIVATE);
+        InvalidateRect(g.noteEdit, NULL, FALSE);
+    }
+    NoteEditApplyRegion(i, nw, nh);
+}
+
+static std::wstring NoteEditGetText(const ImgGroup& g) {
+    if (!g.noteEditCtl) return std::wstring();
+    int n = GetWindowTextLengthW(g.noteEditCtl);
+    std::wstring t((size_t)n + 1, L'\0');
+    n = GetWindowTextW(g.noteEditCtl, &t[0], n + 1);
+    t.resize((size_t)std::max(0, n));
+    return t;
+}
+
+static int NoteEditAveW(const ImgGroup& g) {
+    HDC dc = GetDC(g.noteEditCtl);
+    HGDIOBJ of = SelectObject(dc, g.noteHFont);
+    TEXTMETRICW tm;
+    ZeroMemory(&tm, sizeof(tm));
+    GetTextMetricsW(dc, &tm);
+    SelectObject(dc, of);
+    ReleaseDC(g.noteEditCtl, dc);
+    return std::max(1, (int)tm.tmAveCharWidth);
+}
+
+// 不換行時：最寬一行的寬度 (水平捲動條用)
+static int NoteEditMeasureW(const ImgGroup& g) {
+    std::wstring t = NoteEditGetText(g);
+    HDC dc = GetDC(g.noteEditCtl);
+    HGDIOBJ of = SelectObject(dc, g.noteHFont);
+    RECT rc;
+    rc.left = rc.top = 0;
+    rc.right = 1;
+    rc.bottom = 0;
+    if (!t.empty()) DrawTextW(dc, t.c_str(), (int)t.size(), &rc, DT_CALCRECT | DT_NOPREFIX | DT_EXPANDTABS | DT_EDITCONTROL | DT_LEFT | DT_TOP);
+    SelectObject(dc, of);
+    ReleaseDC(g.noteEditCtl, dc);
+    return (int)(rc.right - rc.left);
+}
+
+struct NoteEditSb {
+    int first, total, visible, hx, htot;
+    RECT vTrack, vThumb, hTrack, hThumb;   // 輸入視窗的座標
+    bool vOn, hOn;
+};
+
+static void NoteEditSbInfo(const ImgGroup& g, int vw, int vh, NoteEditSb* s) {
+    ZeroMemory(s, sizeof(*s));
+    if (!g.noteEditCtl) return;
+    s->first = (int)SendMessageW(g.noteEditCtl, EM_GETFIRSTVISIBLELINE, 0, 0);
+    s->total = std::max(1, (int)SendMessageW(g.noteEditCtl, EM_GETLINECOUNT, 0, 0));
+    s->visible = std::max(1, vh / std::max(1, g.noteLineH));
+    LRESULT idx = SendMessageW(g.noteEditCtl, EM_LINEINDEX, (WPARAM)s->first, 0);
+    LRESULT pos = SendMessageW(g.noteEditCtl, EM_POSFROMCHAR, (WPARAM)std::max<LRESULT>(0, idx), 0);
+    s->hx = std::max(0, -(int)(short)LOWORD(pos));
+    s->htot = g.noteEditTotW;
+    s->vOn = s->total > s->visible;
+    s->hOn = !g.noteWrap && s->htot > vw;
+    if (s->vOn) {
+        int vlen = NoteBarCap(g, true, vh);
+        int thumbH = std::min(vlen, std::max(16, (int)((long long)vlen * s->visible / s->total)));
+        int range = s->total - s->visible;
+        int ty = (int)((long long)(vlen - thumbH) * std::min(s->first, range) / std::max(1, range));
+        SetRect(&s->vTrack, vw, 0, vw + kNoteGut, vlen);
+        SetRect(&s->vThumb, vw, ty, vw + kNoteGut, ty + thumbH);
+    }
+    if (s->hOn) {
+        int hlen = NoteBarCap(g, false, vw);
+        int thumbW = std::min(hlen, std::max(16, (int)((long long)hlen * vw / s->htot)));
+        int range = s->htot - vw;
+        int tx = (int)((long long)(hlen - thumbW) * std::min(s->hx, range) / std::max(1, range));
+        SetRect(&s->hTrack, 0, vh, hlen, vh + kNoteGut);
+        SetRect(&s->hThumb, tx, vh, tx + thumbW, vh + kNoteGut);
+    }
+}
+
+static void NoteEditEnd(int i) {
+    ImgGroup& g = g_img[i];
+    if (!g.noteEdit) return;
+    if (g.noteEditCtl) {   // 記住捲動位置，結束後文字區停在同一個位置
+        RECT sr;
+        int vw, vh;
+        NoteEditRect(i, &sr, &vw, &vh);
+        NoteEditSb si;
+        NoteEditSbInfo(g, vw, vh, &si);
+        g.scrollY = si.first * std::max(1, g.noteLineH);
+        g.scrollX = g.noteWrap ? 0 : si.hx;
+    }
+    HWND ov = g.noteEdit;
+    g.noteEdit = NULL;
+    g.noteEditCtl = NULL;
+    g.sbDrag = 0;
+    g.noteHover = false;   // 結束編輯：捲動條先隱藏，滑鼠再移動時才顯示
+    KillTimer(ov, 1);
+    DestroyWindow(ov);
+    if (g.noteBrush) {
+        DeleteObject(g.noteBrush);
+        g.noteBrush = NULL;
+    }
+    if (g.noteHFont) {
+        DeleteObject(g.noteHFont);
+        g.noteHFont = NULL;
+    }
+    NoteTipHide();
+    NoteRender(i);
+}
+
+// 把輸入框的內容寫入文字檔；沒有路徑時先跳出儲存位置視窗。成功回傳 true
+static bool NoteEditCommit(int i) {
+    ImgGroup& g = g_img[i];
+    std::wstring t = NoteEditGetText(g);
+    std::wstring path = g.notePath;
+    HWND owner = g.noteEdit ? g.noteEdit : g.hwnd;
+    if (path.empty() && !NoteSaveDialog(owner, path)) return false;
+    if (g.noteState == 0 && path == g.notePath) {   // 儲存前先檢查檔案有沒有被其他程式修改過 (修改時間或大小不同)
+        FILETIME cft;
+        ULONGLONG csz = 0;
+        if (NoteStatFile(path, &cft, &csz) && (CompareFileTime(&cft, &g.noteMtime) != 0 || csz != g.noteSize)) {
+            if (MessageBoxW(owner, T(S_NOTE_EXTCHG), L"Mabinogi Client Manager", MB_YESNO | MB_ICONQUESTION | MB_TOPMOST) != IDYES) return false;
+        }
+    }
+    int enc = g.noteEnc;
+    bool lf = g.noteEolLF;
+    if (g.noteState != 0 || path != g.notePath) {   // 新檔案：UTF-8、CRLF
+        enc = 0;
+        lf = false;
+    }
+    int used = enc;
+    if (!NoteWriteFile(path, t, enc, lf, &used)) {
+        std::wstring p = path;
+        if (p.size() > 600) p.resize(600);
+        wchar_t b[900];
+        wsprintfW(b, T(S_NOTE_SAVEFAIL), p.c_str());
+        Notify(b);
+        return false;
+    }
+    if (used != enc) Notify(T(S_NOTE_ENCCHG), MB_ICONINFORMATION);
+    g.noteText = t;
+    g.noteEnc = used;
+    g.noteEolLF = lf;
+    g.noteState = 0;
+    FILETIME ft;
+    ULONGLONG sz = 0;
+    if (NoteStatFile(path, &ft, &sz)) {
+        g.noteMtime = ft;
+        g.noteSize = sz;
+    }
+    if (path != g.notePath) {
+        g.notePath = path;
+        g.loadedSig = ImgSigOf(g);
+        ImgSaveAll(i);
+        ImgNotifyDlg(-1);   // 設定頁的路徑欄也要更新
+    }
+    return true;
+}
+
+// 使用者按下「儲存並完成」(save = true) 或「取消」(save = false)；回傳 false = 仍留在編輯中
+static bool NoteEditFinish(int i, bool save) {
+    ImgGroup& g = g_img[i];
+    if (!g.noteEdit) return true;
+    if (save) {
+        if (!NoteEditCommit(i)) return false;
+        NoteEditEnd(i);
+        return true;
+    }
+    std::wstring cur = NoteEditGetText(g);
+    std::wstring orig = (g.noteState == 0) ? g.noteText : std::wstring();
+    if (cur != orig) {
+        if (MessageBoxW(g.noteEdit, T(S_NOTE_ASK_DISCARD), L"Mabinogi Client Manager", MB_YESNO | MB_ICONQUESTION | MB_TOPMOST) != IDYES) return false;
+    }
+    NoteEditEnd(i);
+    return true;
+}
+
+// 鎖定 / 停用 / 切換來源 / 結束程式時還在編輯中：有路徑就自動儲存，沒有路徑且有內容就詢問
+static bool NoteEditForceEnd(int i) {
+    ImgGroup& g = g_img[i];
+    if (!g.noteEdit) return true;
+    std::wstring cur = NoteEditGetText(g);
+    std::wstring orig = (g.noteState == 0) ? g.noteText : std::wstring();
+    if (cur != orig) {
+        if (!g.notePath.empty()) {
+            NoteEditCommit(i);
+        } else if (!cur.empty()) {
+            std::wstring nm = g.name.empty() ? std::wstring(T(S_NOTE_TITLE)) : g.name;
+            if (nm.size() > 60) nm.resize(60);
+            wchar_t b[300];
+            wsprintfW(b, T(S_NOTE_ASK_SAVE), nm.c_str());
+            if (MessageBoxW(g.noteEdit, b, L"Mabinogi Client Manager", MB_YESNO | MB_ICONQUESTION | MB_TOPMOST) == IDYES) NoteEditCommit(i);
+        }
+    }
+    NoteEditEnd(i);
+    return true;
+}
+
+static LRESULT CALLBACK NoteEditCtlProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    int i = (int)GetWindowLongPtrW(hwnd, GWLP_USERDATA) - 1;
+    if (i >= 0 && i < kImgGroups && g_img[i].noteEditCtl == hwnd) {
+        ImgGroup& g = g_img[i];
+        switch (msg) {
+        case WM_KEYDOWN:
+            if (wp == VK_ESCAPE) {
+                PostMessageW(g.noteEdit, WM_NOTE_EDITCMD, 2, 0);
+                return 0;
+            }
+            if ((wp == 'S' || wp == 's') && (GetKeyState(VK_CONTROL) & 0x8000)) {
+                PostMessageW(g.noteEdit, WM_NOTE_EDITCMD, 1, 0);
+                return 0;
+            }
+            if ((wp == 'A' || wp == 'a') && (GetKeyState(VK_CONTROL) & 0x8000)) {   // 多行輸入框本身不支援 Ctrl+A
+                SendMessageW(hwnd, EM_SETSEL, 0, (LPARAM)-1);
+                return 0;
+            }
+            break;
+        case WM_CHAR:
+            if (wp == 0x13 || wp == 0x1B || wp == 0x01) return 0;   // Ctrl+S / Esc / Ctrl+A 不要變成輸入的字元
+            break;
+        case WM_LBUTTONDOWN:
+            ImgNotifyDlg(-100 - i);   // 設定視窗開啟時，選擇組別切換成這一組
+            break;
+        case WM_MOUSEWHEEL: {
+            int delta = GET_WHEEL_DELTA_WPARAM(wp);
+            UINT lines = 3;
+            SystemParametersInfoW(SPI_GETWHEELSCROLLLINES, 0, &lines, 0);
+            if (lines == 0 || lines > 20) lines = 3;
+            int n = (int)((long long)delta * (int)lines / WHEEL_DELTA);
+            if (n == 0) n = delta > 0 ? 1 : -1;
+            if (!g.noteWrap && (LOWORD(wp) & MK_SHIFT)) SendMessageW(hwnd, EM_LINESCROLL, (WPARAM)(-n), 0);
+            else SendMessageW(hwnd, EM_LINESCROLL, 0, (LPARAM)(-n));
+            return 0;
+        }
+        }
+    }
+    return CallWindowProcW(g_noteEditOld, hwnd, msg, wp, lp);
+}
+
+static LRESULT CALLBACK NoteEditProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg == WM_NCCREATE) {
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, (LONG_PTR)((CREATESTRUCTW*)lp)->lpCreateParams);
+        return DefWindowProcW(hwnd, msg, wp, lp);
+    }
+    int i = (int)GetWindowLongPtrW(hwnd, GWLP_USERDATA) - 1;
+    if (i < 0 || i >= kImgGroups || g_img[i].noteEdit != hwnd) return DefWindowProcW(hwnd, msg, wp, lp);
+    ImgGroup& g = g_img[i];
+    RECT cr;
+    GetClientRect(hwnd, &cr);
+    int vw = std::max(1, (int)cr.right - kNoteGut), vh = std::max(1, (int)cr.bottom - kNoteGut);
+    switch (msg) {
+    case WM_ERASEBKGND:
+        if (g.noteBrush) FillRect((HDC)wp, &cr, g.noteBrush);
+        return 1;
+    case WM_CTLCOLOREDIT: {
+        HDC dc = (HDC)wp;
+        SetTextColor(dc, NoteRef(g.noteFg));
+        SetBkColor(dc, NoteRef(g.noteBg));
+        return (LRESULT)g.noteBrush;
+    }
+    case WM_SETFOCUS:
+        if (g.noteEditCtl) SetFocus(g.noteEditCtl);
+        return 0;
+    case WM_COMMAND:
+        if (HIWORD(wp) == EN_CHANGE) g.noteEditDirty = true;
+        return 0;
+    case WM_NOTE_EDITCMD:
+        NoteEditFinish(i, wp == 1);
+        return 0;
+    case WM_TIMER: {
+        if (wp != 1) break;
+        static int s_sig[5] = { -1, -1, -1, -1, -1 };
+        if (g.noteEditDirty && !g.noteWrap) {
+            g.noteEditTotW = NoteEditMeasureW(g);
+            g.noteEditDirty = false;
+        }
+        NoteEditSb si;
+        NoteEditSbInfo(g, vw, vh, &si);
+        int sig[5] = { si.first, si.total, si.hx, si.htot, i };
+        bool diff = false;
+        for (int k = 0; k < 5; ++k) {
+            if (sig[k] != s_sig[k]) diff = true;
+            s_sig[k] = sig[k];
+        }
+        {   // 隱藏式捲動條：滑鼠在便利貼上 (或正在拖曳) 才顯示
+            RECT wr;
+            POINT cp;
+            GetCursorPos(&cp);
+            bool inside = g.hwnd && GetWindowRect(g.hwnd, &wr) && PtInRect(&wr, cp);
+            if (!g.sbDrag && inside != g.noteHover) {
+                g.noteHover = inside;
+                diff = true;
+            }
+        }
+        if (diff) InvalidateRect(hwnd, NULL, FALSE);
+        return 0;
+    }
+    case WM_PAINT: {
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(hwnd, &ps);
+        // 雙緩衝：先畫在記憶體位圖上再一次貼回，捲動時才不會閃爍
+        HDC mdc = CreateCompatibleDC(dc);
+        HBITMAP mbmp = CreateCompatibleBitmap(dc, std::max(1, (int)cr.right), std::max(1, (int)cr.bottom));
+        HGDIOBJ mold = SelectObject(mdc, mbmp);
+        if (g.noteBrush) FillRect(mdc, &cr, g.noteBrush);
+        NoteEditSb si;
+        NoteEditSbInfo(g, vw, vh, &si);
+        if ((si.vOn || si.hOn) && (g.noteHover || g.sbDrag)) {
+            Gdiplus::Graphics gfx(mdc);
+            gfx.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+            Gdiplus::SolidBrush trackB(NoteCol(g.noteFg, 40)), thumbB(NoteCol(g.noteFg, 150));
+            if (si.vOn) {
+                Gdiplus::GraphicsPath tp, hp;
+                TmrRoundRect(tp, (float)(si.vTrack.left + 2), (float)si.vTrack.top, 4.0f, (float)(si.vTrack.bottom - si.vTrack.top), 2.0f);
+                TmrRoundRect(hp, (float)(si.vThumb.left + 2), (float)si.vThumb.top, 4.0f, (float)(si.vThumb.bottom - si.vThumb.top), 2.0f);
+                gfx.FillPath(&trackB, &tp);
+                gfx.FillPath(&thumbB, &hp);
+            }
+            if (si.hOn) {
+                Gdiplus::GraphicsPath tp, hp;
+                TmrRoundRect(tp, (float)si.hTrack.left, (float)(si.hTrack.top + 2), (float)(si.hTrack.right - si.hTrack.left), 4.0f, 2.0f);
+                TmrRoundRect(hp, (float)si.hThumb.left, (float)(si.hThumb.top + 2), (float)(si.hThumb.right - si.hThumb.left), 4.0f, 2.0f);
+                gfx.FillPath(&trackB, &tp);
+                gfx.FillPath(&thumbB, &hp);
+            }
+        }
+        BitBlt(dc, 0, 0, cr.right, cr.bottom, mdc, 0, 0, SRCCOPY);   // 輸入框是子視窗，會被排除在繪製範圍之外
+        SelectObject(mdc, mold);
+        DeleteObject(mbmp);
+        DeleteDC(mdc);
+        EndPaint(hwnd, &ps);
+        return 0;
+    }
+    case WM_LBUTTONDOWN: {
+        ImgNotifyDlg(-100 - i);   // 設定視窗開啟時，選擇組別切換成這一組
+        POINT pt;
+        pt.x = (short)LOWORD(lp);
+        pt.y = (short)HIWORD(lp);
+        NoteEditSb si;
+        NoteEditSbInfo(g, vw, vh, &si);
+        bool shown = g.noteHover;   // 捲動條隱藏時不能操作
+        if (shown && si.vOn && PtInRect(&si.vTrack, pt)) {
+            g.sbDrag = 1;
+            g.sbOff = PtInRect(&si.vThumb, pt) ? pt.y - si.vThumb.top : (si.vThumb.bottom - si.vThumb.top) / 2;
+        } else if (shown && si.hOn && PtInRect(&si.hTrack, pt)) {
+            g.sbDrag = 2;
+            g.sbOff = PtInRect(&si.hThumb, pt) ? pt.x - si.hThumb.left : (si.hThumb.right - si.hThumb.left) / 2;
+        } else {
+            return 0;
+        }
+        SetCapture(hwnd);
+        SendMessageW(hwnd, WM_MOUSEMOVE, 0, lp);
+        return 0;
+    }
+    case WM_MOUSEMOVE: {
+        if (!g.sbDrag || GetCapture() != hwnd) break;
+        int mx = (short)LOWORD(lp), my = (short)HIWORD(lp);
+        NoteEditSb si;
+        NoteEditSbInfo(g, vw, vh, &si);
+        if (g.sbDrag == 1 && si.vOn) {
+            int range = (si.vTrack.bottom - si.vTrack.top) - (si.vThumb.bottom - si.vThumb.top), maxFirst = si.total - si.visible;
+            int pos = std::max(0, std::min(range, my - g.sbOff));
+            int target = range > 0 ? (int)((long long)pos * maxFirst / range) : 0;
+            if (target != si.first) SendMessageW(g.noteEditCtl, EM_LINESCROLL, 0, (LPARAM)(target - si.first));
+        } else if (g.sbDrag == 2 && si.hOn) {
+            int range = (si.hTrack.right - si.hTrack.left) - (si.hThumb.right - si.hThumb.left), maxX = si.htot - vw;
+            int pos = std::max(0, std::min(range, mx - g.sbOff));
+            int target = range > 0 ? (int)((long long)pos * maxX / range) : 0;
+            int chars = (target - si.hx) / NoteEditAveW(g);
+            if (chars != 0) SendMessageW(g.noteEditCtl, EM_LINESCROLL, (WPARAM)chars, 0);
+        }
+        InvalidateRect(hwnd, NULL, FALSE);
+        return 0;
+    }
+    case WM_LBUTTONUP:
+    case WM_CAPTURECHANGED:
+        if (g.sbDrag) {
+            g.sbDrag = 0;
+            if (GetCapture() == hwnd) ReleaseCapture();
+        }
+        return 0;
+    case WM_MOUSEWHEEL:
+        if (g.noteEditCtl) return SendMessageW(g.noteEditCtl, msg, wp, lp);
+        return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+static void NoteEnsureClass() {
+    if (g_noteClassReg) return;
+    WNDCLASSEXW wc;
+    ZeroMemory(&wc, sizeof(wc));
+    wc.cbSize = sizeof(wc);
+    wc.lpfnWndProc = NoteEditProc;
+    wc.hInstance = g_hInst;
+    wc.hCursor = LoadCursorW(NULL, MAKEINTRESOURCEW(32512));
+    wc.lpszClassName = kNoteEditClass;
+    RegisterClassExW(&wc);
+    g_noteClassReg = true;
+}
+
+// 建立輸入框 (依目前的自動換行設定)：字型、字數上限、邊界、攔截 Ctrl+S / Esc / 滾輪的子類別化
+static HWND NoteEditMakeCtl(int i) {
+    ImgGroup& g = g_img[i];
+    RECT sr;
+    int vw, vh;
+    NoteEditRect(i, &sr, &vw, &vh);
+    DWORD st = WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | (g.noteWrap ? 0 : ES_AUTOHSCROLL);
+    HWND ctl = CreateWindowExW(0, L"EDIT", L"", st, 0, 0, vw, vh, g.noteEdit, (HMENU)(INT_PTR)1, g_hInst, NULL);
+    if (!ctl) return NULL;
+    SendMessageW(ctl, WM_SETFONT, (WPARAM)g.noteHFont, FALSE);
+    SendMessageW(ctl, EM_SETLIMITTEXT, (WPARAM)kNoteMaxChars, 0);
+    SendMessageW(ctl, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, 0);
+    SetWindowLongPtrW(ctl, GWLP_USERDATA, (LONG_PTR)(i + 1));
+    g_noteEditOld = (WNDPROC)SetWindowLongPtrW(ctl, GWLP_WNDPROC, (LONG_PTR)NoteEditCtlProc);
+    g.noteEditCtl = ctl;
+    g.noteEditWrap = g.noteWrap;
+    g.noteEditBg = g.noteBg;
+    g.noteEditFg = g.noteFg;
+    g.noteEditFont = g.noteFont;
+    g.noteEditPt = g.noteFontPt;
+    return ctl;
+}
+
+static void NoteBeginEdit(int i) {
+    ImgGroup& g = g_img[i];
+    if (!g.hwnd || g.noteEdit || ImgIsLocked(i) || g.noteTooBig) return;
+    NoteEnsureClass();
+    NoteLay L;
+    NoteGetLayout(i, &L);
+    g.noteLineH = L.lineH;
+    RECT sr;
+    int vw, vh;
+    NoteEditRect(i, &sr, &vw, &vh);
+    g.noteBrush = CreateSolidBrush(NoteRef(g.noteBg));
+    g.noteHFont = NoteMakeFont(g);
+    g.noteEditRgnKey = 0;
+    g.noteEdit = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST, kNoteEditClass, L"", WS_POPUP | WS_CLIPCHILDREN,
+                                 sr.left, sr.top, sr.right - sr.left, sr.bottom - sr.top, g.hwnd, NULL, g_hInst, (LPVOID)(LONG_PTR)(i + 1));
+    if (!g.noteEdit) {
+        DeleteObject(g.noteBrush);
+        DeleteObject(g.noteHFont);
+        g.noteBrush = NULL;
+        g.noteHFont = NULL;
+        return;
+    }
+    g.noteEditCtl = NoteEditMakeCtl(i);
+    if (!g.noteEditCtl) {
+        HWND ov = g.noteEdit;
+        g.noteEdit = NULL;
+        DestroyWindow(ov);
+        DeleteObject(g.noteBrush);
+        DeleteObject(g.noteHFont);
+        g.noteBrush = NULL;
+        g.noteHFont = NULL;
+        return;
+    }
+    std::wstring init = (g.noteState == 0) ? g.noteText : std::wstring();
+    SetWindowTextW(g.noteEditCtl, init.c_str());
+    SendMessageW(g.noteEditCtl, EM_LINESCROLL, (WPARAM)(g.noteWrap ? 0 : g.scrollX / NoteEditAveW(g)), (LPARAM)(g.scrollY / std::max(1, g.noteLineH)));
+    SendMessageW(g.noteEditCtl, EM_SETSEL, 0, 0);
+    g.noteEditTotW = g.noteWrap ? 0 : NoteEditMeasureW(g);
+    g.noteEditDirty = false;
+    g.sbDrag = 0;
+    NoteTipHide();
+    ShowWindow(g.noteEdit, SW_SHOW);
+    SetForegroundWindow(g.noteEdit);
+    SetFocus(g.noteEditCtl);
+    SetTimer(g.noteEdit, 1, 50, NULL);
+    NoteRender(i);   // 標題列圖示換成「儲存 / 取消」
+}
+
+// ---- 便利貼視窗的訊息處理 ----
+static int NoteZone(const ImgGroup& g, int px, int py, int w, int h, int* icon) {
+    *icon = -1;
+    int m = 0;
+    if (px < kNoteM) m |= 1;
+    if (px >= w - kNoteM) m |= 2;
+    if (py < kNoteEdge) m |= 4;
+    if (py >= h - kNoteM) m |= 8;
+    if (m) return m;   // 邊緣 / 四角：1 左、2 右、4 上、8 下
+    if (py < kNoteTop) {
+        POINT pt;
+        pt.x = px;
+        pt.y = py;
+        for (int k = 0; k < g.noteIconN; ++k) {
+            if (PtInRect(&g.noteIconRc[k], pt)) {
+                *icon = k;
+                return 32;   // 圖示
+            }
+        }
+        return 16;   // 標題列 (拖曳移動)
+    }
+    return 64;   // 本體
+}
+
+static int ZoneCursorId(int m) {
+    if (m == 1 || m == 2) return 32644;    // IDC_SIZEWE
+    if (m == 4 || m == 8) return 32645;    // IDC_SIZENS
+    if (m == 5 || m == 10) return 32642;   // IDC_SIZENWSE (左上 / 右下)
+    if (m == 6 || m == 9) return 32643;    // IDC_SIZENESW (右上 / 左下)
+    return 32646;                          // IDC_SIZEALL
+}
+
+static void NoteIconAction(int i, int kind) {
+    if (kind == 3) {   // 以系統預設的程式開啟文字檔
+        if (!g_img[i].notePath.empty()) ShellExecuteW(NULL, L"open", g_img[i].notePath.c_str(), NULL, NULL, SW_SHOWNORMAL);
+        return;
+    }
+    if (kind == 0) NoteBeginEdit(i);
+    else if (kind == 1) NoteEditFinish(i, true);
+    else if (kind == 2) NoteEditFinish(i, false);
+}
+
+static LRESULT NoteProc(int i, HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
+static void ImgSync(int i, bool notify);
+
+
+// 圖片 / 便利貼按右鍵 (鎖定時要按住 Ctrl)：停用此組、鎖定 / 解除鎖定、重設大小、開啟設定 (誤選了擋住畫面的圖片時，可以直接停用)
+static void ImgContextMenu(int i, HWND hwnd) {
+    ImgGroup& g = g_img[i];
+    ImgNotifyDlg(-100 - i);   // 設定視窗開啟時，選擇組別切換成這一組
+    HMENU m = CreatePopupMenu();
+    if (!m) return;
+    AppendMenuW(m, MF_STRING, 1, T(S_IMG_CTX_DISABLE));
+    AppendMenuW(m, MF_STRING, 2, g.locked ? T(S_IMG_CTX_UNLOCK) : T(S_IMG_CTX_LOCK));
+    AppendMenuW(m, MF_STRING, 3, T(S_IMG_CTX_RESET));
+    AppendMenuW(m, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(m, MF_STRING, 4, T(S_IMG_CTX_SETTINGS));
+    POINT pt;
+    GetCursorPos(&pt);
+    HWND owner = g_hWnd;   // 鎖定的視窗不能取得焦點，選單的擁有者改用主視窗 (與托盤選單相同)
+    SetForegroundWindow(owner);
+    int cmd = (int)TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY, pt.x, pt.y, 0, owner, NULL);
+    PostMessageW(owner, WM_NULL, 0, 0);
+    DestroyMenu(m);
+    if (cmd == 1) {
+        PostMessageW(g_hWnd, WM_COMMAND, (WPARAM)(ID_IMG_GROUP_BASE + i), 0);   // 與托盤選單的「啟用第 N 組」相同，會切換啟用狀態
+    } else if (cmd == 2) {
+        g.locked = !g.locked;
+        ImgSaveAll(i);
+        ImgSync(i, false);
+        ImgNotifyDlg(-1);
+    } else if (cmd == 3) {
+        if (g.source == 4) {
+            g.noteW = kNoteDefW;
+            g.noteH = kNoteDefH;
+        } else {
+            g.scale = 100;
+            g.scaleH = 100;
+        }
+        ImgSaveAll(i);
+        ImgSync(i, false);
+        ImgNotifyDlg(-1);
+    } else if (cmd == 4) {
+        PostMessageW(g_hWnd, WM_COMMAND, (WPARAM)ID_IMG_SETTINGS, 0);
+    }
+}
+
+static LRESULT NoteProc(int i, HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    ImgGroup& g = g_img[i];
+    bool locked = ImgIsLocked(i);
+    switch (msg) {
+    case WM_NCHITTEST:
+        return HTCLIENT;
+    case WM_MOUSEACTIVATE:
+        return (locked || g.noteEdit) ? MA_NOACTIVATE : MA_ACTIVATE;   // 編輯中：點標題列 / 邊緣不搶走輸入框的焦點
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_SETCURSOR: {
+        if (locked) break;
+        POINT p;
+        GetCursorPos(&p);
+        ScreenToClient(hwnd, &p);
+        RECT cr;
+        GetClientRect(hwnd, &cr);
+        int icon;
+        int z = NoteZone(g, p.x, p.y, cr.right, cr.bottom, &icon);
+        int cur = 32512;   // IDC_ARROW
+        if (z < 16) cur = ZoneCursorId(z);
+        else if (z == 32) cur = 32649;   // IDC_HAND
+        else if (z == 16) cur = 32646;   // IDC_SIZEALL
+        SetCursor(LoadCursorW(NULL, MAKEINTRESOURCEW(cur)));
+        return TRUE;
+    }
+    case WM_LBUTTONDOWN: {
+        int px = (short)LOWORD(lp), py = (short)HIWORD(lp);
+        if (locked) {   // 鎖定：只有捲動條會收到滑鼠
+            if (NoteBarPress(i, px, py)) SetCapture(hwnd);
+            return 0;
+        }
+        ImgNotifyDlg(-100 - i);   // 設定視窗開啟時，選擇組別切換成被點的這一組
+        RECT cr;
+        GetClientRect(hwnd, &cr);
+        int icon;
+        int z = NoteZone(g, px, py, cr.right, cr.bottom, &icon);
+        if (!g.noteEdit) {
+            SetForegroundWindow(hwnd);   // 取得鍵盤焦點 (方向鍵微調)
+            SetFocus(hwnd);
+        }
+        if (z == 32) {
+            g.noteDown = icon;
+            SetCapture(hwnd);
+            NoteRender(i);
+            return 0;
+        }
+        if (z == 64) {
+            if (NoteBarPress(i, px, py)) SetCapture(hwnd);
+            return 0;
+        }
+        POINT c;
+        GetCursorPos(&c);
+        POINT p = ImgScreenPos(i);
+        g_imgDrag.idx = i;
+        g_imgDrag.cur0 = c;
+        g_imgDrag.abs0 = p;
+        if (z < 16) {   // 邊緣縮放：記下起始的位置與大小
+            g_imgDrag.mode = 3;
+            g_imgDrag.sx = (z & 2) ? 1 : ((z & 1) ? -1 : 0);
+            g_imgDrag.sy = (z & 8) ? 1 : ((z & 4) ? -1 : 0);
+            g_imgDrag.anchor.x = g.noteW;
+            g_imgDrag.anchor.y = g.noteH;
+            g_imgDrag.mon = g.monitor;
+            g_imgDrag.monRc = MonitorRectByName(g.monitor);
+        } else {
+            g_imgDrag.mode = 1;
+        }
+        SetCapture(hwnd);
+        return 0;
+    }
+    case WM_MOUSEMOVE: {
+        int px = (short)LOWORD(lp), py = (short)HIWORD(lp);
+        if (g.sbDrag) {
+            NoteBarDrag(i, g.sbDrag == 1 ? py : px);
+            return 0;
+        }
+        if (g_imgDrag.mode && g_imgDrag.idx == i) {
+            POINT c;
+            GetCursorPos(&c);
+            if (g_imgDrag.mode == 1) {
+                LONG ax = g_imgDrag.abs0.x + (c.x - g_imgDrag.cur0.x);
+                LONG ay = g_imgDrag.abs0.y + (c.y - g_imgDrag.cur0.y);
+                POINT ctr;
+                ctr.x = ax + g.noteW / 2;
+                ctr.y = ay + g.noteH / 2;
+                HMONITOR hm = MonitorFromPoint(ctr, MONITOR_DEFAULTTONEAREST);   // 以便利貼中心所在的螢幕為準
+                MONITORINFOEXW mi;
+                ZeroMemory(&mi, sizeof(mi));
+                mi.cbSize = sizeof(mi);
+                if (GetMonitorInfoW(hm, (MONITORINFO*)&mi)) {
+                    g.monitor = mi.szDevice;
+                    g.x = (int)(ax - mi.rcMonitor.left);
+                    g.y = (int)(ay - mi.rcMonitor.top);
+                }
+                ImgClamp(i);
+                ImgPlaceWindow(i);
+            } else if (g_imgDrag.mode == 3) {
+                // 縮放只改寬高 (文字大小不變)：對側的邊固定不動，大小不超出螢幕
+                int dx = c.x - g_imgDrag.cur0.x, dy = c.y - g_imgDrag.cur0.y;
+                int w0 = g_imgDrag.anchor.x, h0 = g_imgDrag.anchor.y;
+                int left0 = g_imgDrag.abs0.x, top0 = g_imgDrag.abs0.y;
+                int nw = w0, nh = h0;
+                if (g_imgDrag.sx > 0) nw += dx;
+                else if (g_imgDrag.sx < 0) nw -= dx;
+                if (g_imgDrag.sy > 0) nh += dy;
+                else if (g_imgDrag.sy < 0) nh -= dy;
+                int minW, minH;
+                NoteMinSize(g, &minW, &minH);
+                const RECT& mr = g_imgDrag.monRc;
+                int maxW = (g_imgDrag.sx > 0) ? (mr.right - left0) : (g_imgDrag.sx < 0 ? (left0 + w0 - mr.left) : w0);
+                int maxH = (g_imgDrag.sy > 0) ? (mr.bottom - top0) : (g_imgDrag.sy < 0 ? (top0 + h0 - mr.top) : h0);
+                nw = std::max(minW, std::min(std::max(minW, maxW), nw));
+                nh = std::max(minH, std::min(std::max(minH, maxH), nh));
+                g.noteW = nw;
+                g.noteH = nh;
+                g.monitor = g_imgDrag.mon;
+                g.x = ((g_imgDrag.sx < 0) ? left0 + w0 - nw : left0) - mr.left;
+                g.y = ((g_imgDrag.sy < 0) ? top0 + h0 - nh : top0) - mr.top;
+                NoteClamp(i);
+                NoteRender(i);
+            }
+            return 0;
+        }
+        if (!locked) {   // 滑鼠移到圖示上：反白 + 提示
+            RECT cr;
+            GetClientRect(hwnd, &cr);
+            int icon;
+            int z = NoteZone(g, px, py, cr.right, cr.bottom, &icon);
+            int hot = (z == 32) ? icon : -1;
+            bool enter = !g.noteHover && !g.noteEdit;   // 滑鼠進入便利貼：顯示捲動條 (編輯中由輸入視窗的計時器判斷)
+            if (enter) {
+                g.noteHover = true;
+                SetTimer(hwnd, 2, 50, NULL);   // 滑鼠離開後隱藏捲動條 (見 WM_TIMER)
+            }
+            if (hot != g.noteHot || enter) {
+                bool hotChanged = (hot != g.noteHot);
+                g.noteHot = hot;
+                NoteRender(i);
+                if (!hotChanged) {
+                } else if (hot >= 0) {
+                    RECT r = g.noteIconRc[hot];
+                    POINT tl;
+                    tl.x = r.left;
+                    tl.y = r.top;
+                    ClientToScreen(hwnd, &tl);
+                    RECT sr;
+                    sr.left = tl.x;
+                    sr.top = tl.y;
+                    sr.right = tl.x + (r.right - r.left);
+                    sr.bottom = tl.y + (r.bottom - r.top);
+                    int kind = g.noteIconKind[hot];
+                    NoteTipShow(sr, kind == 0 ? T(S_NOTE_TIP_EDIT) : (kind == 1 ? T(S_NOTE_TIP_SAVE) : (kind == 2 ? T(S_NOTE_TIP_CANCEL) : T(S_NOTE_TIP_OPEN))));
+                } else {
+                    NoteTipHide();
+                }
+            }
+            TRACKMOUSEEVENT tme;
+            ZeroMemory(&tme, sizeof(tme));
+            tme.cbSize = sizeof(tme);
+            tme.dwFlags = TME_LEAVE;
+            tme.hwndTrack = hwnd;
+            TrackMouseEvent(&tme);
+        }
+        return 0;
+    }
+    case WM_RBUTTONUP:
+        if (!locked || (GetKeyState(VK_CONTROL) & 0x8000)) {
+            ImgContextMenu(i, hwnd);
+            return 0;
+        }
+        break;
+    case WM_MOUSELEAVE:   // 只處理圖示的反白與提示；捲動條的隱藏由計時器判斷
+        if (g.noteHot >= 0) {
+            g.noteHot = -1;
+            NoteTipHide();
+            NoteRender(i);
+        }
+        return 0;
+    case WM_LBUTTONUP:
+    case WM_CAPTURECHANGED: {
+        int down = g.noteDown;
+        g.noteDown = -1;
+        if (g.sbDrag) {
+            g.sbDrag = 0;
+            if (GetCapture() == hwnd) ReleaseCapture();
+            if (locked) NoteHoverPoll();   // 放開後依滑鼠位置決定要不要恢復穿透
+            return 0;
+        }
+        if (g_imgDrag.mode && g_imgDrag.idx == i) {
+            g_imgDrag.mode = 0;
+            if (GetCapture() == hwnd) ReleaseCapture();
+            ImgSaveGeom(i);
+            ImgNotifyDlg(i);
+            return 0;
+        }
+        if (down >= 0) {
+            if (GetCapture() == hwnd) ReleaseCapture();
+            int kind = -1;
+            if (msg == WM_LBUTTONUP && down < g.noteIconN) {
+                POINT p;
+                p.x = (short)LOWORD(lp);
+                p.y = (short)HIWORD(lp);
+                if (PtInRect(&g.noteIconRc[down], p)) kind = g.noteIconKind[down];
+            }
+            NoteRender(i);
+            if (kind >= 0) NoteIconAction(i, kind);
+        }
+        return 0;
+    }
+    case WM_MOUSEWHEEL: {
+        if (g.noteEdit) break;
+        if (!locked && !g.noteHover) {   // 用滾輪捲動時，滑鼠一定在便利貼上：維持顯示捲動條
+            g.noteHover = true;
+            SetTimer(hwnd, 2, 50, NULL);
+        }
+        int delta = GET_WHEEL_DELTA_WPARAM(wp);
+        POINT p;
+        p.x = (short)LOWORD(lp);
+        p.y = (short)HIWORD(lp);
+        ScreenToClient(hwnd, &p);
+        bool horiz = (LOWORD(wp) & MK_SHIFT) != 0 || (!IsRectEmpty(&g.hTrack) && PtInRect(&g.hTrack, p));
+        if (g.noteWrap) horiz = false;
+        NoteWheel(i, delta, horiz);
+        return 0;
+    }
+    case WM_KEYDOWN: {   // 未鎖定、焦點在外框時：方向鍵以 1 像素微調位置 (按住 Shift 為 10 像素)
+        if (locked || g.noteEdit) break;
+        int step = (GetKeyState(VK_SHIFT) & 0x8000) ? 10 : 1;
+        int dx = 0, dy = 0;
+        if (wp == VK_LEFT) dx = -step;
+        else if (wp == VK_RIGHT) dx = step;
+        else if (wp == VK_UP) dy = -step;
+        else if (wp == VK_DOWN) dy = step;
+        else break;
+        g.x += dx;
+        g.y += dy;
+        ImgClamp(i);
+        ImgPlaceWindow(i);
+        ImgSaveGeom(i);
+        ImgNotifyDlg(i);
+        return 0;
+    }
+    case WM_TIMER:
+        if (wp == 1) {
+            NoteCheckFile(i);
+            return 0;
+        }
+        if (wp == 2) {   // 未鎖定、未編輯時：滑鼠離開便利貼後隱藏捲動條
+            RECT wr;
+            POINT cp;
+            GetCursorPos(&cp);
+            if (g.sbDrag && !g.noteEdit && !locked) return 0;
+            if (g.noteEdit || locked || !(GetWindowRect(hwnd, &wr) && PtInRect(&wr, cp))) {
+                KillTimer(hwnd, 2);
+                if (!g.noteEdit && !locked) {
+                    g.noteHover = false;
+                    g.noteHot = -1;
+                    NoteTipHide();
+                    NoteRender(i);
+                }
+            }
+            return 0;
+        }
+        break;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
 static LRESULT CALLBACK ImgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
@@ -5618,6 +7961,7 @@ static LRESULT CALLBACK ImgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     int i = (int)GetWindowLongPtrW(hwnd, GWLP_USERDATA) - 1;
     if (i < 0 || i >= kImgGroups || g_img[i].hwnd != hwnd) return DefWindowProcW(hwnd, msg, wp, lp);
     ImgGroup& g = g_img[i];
+    if (g.source == 4) return NoteProc(i, hwnd, msg, wp, lp);   // 文字便利貼
     switch (msg) {
     case WM_NCHITTEST:
         return HTCLIENT;
@@ -5632,21 +7976,20 @@ static LRESULT CALLBACK ImgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             ScreenToClient(hwnd, &p);
             RECT cr;
             GetClientRect(hwnd, &cr);
-            int corner = ImgIsPlaceholder(g) ? -1 : ImgHitCorner(p.x, p.y, cr.right, cr.bottom);
-            int cur = 32646;   // IDC_SIZEALL
-            if (corner == 0 || corner == 3) cur = 32642;   // IDC_SIZENWSE
-            else if (corner == 1 || corner == 2) cur = 32643;   // IDC_SIZENESW
+            int zone = ImgIsPlaceholder(g) ? 0 : ImgEdgeZone(p.x, p.y, cr.right, cr.bottom);
+            int cur = zone ? ZoneCursorId(zone) : 32646;   // 邊緣：縮放用的游標；圖片上：IDC_SIZEALL
             SetCursor(LoadCursor(NULL, MAKEINTRESOURCE(cur)));
             return TRUE;
         }
         break;
     case WM_LBUTTONDOWN: {
         if (ImgIsLocked(i)) return 0;
+        ImgNotifyDlg(-100 - i);   // 設定視窗開啟時，選擇組別切換成被點的這一組
         POINT c;
         GetCursorPos(&c);
         RECT cr;
         GetClientRect(hwnd, &cr);
-        int corner = ImgIsPlaceholder(g) ? -1 : ImgHitCorner((short)LOWORD(lp), (short)HIWORD(lp), cr.right, cr.bottom);
+        int zone = ImgIsPlaceholder(g) ? 0 : ImgEdgeZone((short)LOWORD(lp), (short)HIWORD(lp), cr.right, cr.bottom);
         SetForegroundWindow(hwnd);   // 取得鍵盤焦點 (方向鍵微調)
         SetFocus(hwnd);
         POINT p = ImgScreenPos(i);
@@ -5654,12 +7997,13 @@ static LRESULT CALLBACK ImgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         ImgDispSize(i, &dw, &dh);
         g_imgDrag.idx = i;
         g_imgDrag.cur0 = c;
-        if (corner >= 0) {
+        if (zone) {
             g_imgDrag.mode = 2;
-            g_imgDrag.sx = (corner == 1 || corner == 3) ? 1 : -1;
-            g_imgDrag.sy = (corner >= 2) ? 1 : -1;
-            g_imgDrag.anchor.x = (g_imgDrag.sx > 0) ? p.x : p.x + dw;   // 對角的角落固定不動
-            g_imgDrag.anchor.y = (g_imgDrag.sy > 0) ? p.y : p.y + dh;
+            g_imgDrag.sx = (zone & 2) ? 1 : ((zone & 1) ? -1 : 0);   // 0 = 這個方向不動 (拖曳上下 / 左右邊緣)
+            g_imgDrag.sy = (zone & 8) ? 1 : ((zone & 4) ? -1 : 0);
+            g_imgDrag.anchor.x = (g_imgDrag.sx > 0) ? p.x : (g_imgDrag.sx < 0 ? p.x + dw : p.x + dw / 2);   // 對側的邊 / 角固定不動 (沒有動的方向以中心為準)
+            g_imgDrag.anchor.y = (g_imgDrag.sy > 0) ? p.y : (g_imgDrag.sy < 0 ? p.y + dh : p.y + dh / 2);
+            g_imgDrag.abs0 = p;
             g_imgDrag.mon = g.monitor;
             g_imgDrag.monRc = MonitorRectByName(g.monitor);
         } else {
@@ -5692,28 +8036,66 @@ static LRESULT CALLBACK ImgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
             ImgClamp(i);
             ImgPlaceWindow(i);
+        } else if (!g.keepRatio) {
+            // 長寬不等比例：寬 / 高各自依游標到對側邊的距離決定，沒有拖曳的方向維持原樣
+            int bw, bh;
+            ImgBaseSize(i, &bw, &bh);
+            const RECT& mr = g_imgDrag.monRc;
+            int mw = mr.right - mr.left, mh = mr.bottom - mr.top;
+            int nsx = g.scale, nsy = g.scaleH;
+            if (g_imgDrag.sx != 0) {
+                long long wpx = (long long)(c.x - g_imgDrag.anchor.x) * g_imgDrag.sx;
+                if (bw <= mw) wpx = std::min<long long>(wpx, g_imgDrag.sx > 0 ? mr.right - g_imgDrag.anchor.x : g_imgDrag.anchor.x - mr.left);
+                nsx = (int)std::floor((double)wpx * 100.0 / bw + 0.5);
+                nsx = std::max(ImgAxisMin(bw), std::min(ImgAxisMax(bw), nsx));
+            }
+            if (g_imgDrag.sy != 0) {
+                long long hpx = (long long)(c.y - g_imgDrag.anchor.y) * g_imgDrag.sy;
+                if (bh <= mh) hpx = std::min<long long>(hpx, g_imgDrag.sy > 0 ? mr.bottom - g_imgDrag.anchor.y : g_imgDrag.anchor.y - mr.top);
+                nsy = (int)std::floor((double)hpx * 100.0 / bh + 0.5);
+                nsy = std::max(ImgAxisMin(bh), std::min(ImgAxisMax(bh), nsy));
+            }
+            g.scale = nsx;
+            g.scaleH = nsy;
+            int dw, dh;
+            ImgDispSize(i, &dw, &dh);
+            int nx = (g_imgDrag.sx > 0) ? g_imgDrag.anchor.x : (g_imgDrag.sx < 0 ? g_imgDrag.anchor.x - dw : g_imgDrag.abs0.x);
+            int ny = (g_imgDrag.sy > 0) ? g_imgDrag.anchor.y : (g_imgDrag.sy < 0 ? g_imgDrag.anchor.y - dh : g_imgDrag.abs0.y);
+            g.monitor = g_imgDrag.mon;
+            g.x = nx - mr.left;
+            g.y = ny - mr.top;
+            ImgClamp(i);
+            ImgRender(i, true);
         } else {
-            // 等比例縮放：把游標相對於對角的位移，投影到圖片的對角線方向，換算成縮放比例
+            // 等比例縮放：四角 = 把游標相對於對角的位移投影到圖片的對角線方向；邊緣 = 只看垂直於該邊的距離
             int bw, bh;
             ImgBaseSize(i, &bw, &bh);
             double vx = (double)(c.x - g_imgDrag.anchor.x) * g_imgDrag.sx;
             double vy = (double)(c.y - g_imgDrag.anchor.y) * g_imgDrag.sy;
-            double s = (vx * bw + vy * bh) / ((double)bw * bw + (double)bh * bh);
+            double s;
+            if (g_imgDrag.sx != 0 && g_imgDrag.sy != 0) s = (vx * bw + vy * bh) / ((double)bw * bw + (double)bh * bh);
+            else if (g_imgDrag.sx != 0) s = vx / bw;
+            else s = vy / bh;
             int ns = (int)std::floor(s * 100.0 + 0.5);
             ns = std::max(ImgMinScale(i), std::min(ImgMaxScale(i), ns));
             const RECT& mr = g_imgDrag.monRc;
             int mw = mr.right - mr.left, mh = mr.bottom - mr.top;
             if (bw <= mw && bh <= mh) {   // 受限制時，縮放不得超出螢幕範圍
-                long long roomW = (g_imgDrag.sx > 0) ? (mr.right - g_imgDrag.anchor.x) : (g_imgDrag.anchor.x - mr.left);
-                long long roomH = (g_imgDrag.sy > 0) ? (mr.bottom - g_imgDrag.anchor.y) : (g_imgDrag.anchor.y - mr.top);
+                long long roomW, roomH;
+                if (g_imgDrag.sx > 0) roomW = mr.right - g_imgDrag.anchor.x;
+                else if (g_imgDrag.sx < 0) roomW = g_imgDrag.anchor.x - mr.left;
+                else roomW = 2LL * std::min<long long>(g_imgDrag.anchor.x - mr.left, mr.right - g_imgDrag.anchor.x);
+                if (g_imgDrag.sy > 0) roomH = mr.bottom - g_imgDrag.anchor.y;
+                else if (g_imgDrag.sy < 0) roomH = g_imgDrag.anchor.y - mr.top;
+                else roomH = 2LL * std::min<long long>(g_imgDrag.anchor.y - mr.top, mr.bottom - g_imgDrag.anchor.y);
                 long long fit = std::min(roomW * 100 / bw, roomH * 100 / bh);
                 if (ns > fit) ns = (int)std::max<long long>(ImgMinScale(i), fit);
             }
             g.scale = ns;
             int dw, dh;
             ImgDispSize(i, &dw, &dh);
-            int nx = (g_imgDrag.sx > 0) ? g_imgDrag.anchor.x : g_imgDrag.anchor.x - dw;
-            int ny = (g_imgDrag.sy > 0) ? g_imgDrag.anchor.y : g_imgDrag.anchor.y - dh;
+            int nx = (g_imgDrag.sx > 0) ? g_imgDrag.anchor.x : (g_imgDrag.sx < 0 ? g_imgDrag.anchor.x - dw : g_imgDrag.anchor.x - dw / 2);
+            int ny = (g_imgDrag.sy > 0) ? g_imgDrag.anchor.y : (g_imgDrag.sy < 0 ? g_imgDrag.anchor.y - dh : g_imgDrag.anchor.y - dh / 2);
             g.monitor = g_imgDrag.mon;
             g.x = nx - mr.left;
             g.y = ny - mr.top;
@@ -5733,6 +8115,12 @@ static LRESULT CALLBACK ImgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             ImgNotifyDlg(i);
         }
         return 0;
+    case WM_RBUTTONUP:   // 右鍵選單 (停用此組 / 鎖定 / 重設大小 / 開啟設定)；鎖定時要按住 Ctrl
+        if (!ImgIsLocked(i) || (GetKeyState(VK_CONTROL) & 0x8000)) {
+            ImgContextMenu(i, hwnd);
+            return 0;
+        }
+        break;
     case WM_KEYDOWN: {   // 未鎖定時：方向鍵以 1 像素微調位置 (按住 Shift 為 10 像素)
         if (ImgIsLocked(i)) break;
         int step = (GetKeyState(VK_SHIFT) & 0x8000) ? 10 : 1;
@@ -5795,6 +8183,7 @@ static void ImgSync(int i, bool notify) {
         ImgDestroy(i);
         return;
     }
+    if (g.source != 4 || ImgIsLocked(i)) NoteEditForceEnd(i);   // 便利貼：鎖定 / 切換來源時結束編輯
     if (!ImgEnsureGdip() || !ImgEnsureWindow(i)) return;
     if (!g.loaded || g.loadedSig != ImgSigOf(g)) {
         bool ok = ImgLoad(i);
@@ -11880,7 +14269,10 @@ enum SetDlgIds {
 enum { AB_LOG = 3001, AB_COPY, AB_PAUSE, AB_LINK };
 enum ImgDlgIds {
     SD_I_MASTER = 6100, SD_I_SEL, SD_I_ENABLE, SD_I_LOCK, SD_I_NAME, SD_I_SRC, SD_I_PATH, SD_I_BROWSE,
-    SD_I_OPACITY, SD_I_SCALE, SD_I_X, SD_I_Y, SD_I_W, SD_I_H, SD_I_FLIP, SD_I_ROT, SD_I_Z, SD_I_FGONLY, SD_I_GIFPAUSE, SD_I_GIFSPEED, SD_I_COLOR, SD_I_COLORSW, SD_I_RESETSIZE, SD_I_ADD, SD_I_DEL
+    SD_I_OPACITY, SD_I_SCALE, SD_I_X, SD_I_Y, SD_I_W, SD_I_H, SD_I_FLIP, SD_I_ROT, SD_I_Z, SD_I_FGONLY, SD_I_GIFPAUSE, SD_I_GIFSPEED, SD_I_COLOR, SD_I_COLORSW, SD_I_RESETSIZE, SD_I_ADD, SD_I_DEL,
+    SD_I_NBG, SD_I_NBGSW, SD_I_NFG, SD_I_NFGSW, SD_I_NFONT, SD_I_NSIZE, SD_I_NWRAP, SD_I_NBORDER, SD_I_NBWIDTH, SD_I_NBCOLOR, SD_I_NBCSW,   // 文字便利貼專用的欄位
+    SD_I_LSCALE, SD_I_LROT, SD_I_LGIF, SD_I_LNOTE, SD_I_LPATH, SD_I_LHASH,   // 需要依來源隱藏 / 改字的靜態文字
+    SD_I_NL1, SD_I_NL2, SD_I_NL3, SD_I_NL4, SD_I_NL5, SD_I_NL6, SD_I_NL7, SD_I_NL8, SD_I_KEEPRATIO, SD_I_NRAND, SD_I_LZ, SD_I_LZH, SD_I_NLAST
 };
 enum TmrDlgIds {
     SD_T_MASTER = 6200, SD_T_SEL, SD_T_ADD, SD_T_DEL, SD_T_TAB,
@@ -11925,6 +14317,7 @@ struct SetCtx : MonDlgCtx {
     int imgSel;                   // 圖片置頂頁：目前選擇的組別 (0 ~ 9)
     int mirSel;                   // 畫面鏡像頁：目前選擇的組別 (0 ~ 9)
     HBRUSH imgSw;                 // 圖片置頂頁：自訂顏色的色塊預覽用的筆刷
+    HBRUSH noteSw[3];             // 圖片置頂頁 (文字便利貼)：背景色 / 文字色 / 邊框顏色的色塊預覽用的筆刷
     HBRUSH magSw;                 // 放大鏡頁：十字準線顏色的色塊預覽用的筆刷
     int tmrSel, tmrTab;           // 倒數/計時器頁：目前選擇的計時器 (0 ~ 4) 與標籤頁 (0 = 基本，1 = 結束通知，2 = 音效)
     HBRUSH tmSw[3];               // 倒數/計時器頁：訊息的文字 / 外框 / 背景顏色的色塊預覽用的筆刷
@@ -12210,6 +14603,7 @@ static void ImgSetEditText(HWND dlg, int id, const std::wstring& s) {
 
 static void ImgPageLoadGeom(HWND dlg, SetCtx* c) {
     int i = c->imgSel;
+    bool known = ImgProbe(i);   // 沒有載入時 (沒啟用 / 總開關關閉) 也探測圖片大小，縮放與寬 / 高欄位照樣可以設定
     const ImgGroup& g = g_img[i];
     int dw, dh;
     ImgDispSize(i, &dw, &dh);
@@ -12219,10 +14613,11 @@ static void ImgPageLoadGeom(HWND dlg, SetCtx* c) {
     ImgSetEditInt(dlg, SD_I_Y, g.y, true);
     ImgSetEditInt(dlg, SD_I_W, dw, false);
     ImgSetEditInt(dlg, SD_I_H, dh, false);
-    bool ph = ImgIsPlaceholder(g);
-    EnableWindow(GetDlgItem(dlg, SD_I_SCALE), !ph);
-    EnableWindow(GetDlgItem(dlg, SD_I_W), !ph);
-    EnableWindow(GetDlgItem(dlg, SD_I_H), !ph);
+    EnableWindow(GetDlgItem(dlg, SD_I_SCALE), known && g.keepRatio);   // 不等比例時，改用寬 / 高欄位
+    DlgSetChecked(dlg, SD_I_KEEPRATIO, g.keepRatio);
+    EnableWindow(GetDlgItem(dlg, SD_I_KEEPRATIO), known);
+    EnableWindow(GetDlgItem(dlg, SD_I_W), known);
+    EnableWindow(GetDlgItem(dlg, SD_I_H), known);
 }
 
 // 自訂顏色的色塊預覽：隨輸入即時更新，格式不對時顯示灰色
@@ -12238,6 +14633,106 @@ static void ImgUpdateSwatch(HWND dlg, SetCtx* c) {
     InvalidateRect(GetDlgItem(dlg, SD_I_COLORSW), NULL, TRUE);
 }
 
+// 隨機的淡色系顏色 (色相隨機、低飽和、高亮度)，回傳 0xRRGGBB
+static unsigned int NoteRandomPastel() {
+    static bool seeded = false;
+    if (!seeded) {
+        srand((unsigned int)GetTickCount() ^ (unsigned int)(UINT_PTR)&seeded);
+        seeded = true;
+    }
+    double h = (double)(rand() % 360), sat = 0.40 + (rand() % 21) / 100.0, lum = 0.82 + (rand() % 9) / 100.0;
+    double c = (1.0 - std::fabs(2.0 * lum - 1.0)) * sat;
+    double hp = h / 60.0;
+    double x = c * (1.0 - std::fabs(std::fmod(hp, 2.0) - 1.0));
+    double r1 = 0, g1 = 0, b1 = 0;
+    if (hp < 1) { r1 = c; g1 = x; }
+    else if (hp < 2) { r1 = x; g1 = c; }
+    else if (hp < 3) { g1 = c; b1 = x; }
+    else if (hp < 4) { g1 = x; b1 = c; }
+    else if (hp < 5) { r1 = x; b1 = c; }
+    else { r1 = c; b1 = x; }
+    double m = lum - c / 2.0;
+    unsigned int r = (unsigned int)std::floor((r1 + m) * 255.0 + 0.5), g = (unsigned int)std::floor((g1 + m) * 255.0 + 0.5), b = (unsigned int)std::floor((b1 + m) * 255.0 + 0.5);
+    return (r << 16) | (g << 8) | b;
+}
+
+// 文字便利貼的色塊預覽 (背景色 / 文字色 / 邊框顏色)：隨輸入即時更新，格式不對時顯示灰色；邊框顏色空白 = 自動，顯示實際使用的顏色
+static void ImgUpdateNoteSwatches(HWND dlg, SetCtx* c) {
+    static const int edits[3] = { SD_I_NBG, SD_I_NFG, SD_I_NBCOLOR };
+    static const int sws[3] = { SD_I_NBGSW, SD_I_NFGSW, SD_I_NBCSW };
+    for (int k = 0; k < 3; ++k) {
+        wchar_t b[32];
+        b[0] = 0;
+        GetDlgItemTextW(dlg, edits[k], b, 32);
+        bool ok = false;
+        unsigned int v = ParseHexColor(b, 0, &ok);
+        COLORREF col = RGB(200, 200, 200);
+        if (ok) col = RGB((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF);
+        else if (k == 2 && b[0] == 0) {
+            unsigned int a = NoteBorderRgb(g_img[c->imgSel]);
+            col = RGB((a >> 16) & 0xFF, (a >> 8) & 0xFF, a & 0xFF);
+        }
+        if (c->noteSw[k]) DeleteObject(c->noteSw[k]);
+        c->noteSw[k] = CreateSolidBrush(col);
+        InvalidateRect(GetDlgItem(dlg, sws[k]), NULL, TRUE);
+    }
+}
+
+// 依目前組別的來源，顯示圖片專用或文字便利貼專用的欄位 (只在圖片置頂頁顯示時處理)
+static void ImgPageApplySource(HWND dlg, SetCtx* c) {
+    if (c->page != SP_IMG) return;
+    int src = g_img[c->imgSel].source;
+    bool note = (src == 4);
+    static const int imgOnly[] = { SD_I_SCALE, SD_I_LSCALE, SD_I_KEEPRATIO, SD_I_FLIP, SD_I_ROT, SD_I_LROT, SD_I_GIFPAUSE, SD_I_GIFSPEED, SD_I_LGIF };
+    static const int rulerOnly[] = { SD_I_COLOR, SD_I_COLORSW, SD_I_LHASH };   // 顏色只有內建料理尺 (來源 0 ~ 2) 才顯示
+    static const int noteOnly[] = { SD_I_NBG, SD_I_NBGSW, SD_I_NFG, SD_I_NFGSW, SD_I_NFONT, SD_I_NSIZE, SD_I_NWRAP, SD_I_NBORDER,
+                                    SD_I_NBWIDTH, SD_I_NBCOLOR, SD_I_NBCSW, SD_I_NL1, SD_I_NL2, SD_I_NL3, SD_I_NL4, SD_I_NL5,
+                                    SD_I_NL6, SD_I_NL7, SD_I_NL8, SD_I_NRAND };
+    for (size_t k = 0; k < sizeof(imgOnly) / sizeof(imgOnly[0]); ++k) {
+        HWND h = GetDlgItem(dlg, imgOnly[k]);
+        if (h) ShowWindow(h, note ? SW_HIDE : SW_SHOWNA);
+    }
+    for (size_t k = 0; k < sizeof(rulerOnly) / sizeof(rulerOnly[0]); ++k) {
+        HWND h = GetDlgItem(dlg, rulerOnly[k]);
+        if (h) ShowWindow(h, (src <= 2) ? SW_SHOWNA : SW_HIDE);
+    }
+    for (size_t k = 0; k < sizeof(noteOnly) / sizeof(noteOnly[0]); ++k) {
+        HWND h = GetDlgItem(dlg, noteOnly[k]);
+        if (h) ShowWindow(h, note ? SW_SHOWNA : SW_HIDE);
+    }
+    SetDlgItemTextW(dlg, SD_I_LPATH, note ? T(S_NOTE_PATH) : T(S_IMG_PATH));
+    SetDlgItemTextW(dlg, SD_I_RESETSIZE, note ? T(S_NOTE_RESETSIZE) : T(S_IMG_RESETSIZE));
+    // 圖片與便利貼共用的控制項，位置不同 (便利貼多了文字 / 背景 / 邊框，層級與重設往下排)；單位是對話框單位，列的間距 18。
+    // x 要加上頁面內容的位移 86 (見建立控制項處的 OX)
+    struct Mv { int id, x, w, h, yImg, yNote; };
+    static const Mv mv[] = {
+        { SD_I_LZ, 16, 52, 12, 34 + 18 * 9, 34 + 18 * 12 },
+        { SD_I_Z, 80, 64, 120, 34 + 18 * 9, 34 + 18 * 12 },
+        { SD_I_LZH, 150, 162, 12, 34 + 18 * 9, 34 + 18 * 12 },
+        { SD_I_FGONLY, 16, 296, 12, 34 + 18 * 10, 34 + 18 * 13 },
+        { SD_I_RESETSIZE, 16, 130, 14, 34 + 18 * 11 - 1, 34 + 18 * 14 - 1 },
+    };
+    bool moved = false;
+    for (size_t k = 0; k < sizeof(mv) / sizeof(mv[0]); ++k) {
+        HWND h = GetDlgItem(dlg, mv[k].id);
+        if (!h) continue;
+        int y = note ? mv[k].yNote : mv[k].yImg;
+        RECT want;
+        want.left = mv[k].x + 86;
+        want.top = y;
+        want.right = want.left + mv[k].w;
+        want.bottom = y + mv[k].h;
+        MapDialogRect(dlg, &want);
+        RECT cur;
+        GetWindowRect(h, &cur);
+        MapWindowPoints(NULL, dlg, (POINT*)&cur, 2);
+        if (cur.left == want.left && cur.top == want.top) continue;
+        SetWindowPos(h, NULL, want.left, want.top, want.right - want.left, want.bottom - want.top, SWP_NOZORDER | SWP_NOACTIVATE);
+        moved = true;
+    }
+    if (moved) RedrawWindow(dlg, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+}
+
 static void ImgPageLoad(HWND dlg, SetCtx* c) {
     EnableWindow(GetDlgItem(dlg, SD_I_ADD), g_imgCount < kImgGroups);   // 新增 / 刪除：有上限、至少保留 1 組
     EnableWindow(GetDlgItem(dlg, SD_I_DEL), g_imgCount > 1);
@@ -12249,7 +14744,21 @@ static void ImgPageLoad(HWND dlg, SetCtx* c) {
     DlgSetChecked(dlg, SD_I_LOCK, g.locked);
     ImgSetEditText(dlg, SD_I_NAME, g.name);
     ComboSelectValue(dlg, SD_I_SRC, g.source, L"?");
-    ImgSetEditText(dlg, SD_I_PATH, g.path);
+    ImgSetEditText(dlg, SD_I_PATH, g.source == 4 ? g.notePath : g.path);
+    DlgSetChecked(dlg, SD_I_NWRAP, g.noteWrap);
+    ImgSetEditText(dlg, SD_I_NBG, HexColorText(g.noteBg));
+    ImgSetEditText(dlg, SD_I_NFG, HexColorText(g.noteFg));
+    ImgSetEditText(dlg, SD_I_NBCOLOR, g.noteBorderAuto ? std::wstring() : HexColorText(g.noteBorderC));
+    {
+        HWND cb = GetDlgItem(dlg, SD_I_NFONT);
+        int idx = (int)SendMessageW(cb, CB_FINDSTRINGEXACT, (WPARAM)-1, (LPARAM)g.noteFont.c_str());
+        if (idx < 0) idx = (int)SendMessageW(cb, CB_ADDSTRING, 0, (LPARAM)g.noteFont.c_str());
+        SendMessageW(cb, CB_SETCURSEL, (WPARAM)idx, 0);
+    }
+    ComboSelectValue(dlg, SD_I_NSIZE, g.noteFontPt, ComboLabel(0, g.noteFontPt));
+    ComboSelectValue(dlg, SD_I_NBORDER, g.noteBorder, L"?");
+    ComboSelectValue(dlg, SD_I_NBWIDTH, g.noteBorderW, L"?");
+    ImgUpdateNoteSwatches(dlg, c);
     DlgSetChecked(dlg, SD_I_FLIP, g.flipH);
     ComboSelectValue(dlg, SD_I_ROT, g.rot, L"?");
     ComboSelectValue(dlg, SD_I_Z, g.z, L"?");
@@ -12261,12 +14770,13 @@ static void ImgPageLoad(HWND dlg, SetCtx* c) {
     ImgSetEditText(dlg, SD_I_COLOR, HexColorText(g.source == 0 ? 0xFFFFFFu : (g.source == 1 ? 0x000000u : g.rulerColor)));
     ImgUpdateSwatch(dlg, c);
     EnableWindow(GetDlgItem(dlg, SD_I_COLOR), g.source == 2);
-    bool file = (g.source == 3);
+    bool file = (g.source == 3 || g.source == 4);
     EnableWindow(GetDlgItem(dlg, SD_I_PATH), file);
     EnableWindow(GetDlgItem(dlg, SD_I_BROWSE), file);
-    bool anim = (g.frames > 1);   // GIF 設定只有動態圖片才能使用
+    bool anim = (g.frames > 1) || (ImgProbe(c->imgSel) && g.source == 3 && g.probeFrames > 1 && ImgIsPlaceholder(g));   // GIF 設定只有動態圖片才能使用 (沒載入時用探測到的影格數)
     EnableWindow(GetDlgItem(dlg, SD_I_GIFPAUSE), anim);
     EnableWindow(GetDlgItem(dlg, SD_I_GIFSPEED), anim);
+    ImgPageApplySource(dlg, c);
 }
 
 // 把輸入欄位的內容 (名稱 / 路徑 / 不透明度 / 縮放 / 位置 / 大小) 套用到目前選擇的組別；只處理和目前不同的欄位
@@ -12281,14 +14791,69 @@ static void ImgPageApplyEdits(HWND dlg, SetCtx* c) {
         g.name = buf;
         nameChanged = changed = true;
     }
-    if (g.source == 3) {
+    if (g.source == 3 || g.source == 4) {
         buf[0] = 0;
         GetDlgItemTextW(dlg, SD_I_PATH, buf, 1000);
         std::wstring p = buf;
         if (p.size() >= 2 && p.front() == L'"' && p.back() == L'"') p = p.substr(1, p.size() - 2);   // 貼上「複製為路徑」時會帶引號
-        if (p != g.path) {
-            g.path = p;
-            pathChanged = changed = true;
+        std::wstring& dst = (g.source == 4) ? g.notePath : g.path;
+        if (p != dst) {
+            static bool s_asking = false;   // 跳出詢問視窗時焦點會移動，避免重複觸發
+            int sc = 100;
+            bool apply = true;
+            if (g.source == 3 && !p.empty() && !s_asking) {
+                s_asking = true;
+                apply = ImgConfirmLarge(dlg, i, p, &sc);
+                s_asking = false;
+            }
+            if (!apply) {
+                ImgSetEditText(dlg, SD_I_PATH, dst);   // 取消：還原成原本的路徑
+            } else {
+                dst = p;
+                if (g.source == 3) {   // 換了一張圖片：不要沿用上一張的縮放比例
+                    g.scale = sc;
+                    g.scaleH = sc;
+                }
+                pathChanged = changed = true;
+            }
+        }
+    }
+    if (g.source == 4) {   // 文字便利貼：背景色 / 文字色 / 邊框顏色 (格式不對時還原；邊框顏色空白 = 自動)
+        buf[0] = 0;
+        GetDlgItemTextW(dlg, SD_I_NBG, buf, 16);
+        bool cok = false;
+        unsigned int cv = ParseHexColor(buf, g.noteBg, &cok);
+        if (!cok) ImgSetEditText(dlg, SD_I_NBG, HexColorText(g.noteBg));
+        else if (cv != g.noteBg) {
+            g.noteBg = cv;
+            changed = true;
+        }
+        buf[0] = 0;
+        GetDlgItemTextW(dlg, SD_I_NFG, buf, 16);
+        cok = false;
+        cv = ParseHexColor(buf, g.noteFg, &cok);
+        if (!cok) ImgSetEditText(dlg, SD_I_NFG, HexColorText(g.noteFg));
+        else if (cv != g.noteFg) {
+            g.noteFg = cv;
+            changed = true;
+        }
+        buf[0] = 0;
+        GetDlgItemTextW(dlg, SD_I_NBCOLOR, buf, 16);
+        if (buf[0] == 0) {
+            if (!g.noteBorderAuto) {
+                g.noteBorderAuto = true;
+                changed = true;
+            }
+        } else {
+            cok = false;
+            cv = ParseHexColor(buf, g.noteBorderC, &cok);
+            if (!cok) {
+                ImgSetEditText(dlg, SD_I_NBCOLOR, g.noteBorderAuto ? std::wstring() : HexColorText(g.noteBorderC));
+            } else if (g.noteBorderAuto || cv != g.noteBorderC) {
+                g.noteBorderAuto = false;
+                g.noteBorderC = cv;
+                changed = true;
+            }
         }
     }
     if (g.source == 2) {   // 自訂顏色：RRGGBB，格式不對時還原成目前的顏色
@@ -12312,23 +14877,36 @@ static void ImgPageApplyEdits(HWND dlg, SetCtx* c) {
             changed = true;
         }
     }
-    if (!ImgIsPlaceholder(g)) {
+    if (g.source == 4) {   // 文字便利貼：寬 / 高各自獨立 (文字大小不變)
+        UINT w = GetDlgItemInt(dlg, SD_I_W, &ok, FALSE);
+        if (ok && (int)w != g.noteW) {
+            g.noteW = (int)std::min<UINT>(w, 20000);
+            changed = true;
+        }
+        UINT h = GetDlgItemInt(dlg, SD_I_H, &ok, FALSE);
+        if (ok && (int)h != g.noteH) {
+            g.noteH = (int)std::min<UINT>(h, 20000);
+            changed = true;
+        }
+    } else if (ImgProbe(i)) {
         int dw, dh, bw, bh;
         ImgDispSize(i, &dw, &dh);
         ImgBaseSize(i, &bw, &bh);
         UINT sc = GetDlgItemInt(dlg, SD_I_SCALE, &ok, FALSE);
-        if (ok && (int)sc != g.scale) {
+        if (g.keepRatio && ok && (int)sc != g.scale) {
             g.scale = (int)std::min<UINT>(sc, 100000);
             changed = true;
         } else {
             UINT w = GetDlgItemInt(dlg, SD_I_W, &ok, FALSE);
             if (ok && (int)w != dw) {
-                g.scale = (int)std::min<double>(100000.0, (double)w * 100.0 / bw + 0.5);   // 寬 / 高會維持圖片的長寬比
+                g.scale = (int)std::min<double>(100000.0, (double)w * 100.0 / bw + 0.5);   // 等比例時寬 / 高會維持圖片的長寬比；否則只改寬
                 changed = true;
             } else {
                 UINT h = GetDlgItemInt(dlg, SD_I_H, &ok, FALSE);
                 if (ok && (int)h != dh) {
-                    g.scale = (int)std::min<double>(100000.0, (double)h * 100.0 / bh + 0.5);
+                    int hs = (int)std::min<double>(100000.0, (double)h * 100.0 / bh + 0.5);
+                    if (g.keepRatio) g.scale = hs;
+                    else g.scaleH = hs;   // 長寬不等比例：只改高
                     changed = true;
                 }
             }
@@ -12353,14 +14931,18 @@ static void ImgPageApplyEdits(HWND dlg, SetCtx* c) {
 
 // 處理圖片置頂頁的控制項；回傳 true = 已處理
 static bool ImgPageCommand(HWND dlg, SetCtx* c, int id, int code) {
-    if (id < SD_I_MASTER || id > SD_I_DEL) return false;
+    if (id < SD_I_MASTER || id > SD_I_NLAST) return false;
     int i = c->imgSel;
     ImgGroup& g = g_img[i];
     if (id == SD_I_COLOR && code == EN_CHANGE) {
         ImgUpdateSwatch(dlg, c);
         return true;
     }
-    if (id == SD_I_COLORSW) return true;
+    if ((id == SD_I_NBG || id == SD_I_NFG || id == SD_I_NBCOLOR) && code == EN_CHANGE) {
+        ImgUpdateNoteSwatches(dlg, c);
+        return true;
+    }
+    if (id == SD_I_COLORSW || id == SD_I_NBGSW || id == SD_I_NFGSW || id == SD_I_NBCSW) return true;
     bool click = (code == BN_CLICKED);
     bool sel = (code == CBN_SELCHANGE);
     switch (id) {
@@ -12425,21 +15007,51 @@ static bool ImgPageCommand(HWND dlg, SetCtx* c, int id, int code) {
         break;
     case SD_I_SRC:
         if (sel) {
+            int oldSrc = g.source;
             g.source = ComboValue(dlg, id, g.source);
+            if (g.source == 3 && oldSrc != 3) {   // 換成自選圖片：不要沿用內建料理尺等來源的縮放比例；圖片太大時先詢問
+                int sc = 100;
+                if (!ImgConfirmLarge(dlg, i, g.path, &sc)) {
+                    g.source = oldSrc;
+                    ImgPageLoad(dlg, c);
+                    break;
+                }
+                g.scale = sc;
+                g.scaleH = sc;
+            }
             ImgSaveAll(i);
             ImgSync(i, true);
             ImgPageLoad(dlg, c);
         }
         break;
     case SD_I_BROWSE:
-        if (click) {
-            std::wstring p = g.path;
-            if (ImgBrowse(dlg, p)) {
-                g.path = p;
-                g.source = 3;
+        if (click && g.source == 4) {
+            std::wstring p = g.notePath;
+            if (NoteBrowse(dlg, p)) {
+                g.notePath = p;
                 ImgSaveAll(i);
                 ImgSync(i, true);
                 ImgPageLoad(dlg, c);
+            }
+        } else if (click) {
+            std::wstring p = g.path;
+            if (ImgBrowse(dlg, p)) {
+                int sc = 100;
+                bool apply = true;
+                if (p != g.path || g.source != 3) {   // 換了一張圖片：不要沿用上一張的縮放比例；太大時先詢問
+                    apply = ImgConfirmLarge(dlg, i, p, &sc);
+                    if (apply) {
+                        g.scale = sc;
+                        g.scaleH = sc;
+                    }
+                }
+                if (apply) {
+                    g.path = p;
+                    g.source = 3;
+                    ImgSaveAll(i);
+                    ImgSync(i, true);
+                    ImgPageLoad(dlg, c);
+                }
             }
         }
         break;
@@ -12482,9 +15094,71 @@ static bool ImgPageCommand(HWND dlg, SetCtx* c, int id, int code) {
             ImgSchedule(i);
         }
         break;
-    case SD_I_RESETSIZE:
+    case SD_I_KEEPRATIO:
         if (click) {
+            g.keepRatio = DlgChecked(dlg, id);
+            g.scaleH = g.scale;   // 取消時維持目前的大小；勾選時寬 / 高都以寬為準
+            ImgSaveAll(i);
+            ImgSync(i, false);
+            ImgPageLoad(dlg, c);
+        }
+        break;
+    case SD_I_NRAND:
+        if (click) {
+            g.noteBg = NoteRandomPastel();
+            ImgSaveAll(i);
+            ImgSync(i, false);
+            ImgPageLoad(dlg, c);
+        }
+        break;
+    case SD_I_NWRAP:
+        if (click) {
+            g.noteWrap = DlgChecked(dlg, id);
+            g.scrollX = 0;
+            ImgSaveAll(i);
+            ImgSync(i, false);
+            ImgPageLoadGeom(dlg, c);
+        }
+        break;
+    case SD_I_NFONT:
+        if (sel) {
+            wchar_t b[128];
+            b[0] = 0;
+            LRESULT cs = SendDlgItemMessageW(dlg, id, CB_GETCURSEL, 0, 0);
+            if (cs >= 0) SendDlgItemMessageW(dlg, id, CB_GETLBTEXT, (WPARAM)cs, (LPARAM)b);
+            if (b[0]) {
+                g.noteFont = b;
+                ImgSaveAll(i);
+                ImgSync(i, false);
+            }
+        }
+        break;
+    case SD_I_NSIZE:
+        if (sel) {
+            g.noteFontPt = ComboValue(dlg, id, g.noteFontPt);
+            ImgSaveAll(i);
+            ImgSync(i, false);
+        }
+        break;
+    case SD_I_NBORDER:
+    case SD_I_NBWIDTH:
+        if (sel) {
+            if (id == SD_I_NBORDER) g.noteBorder = ComboValue(dlg, id, g.noteBorder);
+            else g.noteBorderW = ComboValue(dlg, id, g.noteBorderW);
+            ImgSync(i, false);   // 邊框樣式不同，文字區的內縮與最小大小也不同
+            ImgSaveAll(i);
+            ImgPageLoadGeom(dlg, c);
+        }
+        break;
+    case SD_I_RESETSIZE:
+        if (click && g.source == 4) {
+            NoteResetStyle(g);   // 大小與背景色 / 文字色 / 字型 / 邊框等樣式都回到預設
+            ImgSaveAll(i);
+            ImgSync(i, false);
+            ImgPageLoad(dlg, c);
+        } else if (click) {
             g.scale = 100;
+            g.scaleH = 100;
             ImgSync(i, false);
             ImgSaveAll(i);
             ImgPageLoadGeom(dlg, c);
@@ -12497,12 +15171,40 @@ static bool ImgPageCommand(HWND dlg, SetCtx* c, int id, int code) {
     return true;
 }
 
+static int CALLBACK NoteFontEnumProc(const LOGFONTW* lf, const TEXTMETRICW*, DWORD, LPARAM lp) {
+    std::set<std::wstring>* s = (std::set<std::wstring>*)lp;
+    if (lf->lfFaceName[0] && lf->lfFaceName[0] != L'@') s->insert(lf->lfFaceName);   // @ 開頭是直排字型
+    return 1;
+}
+
 static void ImgPageInit(HWND dlg, SetCtx* c) {
     c->imgSel = 0;
     ComboAdd(dlg, SD_I_SRC, T(S_IMG_SRC_W), 0);
     ComboAdd(dlg, SD_I_SRC, T(S_IMG_SRC_B), 1);
     ComboAdd(dlg, SD_I_SRC, T(S_IMG_SRC_C), 2);
     ComboAdd(dlg, SD_I_SRC, T(S_IMG_SRC_F), 3);
+    ComboAdd(dlg, SD_I_SRC, T(S_IMG_SRC_N), 4);
+    {   // 文字便利貼：字型 (列出系統上所有的字型，不重複、排序)、字體大小、邊框樣式、邊框粗細
+        std::set<std::wstring> faces;
+        LOGFONTW lf;
+        ZeroMemory(&lf, sizeof(lf));
+        lf.lfCharSet = DEFAULT_CHARSET;
+        HDC fdc = GetDC(NULL);
+        EnumFontFamiliesExW(fdc, &lf, NoteFontEnumProc, (LPARAM)&faces, 0);
+        ReleaseDC(NULL, fdc);
+        for (std::set<std::wstring>::const_iterator it = faces.begin(); it != faces.end(); ++it)
+            SendDlgItemMessageW(dlg, SD_I_NFONT, CB_ADDSTRING, 0, (LPARAM)it->c_str());
+        static const int sizes[] = { 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72 };
+        for (size_t k = 0; k < sizeof(sizes) / sizeof(sizes[0]); ++k) ComboAdd(dlg, SD_I_NSIZE, ComboLabel(0, sizes[k]).c_str(), sizes[k]);
+        const StrId bs[8] = { S_NOTE_BS0, S_NOTE_BS1, S_NOTE_BS2, S_NOTE_BS3, S_NOTE_BS4, S_NOTE_BS5, S_NOTE_BS6, S_NOTE_BS7 };
+        for (int k = 0; k < 8; ++k) ComboAdd(dlg, SD_I_NBORDER, T(bs[k]), k);
+        ComboAdd(dlg, SD_I_NBWIDTH, T(S_NOTE_BS0), 0);   // 0 = 無
+        for (int k = 1; k <= 6; ++k) {
+            wchar_t b[8];
+            wsprintfW(b, L"%d px", k);
+            ComboAdd(dlg, SD_I_NBWIDTH, b, k);
+        }
+    }
     static const int rots[4] = { 0, 90, 180, 270 };
     for (int k = 0; k < 4; ++k) {
         wchar_t b[16];
@@ -12513,6 +15215,9 @@ static void ImgPageInit(HWND dlg, SetCtx* c) {
     static const int speeds[] = { 25, 50, 75, 100, 150, 200, 300 };
     for (int k = 0; k < (int)(sizeof(speeds) / sizeof(speeds[0])); ++k) ComboAdd(dlg, SD_I_GIFSPEED, ComboLabel(1, speeds[k]).c_str(), speeds[k]);
     SendDlgItemMessageW(dlg, SD_I_COLOR, EM_LIMITTEXT, 7, 0);
+    SendDlgItemMessageW(dlg, SD_I_NBG, EM_LIMITTEXT, 7, 0);
+    SendDlgItemMessageW(dlg, SD_I_NFG, EM_LIMITTEXT, 7, 0);
+    SendDlgItemMessageW(dlg, SD_I_NBCOLOR, EM_LIMITTEXT, 7, 0);
     SendDlgItemMessageW(dlg, SD_I_NAME, EM_LIMITTEXT, 40, 0);
     SendDlgItemMessageW(dlg, SD_I_PATH, EM_LIMITTEXT, 1000, 0);
     SendDlgItemMessageW(dlg, SD_I_OPACITY, EM_LIMITTEXT, 3, 0);
@@ -13962,6 +16667,7 @@ static void SelectPage(HWND dlg, SetCtx* c, int page) {
         HWND h = GetDlgItem(dlg, c->pageOf[i].first);
         if (h) ShowWindow(h, show ? SW_SHOWNA : SW_HIDE);
     }
+    if (page == SP_IMG) ImgPageApplySource(dlg, c);   // 圖片 / 文字便利貼專用的欄位依來源顯示
     bool mon = (page == SP_MON), about = (page == SP_ABOUT);
     if (mon != g_monPreview) {
         g_monPreview = mon;
@@ -14231,8 +16937,19 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
 
     case WM_SD_IMGCHANGED:
         if (c) {
-            if ((int)wp < 0) ImgPageLoad(dlg, c);
-            else if ((int)wp == c->imgSel) ImgPageLoadGeom(dlg, c);
+            int w = (int)wp;
+            if (w <= -100) {   // 滑鼠點了畫面上未鎖定的圖片 / 便利貼：選擇組別切換成該組 (wp = -100 - 組別)
+                int gi = -100 - w;
+                if (gi >= 0 && gi < g_imgCount && gi != c->imgSel) {
+                    ImgPageApplyEdits(dlg, c);
+                    c->imgSel = gi;
+                    ImgPageLoad(dlg, c);
+                }
+            } else if (w < 0) {
+                ImgPageLoad(dlg, c);
+            } else if (w == c->imgSel) {
+                ImgPageLoadGeom(dlg, c);
+            }
         }
         return TRUE;
     case WM_MEASUREITEM: {   // 左側選單：每一項的高度
@@ -14267,6 +16984,9 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
     case WM_CTLCOLORSTATIC: {
         int id = GetDlgCtrlID((HWND)lp);
         if (c && id == SD_I_COLORSW && c->imgSw) return (INT_PTR)c->imgSw;
+        if (c && id == SD_I_NBGSW && c->noteSw[0]) return (INT_PTR)c->noteSw[0];
+        if (c && id == SD_I_NFGSW && c->noteSw[1]) return (INT_PTR)c->noteSw[1];
+        if (c && id == SD_I_NBCSW && c->noteSw[2]) return (INT_PTR)c->noteSw[2];
         if (c && id == SD_M_CROSSSW && c->magSw) return (INT_PTR)c->magSw;
         if (c && id == SD_T_MTEXTSW && c->tmSw[0]) return (INT_PTR)c->tmSw[0];
         if (c && id == SD_T_MOLSW && c->tmSw[1]) return (INT_PTR)c->tmSw[1];
@@ -14402,6 +17122,10 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
             }
             if (c->imgSw) DeleteObject(c->imgSw);
             c->imgSw = NULL;
+            for (int k = 0; k < 3; ++k) {
+                if (c->noteSw[k]) DeleteObject(c->noteSw[k]);
+                c->noteSw[k] = NULL;
+            }
             if (c->magSw) DeleteObject(c->magSw);
             c->magSw = NULL;
             for (int i = 0; i < 3; ++i) {
@@ -14588,47 +17312,72 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     auto img = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_IMG, st, x, y, cx, cy, id, cls, text); };
     const DWORD NUMEDIT = HEXEDIT_PLAIN | ES_NUMBER;
     img(CHK, 8, 6, 314, 12, SD_I_MASTER, BTN, T(S_IMG_MASTER));
-    img(BS_GROUPBOX, 8, 20, 314, 262, NOID, BTN, T(S_IMG_GROUPBOX));
-    img(SS_LEFT, 16, 36, 60, 10, NOID, STC, T(S_IMG_SEL));
+    img(BS_GROUPBOX, 8, 20, 314, 288, NOID, BTN, T(S_IMG_GROUPBOX));
+    // 每一列的高度相同 (間距 18)，文字標籤與輸入欄位同高並垂直置中；輸入欄位的左邊對齊 x = 70。相同類別的項目放在一起：
+    //   位置與大小 → (圖片) 縮放 / 翻轉 / 旋轉 / GIF，(便利貼) 文字 / 背景 / 邊框 → 層級與顯示條件 → 重設放在最下面；說明文字在群組框下方。
+    //   圖片與文字便利貼共用列位置；層級 / 僅前景顯示 / 重設按鈕的位置依來源調整 (見 ImgPageApplySource)。
+    img(SS_LEFT | SS_CENTERIMAGE, 16, 34, 60, 12, NOID, STC, T(S_IMG_SEL));
     img(COMBO, 80, 34, 150, 120, SD_I_SEL, CMB, L"");
     img(BS_PUSHBUTTON | WS_TABSTOP, 234, 33, 38, 14, SD_I_ADD, BTN, T(S_GRP_ADD));
     img(BS_PUSHBUTTON | WS_TABSTOP, 274, 33, 38, 14, SD_I_DEL, BTN, T(S_GRP_DEL));
     img(CHK, 16, 52, 90, 12, SD_I_ENABLE, BTN, T(S_IMG_ENABLE));
     img(CHK, 110, 52, 130, 12, SD_I_LOCK, BTN, T(S_IMG_LOCK));
-    img(SS_LEFT, 16, 70, 60, 10, NOID, STC, T(S_IMG_NAME));
-    img(HEXEDIT_PLAIN, 80, 68, 232, 12, SD_I_NAME, EDT, L"");
-    img(SS_LEFT, 16, 86, 60, 10, NOID, STC, T(S_IMG_SRC));
-    img(COMBO, 80, 84, 150, 80, SD_I_SRC, CMB, L"");
-    img(SS_LEFT, 236, 86, 8, 10, NOID, STC, L"#");
-    img(HEXEDIT_PLAIN, 246, 84, 46, 12, SD_I_COLOR, EDT, L"");
-    img(WS_BORDER | SS_LEFT, 296, 84, 14, 12, SD_I_COLORSW, STC, L"");
-    img(SS_LEFT, 16, 102, 60, 10, NOID, STC, T(S_IMG_PATH));
-    img(HEXEDIT_PLAIN, 80, 100, 178, 12, SD_I_PATH, EDT, L"");
-    img(BS_PUSHBUTTON | WS_TABSTOP, 262, 99, 50, 14, SD_I_BROWSE, BTN, T(S_IMG_BROWSE));
-    img(SS_LEFT, 16, 120, 62, 10, NOID, STC, T(S_IMG_OPACITY));
-    img(NUMEDIT, 80, 118, 32, 12, SD_I_OPACITY, EDT, L"");
-    img(SS_LEFT, 116, 120, 40, 10, NOID, STC, L"(5 ~ 100)");
-    img(SS_LEFT, 170, 120, 70, 10, NOID, STC, T(S_IMG_SCALE));
-    img(NUMEDIT, 244, 118, 36, 12, SD_I_SCALE, EDT, L"");
-    img(SS_LEFT, 16, 140, 10, 10, NOID, STC, L"X");
-    img(HEXEDIT_PLAIN, 28, 138, 40, 12, SD_I_X, EDT, L"");
-    img(SS_LEFT, 78, 140, 10, 10, NOID, STC, L"Y");
-    img(HEXEDIT_PLAIN, 90, 138, 40, 12, SD_I_Y, EDT, L"");
-    img(SS_LEFT, 142, 140, 22, 10, NOID, STC, T(S_IMG_W));
-    img(NUMEDIT, 166, 138, 40, 12, SD_I_W, EDT, L"");
-    img(SS_LEFT, 216, 140, 22, 10, NOID, STC, T(S_IMG_H));
-    img(NUMEDIT, 240, 138, 40, 12, SD_I_H, EDT, L"");
-    img(CHK, 16, 158, 100, 12, SD_I_FLIP, BTN, T(S_IMG_FLIP));
-    img(SS_LEFT, 124, 160, 36, 10, NOID, STC, T(S_IMG_ROT));
-    img(COMBO, 162, 156, 56, 80, SD_I_ROT, CMB, L"");
-    img(SS_LEFT, 16, 180, 150, 10, NOID, STC, T(S_IMG_Z));
-    img(COMBO, 170, 178, 50, 120, SD_I_Z, CMB, L"");
-    img(CHK, 16, 196, 296, 12, SD_I_FGONLY, BTN, T(S_IMG_FGONLY));
-    img(CHK, 16, 212, 130, 12, SD_I_GIFPAUSE, BTN, T(S_IMG_GIFPAUSE));
-    img(SS_LEFT, 150, 214, 62, 10, NOID, STC, T(S_IMG_GIFSPEED));
-    img(COMBO, 214, 210, 98, 100, SD_I_GIFSPEED, CMB, L"");
-    img(BS_PUSHBUTTON | WS_TABSTOP, 16, 230, 130, 14, SD_I_RESETSIZE, BTN, T(S_IMG_RESETSIZE));
-    img(SS_LEFT, 16, 250, 296, 30, NOID, STC, T(S_IMG_NOTE));
+    img(SS_LEFT | SS_CENTERIMAGE, 16, 70, 60, 12, NOID, STC, T(S_IMG_NAME));
+    img(HEXEDIT_PLAIN, 80, 70, 232, 12, SD_I_NAME, EDT, L"");
+    img(SS_LEFT | SS_CENTERIMAGE, 16, 88, 60, 12, NOID, STC, T(S_IMG_SRC));
+    img(COMBO, 80, 88, 150, 80, SD_I_SRC, CMB, L"");
+    img(SS_LEFT | SS_CENTERIMAGE, 236, 88, 8, 12, SD_I_LHASH, STC, L"#");
+    img(HEXEDIT_PLAIN, 246, 88, 46, 12, SD_I_COLOR, EDT, L"");
+    img(WS_BORDER | SS_LEFT, 296, 88, 14, 12, SD_I_COLORSW, STC, L"");
+    img(SS_LEFT | SS_CENTERIMAGE, 16, 106, 60, 12, SD_I_LPATH, STC, T(S_IMG_PATH));
+    img(HEXEDIT_PLAIN, 80, 106, 178, 12, SD_I_PATH, EDT, L"");
+    img(BS_PUSHBUTTON | WS_TABSTOP, 262, 105, 50, 14, SD_I_BROWSE, BTN, T(S_IMG_BROWSE));
+    img(SS_LEFT | SS_CENTERIMAGE, 16, 124, 10, 12, NOID, STC, L"X");
+    img(HEXEDIT_PLAIN, 28, 124, 40, 12, SD_I_X, EDT, L"");
+    img(SS_LEFT | SS_CENTERIMAGE, 78, 124, 10, 12, NOID, STC, L"Y");
+    img(HEXEDIT_PLAIN, 90, 124, 40, 12, SD_I_Y, EDT, L"");
+    img(SS_LEFT | SS_CENTERIMAGE, 142, 124, 22, 12, NOID, STC, T(S_IMG_W));
+    img(NUMEDIT, 166, 124, 40, 12, SD_I_W, EDT, L"");
+    img(SS_LEFT | SS_CENTERIMAGE, 216, 124, 22, 12, NOID, STC, T(S_IMG_H));
+    img(NUMEDIT, 240, 124, 40, 12, SD_I_H, EDT, L"");
+    img(SS_LEFT | SS_CENTERIMAGE, 16, 142, 62, 12, NOID, STC, T(S_IMG_OPACITY));
+    img(NUMEDIT, 80, 142, 32, 12, SD_I_OPACITY, EDT, L"");
+    img(SS_LEFT | SS_CENTERIMAGE, 114, 142, 36, 12, NOID, STC, L"(5 ~ 100)");
+    img(SS_LEFT | SS_CENTERIMAGE, 152, 142, 56, 12, SD_I_LSCALE, STC, T(S_IMG_SCALE));
+    img(NUMEDIT, 210, 142, 34, 12, SD_I_SCALE, EDT, L"");
+    img(CHK, 256, 142, 56, 12, SD_I_KEEPRATIO, BTN, T(S_IMG_KEEPRATIO));
+    img(CHK, 16, 160, 100, 12, SD_I_FLIP, BTN, T(S_IMG_FLIP));
+    img(SS_LEFT | SS_CENTERIMAGE, 124, 160, 36, 12, SD_I_LROT, STC, T(S_IMG_ROT));
+    img(COMBO, 162, 160, 56, 80, SD_I_ROT, CMB, L"");
+    img(SS_LEFT | SS_CENTERIMAGE, 16, 160, 52, 12, SD_I_NL3, STC, T(S_NOTE_FONT));
+    img(COMBO, 80, 160, 104, 120, SD_I_NFONT, CMB, L"");
+    img(SS_LEFT | SS_CENTERIMAGE, 190, 160, 26, 12, SD_I_NL4, STC, T(S_NOTE_FSIZE));
+    img(COMBO, 218, 160, 60, 120, SD_I_NSIZE, CMB, L"");
+    img(CHK, 16, 178, 130, 12, SD_I_GIFPAUSE, BTN, T(S_IMG_GIFPAUSE));
+    img(SS_LEFT | SS_CENTERIMAGE, 150, 178, 62, 12, SD_I_LGIF, STC, T(S_IMG_GIFSPEED));
+    img(COMBO, 214, 178, 98, 100, SD_I_GIFSPEED, CMB, L"");
+    img(SS_LEFT | SS_CENTERIMAGE, 16, 178, 52, 12, SD_I_NL2, STC, T(S_NOTE_FG));
+    img(HEXEDIT_PLAIN, 80, 178, 46, 12, SD_I_NFG, EDT, L"");
+    img(WS_BORDER | SS_LEFT, 130, 178, 14, 12, SD_I_NFGSW, STC, L"");
+    img(CHK, 154, 178, 158, 12, SD_I_NWRAP, BTN, T(S_NOTE_WRAP));
+    img(SS_LEFT | SS_CENTERIMAGE, 16, 196, 52, 12, SD_I_LZ, STC, T(S_IMG_Z));
+    img(COMBO, 80, 196, 64, 120, SD_I_Z, CMB, L"");
+    img(SS_LEFT | SS_CENTERIMAGE, 150, 196, 172, 12, SD_I_LZH, STC, T(S_IMG_ZHINT));
+    img(SS_LEFT | SS_CENTERIMAGE, 16, 196, 52, 12, SD_I_NL1, STC, T(S_NOTE_BG));
+    img(HEXEDIT_PLAIN, 80, 196, 46, 12, SD_I_NBG, EDT, L"");
+    img(WS_BORDER | SS_LEFT, 130, 196, 14, 12, SD_I_NBGSW, STC, L"");
+    img(BS_PUSHBUTTON | WS_TABSTOP, 154, 195, 60, 14, SD_I_NRAND, BTN, T(S_NOTE_RANDOM));
+    img(CHK, 16, 214, 296, 12, SD_I_FGONLY, BTN, T(S_IMG_FGONLY));
+    img(SS_LEFT | SS_CENTERIMAGE, 16, 214, 52, 12, SD_I_NL5, STC, T(S_NOTE_BORDER));
+    img(COMBO, 80, 214, 74, 120, SD_I_NBORDER, CMB, L"");
+    img(SS_LEFT | SS_CENTERIMAGE, 160, 214, 26, 12, SD_I_NL6, STC, T(S_NOTE_BWIDTH));
+    img(COMBO, 188, 214, 44, 120, SD_I_NBWIDTH, CMB, L"");
+    img(BS_PUSHBUTTON | WS_TABSTOP, 16, 231, 130, 14, SD_I_RESETSIZE, BTN, T(S_IMG_RESETSIZE));
+    img(SS_LEFT | SS_CENTERIMAGE, 16, 232, 52, 12, SD_I_NL7, STC, T(S_NOTE_BCOLOR));
+    img(HEXEDIT_PLAIN, 80, 232, 46, 12, SD_I_NBCOLOR, EDT, L"");
+    img(WS_BORDER | SS_LEFT, 130, 232, 14, 12, SD_I_NBCSW, STC, L"");
+    img(SS_LEFT | SS_CENTERIMAGE, 150, 232, 172, 12, SD_I_NL8, STC, T(S_NOTE_BAUTO));
+    img(SS_LEFT, 8, 312, 314, 56, SD_I_LNOTE, STC, T(S_IMG_NOTE));
 
     // ---- 倒數/計時器 ----
     auto tmr = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_TMR, st, x, y, cx, cy, id, cls, text); };
@@ -14686,10 +17435,10 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     tb(100, SS_LEFT, 16, 224, 60, 10, NOID, STC, T(S_TMR_DUR));
     tb(100, NUMEDIT, 80, 222, 30, 12, SD_T_H, EDT, L"");
     tb(100, SS_LEFT, 113, 224, 16, 10, NOID, STC, T(S_TMR_H));
-    tb(100, NUMEDIT, 132, 222, 24, 12, SD_T_M, EDT, L"");
-    tb(100, SS_LEFT, 159, 224, 16, 10, NOID, STC, T(S_TMR_MIN));
-    tb(100, NUMEDIT, 178, 222, 24, 12, SD_T_S, EDT, L"");
-    tb(100, SS_LEFT, 205, 224, 16, 10, NOID, STC, T(S_TMR_SEC));
+    tb(100, NUMEDIT, 132, 222, 30, 12, SD_T_M, EDT, L"");
+    tb(100, SS_LEFT, 165, 224, 16, 10, NOID, STC, T(S_TMR_MIN));
+    tb(100, NUMEDIT, 184, 222, 30, 12, SD_T_S, EDT, L"");
+    tb(100, SS_LEFT, 217, 224, 16, 10, NOID, STC, T(S_TMR_SEC));
     tb(100, SS_LEFT, 16, 244, 60, 10, NOID, STC, T(S_TMR_PRESET));
     for (int k = 0; k < 5; ++k) tb(100, BS_PUSHBUTTON | WS_TABSTOP, 80 + k * 46, 242, 42, 14, (WORD)(SD_T_PRE0 + k), BTN, L"");
     tb(100, SS_LEFT, 16, 264, 60, 10, NOID, STC, T(S_TMR_RUNMODE));
@@ -14837,27 +17586,27 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     mir(HEXEDIT_PLAIN, 80, 62, 232, 12, SD_R_NAME, EDT, L"");
     mir(BS_GROUPBOX, 8, 82, 314, 54, NOID, BTN, T(S_MIR_G_SRC));
     mir(SS_LEFT, 16, 96, 10, 10, NOID, STC, L"X");
-    mir(NUMEDIT, 28, 94, 40, 12, SD_R_SX, EDT, L"");
-    mir(SS_LEFT, 76, 96, 10, 10, NOID, STC, L"Y");
-    mir(NUMEDIT, 88, 94, 40, 12, SD_R_SY, EDT, L"");
-    mir(SS_LEFT, 136, 96, 14, 10, NOID, STC, T(S_MIR_W));
-    mir(NUMEDIT, 152, 94, 40, 12, SD_R_SW, EDT, L"");
-    mir(SS_LEFT, 200, 96, 14, 10, NOID, STC, T(S_MIR_H));
-    mir(NUMEDIT, 216, 94, 40, 12, SD_R_SH, EDT, L"");
-    mir(SS_LEFT, 16, 114, 70, 10, NOID, STC, T(S_MIR_SCALE_MODE));
-    mir(COMBO, 90, 112, 100, 60, SD_R_SCALEMODE, CMB, L"");
+    mir(NUMEDIT, 28, 94, 48, 12, SD_R_SX, EDT, L"");
+    mir(SS_LEFT, 84, 96, 10, 10, NOID, STC, L"Y");
+    mir(NUMEDIT, 96, 94, 48, 12, SD_R_SY, EDT, L"");
+    mir(SS_LEFT, 156, 96, 14, 10, NOID, STC, T(S_MIR_W));
+    mir(NUMEDIT, 172, 94, 48, 12, SD_R_SW, EDT, L"");
+    mir(SS_LEFT, 228, 96, 14, 10, NOID, STC, T(S_MIR_H));
+    mir(NUMEDIT, 244, 94, 48, 12, SD_R_SH, EDT, L"");
+    mir(SS_LEFT, 16, 114, 62, 10, NOID, STC, T(S_MIR_SCALE_MODE));
+    mir(COMBO, 80, 112, 100, 60, SD_R_SCALEMODE, CMB, L"");
     mir(BS_PUSHBUTTON | WS_TABSTOP, 196, 111, 118, 14, SD_R_EDIT, BTN, T(S_MIR_EDIT));
     mir(BS_GROUPBOX, 8, 138, 314, 92, NOID, BTN, T(S_MIR_G_DST));
     mir(SS_LEFT, 16, 154, 10, 10, NOID, STC, L"X");
     mir(HEXEDIT_PLAIN, 28, 152, 48, 12, SD_R_DX, EDT, L"");
     mir(SS_LEFT, 84, 154, 10, 10, NOID, STC, L"Y");
     mir(HEXEDIT_PLAIN, 96, 152, 48, 12, SD_R_DY, EDT, L"");
-    mir(SS_LEFT, 16, 170, 70, 10, NOID, STC, T(S_MAG_ZOOM));
-    mir(COMBOEDIT, 90, 168, 60, 120, SD_R_ZOOM, CMB, L"");
-    mir(SS_LEFT, 16, 186, 70, 10, NOID, STC, T(S_MAG_ALGO));
-    mir(COMBO, 90, 184, 140, 60, SD_R_ALGO, CMB, L"");
-    mir(SS_LEFT, 16, 202, 70, 10, NOID, STC, T(S_IMG_OPACITY));
-    mir(COMBO, 90, 200, 60, 120, SD_R_OPACITY, CMB, L"");
+    mir(SS_LEFT, 16, 170, 62, 10, NOID, STC, T(S_MAG_ZOOM));
+    mir(COMBOEDIT, 80, 168, 60, 120, SD_R_ZOOM, CMB, L"");
+    mir(SS_LEFT, 16, 186, 62, 10, NOID, STC, T(S_MAG_ALGO));
+    mir(COMBO, 80, 184, 140, 60, SD_R_ALGO, CMB, L"");
+    mir(SS_LEFT, 16, 202, 62, 10, NOID, STC, T(S_IMG_OPACITY));
+    mir(COMBO, 80, 200, 60, 120, SD_R_OPACITY, CMB, L"");
     mir(CHK, 16, 216, 90, 12, SD_R_TOPMOST, BTN, T(S_MIR_TOPMOST));
     mir(CHK, 110, 216, 110, 12, SD_R_THROUGH, BTN, T(S_MIR_THROUGH));
     mir(CHK, 224, 216, 90, 12, SD_R_BORDER, BTN, T(S_MIR_BORDER));
@@ -14907,6 +17656,7 @@ static void ShowSettingsDialog(int page = -1) {
     ctx.before = CaptureOv();   // 開啟視窗時的監控設定 (按取消時回復)
     ctx.sw[0] = ctx.sw[1] = ctx.sw[2] = NULL;
     ctx.imgSw = NULL;
+    ctx.noteSw[0] = ctx.noteSw[1] = ctx.noteSw[2] = NULL;
     ctx.magSw = NULL;
     ctx.tmSw[0] = ctx.tmSw[1] = ctx.tmSw[2] = NULL;
     ctx.tmrSel = 0;
@@ -15851,6 +18601,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             TmrCheckCovered();   // 計時工具：被工作列 / 遊戲視窗蓋住時重新置頂
         } else if (wp == 22) {
             TmrHoverPoll();      // 計時工具：鎖定位置時，滑鼠不在圖示上就讓點擊穿透
+        } else if (wp == 23) {
+            NoteHoverPoll();     // 文字便利貼：鎖定時，滑鼠在捲動條上 (或按住 Ctrl) 才不穿透
         } else if (wp == 9) {
             ImgCheckCovered();   // 圖片置頂：被工作列 / 遊戲視窗蓋住時重新置頂
         } else if (wp == 8) {
