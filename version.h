@@ -5,9 +5,9 @@
 // and ClientManager.rc (file properties). Do not change unless a new release is requested.
 #define APP_VERSION_MAJOR 1
 #define APP_VERSION_MINOR 2
-#define APP_VERSION_PATCH 0
-#define APP_VERSION_STR "1.2.0"
-#define APP_VERSION_WSTR L"1.2.0"
+#define APP_VERSION_PATCH 1
+#define APP_VERSION_STR "1.2.1"
+#define APP_VERSION_WSTR L"1.2.1"
 #define APP_URL_WSTR L"https://github.com/WhiteCat0214/ClientManager"
 
 #endif

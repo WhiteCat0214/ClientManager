@@ -241,6 +241,9 @@ static bool g_borderless = false;       // 只在 UI 執行緒讀寫
 static bool g_hideTaskbar = false;      // 隱藏遊戲在工作列上的按鈕 (只在 UI 執行緒讀寫)
 static int g_lockStyle = 0;             // ini 的 LockStyle：0 = 鎖定時不改視窗樣式 (預設)，1 = 移除縮放邊框與最大化按鈕 (舊做法)
 static ITaskbarList* g_taskbarList = NULL;
+static ITaskbarList3* g_tbl3 = NULL;   // 設定視窗的工作列按鈕：右下角疊上齒輪圖示用
+static HICON g_gearIcon = NULL;
+static UINT g_msgTaskbarBtn = 0;       // "TaskbarButtonCreated"：工作列按鈕建立後才能設定疊加圖示
 static ULONGLONG g_tbLastApply = 0;     // 上次套用的時間 (設成 0 = 下一次偵測時立刻重新套用)
 static size_t g_tbSig = 0;              // 上次套用時的遊戲視窗組合
 static bool g_mouseClip = false;        // 限制滑鼠移動範圍 (只在 UI 執行緒讀寫)
@@ -2714,6 +2717,14 @@ static bool EnsureTaskbarList() {
 }
 
 static void ReleaseTaskbarList() {
+    if (g_tbl3) {
+        g_tbl3->Release();
+        g_tbl3 = NULL;
+    }
+    if (g_gearIcon) {
+        DestroyIcon(g_gearIcon);
+        g_gearIcon = NULL;
+    }
     if (g_taskbarList) {
         g_taskbarList->Release();
         g_taskbarList = NULL;
@@ -16852,8 +16863,76 @@ static void SetupSettingsDlg(HWND dlg, SetCtx* c) {
     SetFocus(GetDlgItem(dlg, SD_NAV));
 }
 
+// 設定視窗的工作列按鈕右下角的小圖示：白色齒輪 + 1 px 深色描邊 (16 px，依 DPI 放大)
+static HICON MakeGearIcon(int sz) {
+    if (!ImgEnsureGdip()) return NULL;
+    Gdiplus::Bitmap bmp(sz, sz, PixelFormat32bppARGB);
+    Gdiplus::Graphics gfx(&bmp);
+    gfx.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+    gfx.Clear(Gdiplus::Color(0, 0, 0, 0));
+    float fs = (float)sz, c = fs / 2.0f;
+    const int teeth = 8;
+    const float pi = 3.14159265359f, pi2 = 6.28318530718f;
+    float ro = fs * 0.46f, ri = fs * 0.35f, step = pi2 / (float)teeth;   // 齒短而寬、角是圓的；外圍留 0.5 px 給描邊
+    std::vector<Gdiplus::PointF> pts;
+    const int samples = 16;   // 每個齒取樣的點數
+    for (int k = 0; k < teeth; ++k) {
+        for (int j = 0; j < samples; ++j) {
+            // 以齒中心為 0，d = 與齒中心的角度距離 (單位：一個齒的週期)，範圍 -0.5 ~ 0.5
+            float d = ((float)j + 0.5f) / (float)samples - 0.5f;
+            float ad = std::fabs(d);
+            float r;
+            if (ad <= 0.22f) r = ro;                      // 齒頂 (平的)
+            else if (ad >= 0.36f) r = ri;                 // 齒根
+            else {                                        // 圓滑的過渡，齒的角不會尖
+                float t = (ad - 0.22f) / 0.14f;
+                r = ro - (ro - ri) * (1.0f - std::cos(pi * t)) / 2.0f;
+            }
+            float a = ((float)k + d + 0.5f) * step;
+            pts.push_back(Gdiplus::PointF(c + r * std::cos(a), c + r * std::sin(a)));
+        }
+    }
+    Gdiplus::GraphicsPath gear;
+    gear.AddPolygon(pts.data(), (INT)pts.size());
+    Gdiplus::SolidBrush fg(Gdiplus::Color(255, 250, 250, 250));
+    gfx.FillPath(&fg, &gear);
+    Gdiplus::Pen outline(Gdiplus::Color(255, 30, 34, 40), std::max(1.0f, fs / 16.0f));   // 1 px 深色描邊 (16 px 時)
+    outline.SetLineJoin(Gdiplus::LineJoinRound);
+    gfx.DrawPath(&outline, &gear);
+    float rh = fs * 0.17f;   // 中心圓：填滿深色
+    Gdiplus::SolidBrush hole(Gdiplus::Color(255, 30, 34, 40));
+    gfx.FillEllipse(&hole, c - rh, c - rh, rh * 2.0f, rh * 2.0f);
+    HICON h = NULL;
+    bmp.GetHICON(&h);
+    return h;
+}
+
+static int g_gearTries = 0;   // 開啟設定視窗後，每 250 ms 重新套用一次齒輪 (最多 12 次)，確保工作列按鈕建立後一定設定得到
+
+static void SettingsApplyGearBadge(HWND dlg) {
+    if (!g_tbl3) {
+        ITaskbarList3* tl = NULL;
+        if (FAILED(CoCreateInstance(__uuidof(TaskbarList), NULL, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&tl))) || !tl) return;
+        if (FAILED(tl->HrInit())) {
+            tl->Release();
+            return;
+        }
+        g_tbl3 = tl;
+    }
+    if (!g_gearIcon) g_gearIcon = MakeGearIcon(std::max(16, MulDiv(16, OverlayDpi(), 96)));
+    if (!g_gearIcon) return;
+    wchar_t title[64];
+    title[0] = 0;
+    GetWindowTextW(dlg, title, 64);
+    g_tbl3->SetOverlayIcon(dlg, g_gearIcon, title);
+}
+
 static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp) {
     SetCtx* c = (SetCtx*)GetWindowLongPtrW(dlg, GWLP_USERDATA);
+    if (g_msgTaskbarBtn && msg == g_msgTaskbarBtn) {   // 工作列按鈕建立好了：疊上齒輪圖示
+        SettingsApplyGearBadge(dlg);
+        return TRUE;
+    }
     if (g_dragListMsg && msg == g_dragListMsg && c && lp) {
         DRAGLISTINFO* di = (DRAGLISTINFO*)lp;
         HWND lb = di->hWnd;
@@ -16912,6 +16991,12 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         }
         MirUpdateVisibility();   // 設定視窗開啟 (之後前景改變會再判斷一次)
         SetupSettingsDlg(dlg, c);
+        // 程式以系統管理員身分執行時，系統預設會擋掉 TaskbarButtonCreated 訊息 (UIPI)，要明確允許；
+        // 另外在視窗顯示後的前幾秒定時重試，工作列按鈕建立前呼叫 SetOverlayIcon 不會有效果
+        if (g_msgTaskbarBtn) ChangeWindowMessageFilterEx(dlg, g_msgTaskbarBtn, MSGFLT_ALLOW, NULL);
+        g_gearTries = 0;
+        SettingsApplyGearBadge(dlg);
+        SetTimer(dlg, 2, 250, NULL);
         return FALSE;   // 焦點已自行設定
     case WM_SD_SELPAGE:
         if (c) {
@@ -16979,6 +17064,11 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         return TRUE;
     }
     case WM_TIMER:
+        if (wp == 2) {   // 齒輪圖示重試
+            SettingsApplyGearBadge(dlg);
+            if (++g_gearTries >= 12) KillTimer(dlg, 2);
+            return TRUE;
+        }
         if (c && c->page == SP_ABOUT) UpdateAboutLog(dlg, c);
         return TRUE;
     case WM_CTLCOLORSTATIC: {
@@ -17671,6 +17761,7 @@ static void ShowSettingsDialog(int page = -1) {
     ctx.paused = false;
     ctx.reopen = false;
     if (!g_dragListMsg) g_dragListMsg = RegisterWindowMessageW(L"commctrl_DragListMsg");
+    if (!g_msgTaskbarBtn) g_msgTaskbarBtn = RegisterWindowMessageW(L"TaskbarButtonCreated");
     g_monDlgOpen = true;
     for (;;) {
         ctx.monBase = CaptureOv();
