@@ -107,7 +107,8 @@ enum {
     ID_MIR_MASTER = 2000,      // 畫面鏡像：總開關 / 設定
     ID_MIR_SETTINGS,
     ID_MIR_GROUP_BASE = 2010,  // + 組別 0..9：啟用 / 關閉該組
-    ID_MIR_LAST = 2099
+    ID_MIR_LAST = 2099,
+    ID_DYE_TOGGLE = 2100       // 染色小幫手：開啟 / 關閉視窗
 };
 
 static const int kRatios[] = { 30, 50, 70, 80, 90, 95, 98 };
@@ -733,6 +734,86 @@ enum StrId {
     S_MKX_BACK,
     S_MAG_PICK,
     S_MAG_PICK_TITLE,
+    S_M_DYE,
+    S_DBL_DYE,
+    S_DYE_TITLE,
+    S_DYE_TARGET,
+    S_DYE_TYPELBL,
+    S_DYE_COLORCODE,
+    S_DYE_PICK,
+    S_DYE_TYPE5,
+    S_DYE_TYPE1,
+    S_DYE_MODE0,
+    S_DYE_MODE1,
+    S_DYE_MODE2,
+    S_DYE_SELMODE,
+    S_DYE_FAVTITLE,
+    S_DYE_HISTTITLE,
+    S_DYE_NONE,
+    S_DYE_TRASHTIP,
+    S_DYE_TIP_SWATCH,
+    S_DYE_TIP_MODE0,
+    S_DYE_TIP_MODE1,
+    S_DYE_TIP_MODE2,
+    S_DYE_TIP_ALGO0,
+    S_DYE_TIP_ALGO1,
+    S_DYE_TIP_ALGO2,
+    S_DYE_TIP_NEAR0,
+    S_DYE_TIP_NEAR1,
+    S_DYE_TIP_NEAR2,
+    S_DYE_CURTITLE,
+    S_DYE_STATUSBOX,
+    S_DYE_NEARSET,
+    S_DYE_NORMALSET,
+    S_DYE_NEAR0,
+    S_DYE_NEAR1,
+    S_DYE_NEAR2,
+    S_DYE_ALGO0,
+    S_DYE_ALGO1,
+    S_DYE_ALGO2,
+    S_DYE_NEARDIST,
+    S_DYE_AUTOSET,
+    S_DYE_AUTOCLICK,
+    S_DYE_PARTSEL,
+    S_DYE_NEED,
+    S_DYE_NEEDFMT,
+    S_DYE_TRYSEL,
+    S_DYE_UNLIM,
+    S_DYE_START,
+    S_DYE_PREV,
+    S_DYE_NEXT,
+    S_DYE_STOP,
+    S_DYE_G_KEYS, S_DYE_KEYNOTE, S_DYE_KEYRESET, S_DYE_KEYDUP, S_DYE_SETTIP, S_DYE_HIDDEN, S_DYE_HIDDENTIP,
+    S_DYE_GEORESET, S_DYE_G_BTNS, S_DYEED_TITLE, S_DYEED_HINT, S_DYEED_FIND, S_DYEED_LBLPAL, S_DYEED_LBLPART, S_DYEED_LBLSEL, S_DYEED_CONFIRM,
+    S_DYE_BLOCK, S_DYE_G_MOVE, S_DYE_MOVE, S_DYE_G_PART, S_DYE_G_SEL, S_DYE_PX0, S_DYE_PX1, S_DYE_PY0, S_DYE_PDY,
+    S_DYE_READY,
+    S_DYE_BUSY,
+    S_DYE_E_NOGAME,
+    S_DYE_E_MIN,
+    S_DYE_E_EXCL,
+    S_DYE_E_CAP,
+    S_DYE_E_NOWHEEL,
+    S_DYE_E_COVER,
+    S_DYE_E_NOMARK,
+    S_DYE_E_EXPIRED,
+    S_DYE_E_FEWMARK,
+    S_DYE_E_NOHIT,
+    S_DYE_E_NOSTATE,
+    S_DYE_E_PART,
+    S_DYE_E_TRY,
+    S_DYE_FOUND,
+    S_DYE_FOUND_DIST,
+    S_DYE_VERIFY_OK,
+    S_DYE_VERIFY_BAD,
+    S_DYE_VERIFY_NA,
+    S_DYE_CLICKED,
+    S_DYE_AUTO_TRY,
+    S_DYE_AUTO_DONE,
+    S_DYE_AUTO_FOUND,
+    S_DYE_STOPPED,
+    S_DYE_STOPPED_N,
+    S_NOTE_GROUP,
+    S_NOTE_IMMEDIATE,
     S__COUNT
 };
 
@@ -1139,8 +1220,8 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"正在設定：%s", L"正在设置：%s", L"Editing: %s", L"設定中: %s", L"설정 중: %s" },   // MIR_EDIT_TITLE
     { L"綠框：拖曳覆蓋要鏡像的區塊 (拖邊緣可縮放)\n藍框：拖曳到要顯示鏡像的位置 (大小 = 來源 x 放大比例)\n點選框後框會變成黃色，可用方向鍵微調位置 (按住 Shift = 一次 10 像素)\n按 Esc 取消編輯 (可拖曳此橫幅移開)", L"绿框：拖动覆盖要镜像的区块 (拖边缘可缩放)\n蓝框：拖动到要显示镜像的位置 (大小 = 来源 x 放大比例)\n点选框后框会变成黄色，可用方向键微调位置 (按住 Shift = 一次 10 像素)\n按 Esc 取消编辑 (可拖动此横幅移开)", L"Green: drag over the area to mirror (drag the edges to resize)\nBlue: drag to where the mirror should appear (size = source x zoom)\nClick a box to select it (it turns yellow), then nudge it with the arrow keys (hold Shift = 10 px)\nPress Esc to cancel (drag this banner to move it)", L"緑枠: ミラーする領域に重ねる (端をドラッグでサイズ変更)\n青枠: ミラーを表示する位置へドラッグ (大きさ = 取得元 x 倍率)\n枠をクリックすると黄色になり、矢印キーで位置を微調整できます (Shift 押しながら = 10 ピクセル)\nEsc キーで取り消し (このバナーもドラッグで移動できます)", L"초록 상자: 미러할 영역 위로 드래그 (가장자리로 크기 조절)\n파란 상자: 미러를 표시할 위치로 드래그 (크기 = 원본 x 배율)\n상자를 클릭하면 노란색으로 바뀌며, 방향키로 위치를 미세 조정할 수 있습니다 (Shift 누르면 10픽셀)\nEsc 키로 취소 (이 배너도 드래그로 이동 가능)" },   // MIR_EDIT_HINT
     { L"儲存座標", L"保存坐标", L"Save position", L"座標を保存", L"좌표 저장" },   // MIR_EDIT_SAVE
-    { L"鏡像來源", L"镜像来源", L"Source", L"取得元", L"원본" },   // MIR_FRAME_SRC
-    { L"鏡像目標", L"镜像目标", L"Mirror target", L"ミラー表示先", L"미러 대상" },   // MIR_FRAME_DST
+    { L"鏡像來源 (遊戲視窗:", L"镜像来源 (游戏窗口:", L"Source (game window:", L"取得元 (ゲームウィンドウ:", L"원본 (게임 창:" },   // MIR_FRAME_SRC
+    { L"鏡像目標 (螢幕座標:", L"镜像目标 (屏幕坐标:", L"Mirror target (screen:", L"ミラー表示先 (画面座標:", L"미러 대상 (화면 좌표:" },   // MIR_FRAME_DST
     { L"預覽", L"预览", L"Preview", L"プレビュー", L"미리보기" },   // MIR_EDIT_PREVIEW
     { L"滑鼠鍵 (輸入方式)", L"鼠标键 (输入方式)", L"Mouse keys (input)", L"マウスキー (入力方式)", L"마우스 키 (입력 방식)" },   // M_MKX
     { L"輸入方式", L"输入方式", L"Input handling", L"入力方式", L"입력 방식" },   // MKX_G_INPUT
@@ -1162,6 +1243,108 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"« 返回滑鼠鍵", L"« 返回鼠标键", L"« Back to mouse keys", L"« マウスキーに戻る", L"« 마우스 키로 돌아가기" },   // MKX_BACK
     { L"按滑鼠中鍵進入取色模式 (點擊 RGB / HEX 複製)", L"按鼠标中键进入取色模式 (点击 RGB / HEX 复制)", L"Middle click enters color pick mode (click RGB / HEX to copy)", L"マウスの中ボタンでスポイトモードに入る (RGB / HEX をクリックでコピー)", L"마우스 가운데 버튼으로 색상 추출 모드 진입 (RGB / HEX 클릭 시 복사)" },   // MAG_PICK
     { L"取色模式", L"取色模式", L"Color pick mode", L"スポイトモード", L"색상 추출 모드" },   // MAG_PICK_TITLE
+    { L"染色小幫手", L"染色小帮手", L"Dye helper", L"染色ヘルパー", L"염색 도우미" },   // M_DYE
+    { L"開啟 / 關閉染色小幫手", L"打开 / 关闭染色小帮手", L"Open / close dye helper", L"染色ヘルパーを開く / 閉じる", L"염색 도우미 열기 / 닫기" },   // DBL_DYE
+    { L"染色小幫手", L"染色小帮手", L"Dye helper", L"染色ヘルパー", L"염색 도우미" },   // DYE_TITLE
+    { L"目標顏色", L"目标颜色", L"Target color", L"目標の色", L"목표 색상" },   // DYE_TARGET
+    { L"染劑類型", L"染剂类型", L"Dye type", L"染料タイプ", L"염색 유형" },   // DYE_TYPELBL
+    { L"顏色色碼", L"颜色色码", L"Color code", L"カラーコード", L"색상 코드" },   // DYE_COLORCODE
+    { L"隨機", L"随机", L"Random", L"ランダム", L"무작위" },   // DYE_PICK
+    { L"五色選色", L"五色选色", L"5 colors", L"5色選択", L"5색 선택" },   // DYE_TYPE5
+    { L"單一選色", L"单一选色", L"Single", L"単色選択", L"단일 색상" },   // DYE_TYPE1
+    { L"一般模式", L"一般模式", L"Normal mode", L"通常モード", L"일반 모드" },   // DYE_MODE0
+    { L"近似模式", L"近似模式", L"Similar mode", L"近似モード", L"유사 모드" },   // DYE_MODE1
+    { L"自動挑選", L"自动挑选", L"Auto pick", L"自動選択", L"자동 선택" },   // DYE_MODE2
+    { L"選擇模式", L"选择模式", L"Select mode", L"モード選択", L"모드 선택" },   // DYE_SELMODE
+    { L"常用顏色 (右鍵 = 存入目標顏色)", L"常用颜色 (右键 = 存入目标颜色)", L"Favorite colors (right click = save target)", L"よく使う色 (右クリック = 目標色を保存)", L"즐겨찾는 색 (우클릭 = 목표 색 저장)" },   // DYE_FAVTITLE
+    { L"歷史色彩記錄 (右鍵 = 刪除顏色)", L"历史颜色记录 (右键 = 删除颜色)", L"Color history (right click = delete)", L"色の履歴 (右クリック = 削除)", L"색상 기록 (우클릭 = 삭제)" },   // DYE_HISTTITLE
+    { L"無", L"无", L"None", L"なし", L"없음" },   // DYE_NONE
+    { L"刪除所有歷史記錄", L"删除所有历史记录", L"Delete all history", L"履歴をすべて削除", L"모든 기록 삭제" },   // DYE_TRASHTIP
+    { L"左鍵：選擇目標顏色\n右鍵：把目標顏色加入歷史色彩\n輸入框：可輸入自訂色碼\n隨機按鈕：可產生隨機的目標顏色", L"左键：选择目标颜色\n右键：把目标颜色加入历史颜色记录\n输入框：可输入自定义色码\n随机按钮：可产生随机的目标颜色", L"Left click: pick the target color\nRight click: add the target color to the history\nInput box: type a custom color code\nRandom button: generates a random target color", L"左クリック：目標色を選択\n右クリック：目標色を履歴に追加\n入力欄：カラーコードを直接入力できます\nランダムボタン：ランダムな目標色を作ります", L"좌클릭: 목표 색상 선택\n우클릭: 목표 색상을 기록에 추가\n입력란: 색상 코드를 직접 입력할 수 있습니다\n무작위 버튼: 무작위 목표 색상을 만듭니다" },   // DYE_TIP_SWATCH
+    { L"一般模式：找出取樣點的顏色和目標顏色「完全相同」的游標位置，符合的取樣點越多越優先。\n適合目標顏色剛好存在於色盤上的情況。", L"一般模式：找出取样点的颜色和目标颜色“完全相同”的光标位置，符合的取样点越多越优先。\n适合目标颜色正好存在于色盘上的情况。", L"Normal mode: finds cursor positions where the sampled colors are exactly the target color; more matching samples come first.\nUse it when the target color exists on the wheel.", L"通常モード：サンプル点の色が目標色と「完全に一致」するカーソル位置を探します。一致するサンプル点が多いほど優先されます。\n目標色がホイール上にある場合に向いています。", L"일반 모드: 샘플링 지점의 색이 목표 색상과 '완전히 같은' 커서 위치를 찾으며, 일치하는 지점이 많을수록 우선합니다.\n목표 색상이 색상 휠에 있을 때 적합합니다." },   // DYE_TIP_MODE0
+    { L"近似模式：找出取樣點的顏色「最接近」目標顏色的游標位置，可選擇排序方式與色差公式。\n適合色盤上沒有完全相同的顏色時。", L"近似模式：找出取样点的颜色“最接近”目标颜色的光标位置，可选择排序方式与色差公式。\n适合色盘上没有完全相同的颜色时。", L"Similar mode: finds cursor positions where the sampled colors are closest to the target color. You can choose the sorting method and the color-difference formula.\nUse it when no exact match exists.", L"近似モード：サンプル点の色が目標色に「最も近い」カーソル位置を探します。並べ替え方法と色差の計算式を選べます。\n完全に一致する色がない場合に向いています。", L"유사 모드: 샘플링 지점의 색이 목표 색상과 '가장 가까운' 커서 위치를 찾습니다. 정렬 방식과 색차 공식을 선택할 수 있습니다.\n완전히 같은 색이 없을 때 적합합니다." },   // DYE_TIP_MODE1
+    { L"自動挑選：自動重複「換一張新色盤並搜尋」，直到有足夠多的取樣點與目標顏色完全相同 (或按停止)，找到後可自動選取顏色。\n只有五色選色可用。", L"自动挑选：自动重复“换一张新色盘并搜索”，直到有足够多的取样点与目标颜色完全相同 (或按停止)，找到后可自动选取颜色。\n只有五色选色可用。", L"Auto pick: repeatedly gets a new color wheel and searches until enough samples exactly match the target color (or you press Stop), then can click automatically.\nAvailable for 5-color dye only.", L"自動選択：「新しいホイールに切り替えて検索」を、十分な数のサンプル点が目標色と完全に一致するまで (または停止するまで) 自動で繰り返し、見つかったら自動で選択できます。\n5色選択のみ使用できます。", L"자동 선택: '새 색상 휠로 교체 후 검색'을 충분한 수의 샘플링 지점이 목표 색상과 완전히 같아질 때까지 (또는 중지할 때까지) 자동으로 반복하며, 찾으면 자동으로 선택할 수 있습니다.\n5색 선택에서만 사용할 수 있습니다." },   // DYE_TIP_MODE2
+    { L"歐式距離：速度最快，但 RGB 三個通道一視同仁，跟人眼感受常有落差，可能距離小卻看起來差很多。", L"欧氏距离：速度最快，但 RGB 三个通道一视同仁，与人眼感受常有落差，可能距离小却看起来差很多。", L"Euclidean: the fastest, but treats R, G and B equally, so it often disagrees with human perception: a small distance can still look very different.", L"ユークリッド距離：最も高速ですが、RGB の3チャンネルを同等に扱うため人間の感覚とずれることが多く、距離が小さくても見た目が大きく違う場合があります。", L"유클리드 거리: 가장 빠르지만 RGB 세 채널을 똑같이 취급해 사람의 눈과 차이가 나는 경우가 많고, 거리가 작아도 많이 달라 보일 수 있습니다." },   // DYE_TIP_ALGO0
+    { L"Redmean：速度幾乎和歐式距離一樣，經過加權後較貼近人眼，是速度與準確度的最佳折衷。\n距離值換算：Redmean 門檻 = 接近距離 × √3", L"Redmean：速度几乎和欧氏距离一样，经过加权后更贴近人眼，是速度与准确度的最佳折衷。\n距离值换算：Redmean 门槛 = 接近距离 × √3", L"Redmean: almost as fast as Euclidean, and its weighting is closer to human vision, the best compromise between speed and accuracy.\nDistance conversion: Redmean threshold = Distance x √3", L"Redmean：ユークリッド距離とほぼ同じ速さで、重み付けにより人間の目に近く、速度と精度の最適な折衷案です。\n距離の換算：Redmean のしきい値 = 距離 × √3", L"Redmean: 유클리드 거리와 거의 같은 속도이면서 가중치 덕분에 사람의 눈에 더 가까워 속도와 정확도의 최선의 절충안입니다.\n거리 환산: Redmean 기준값 = 거리 × √3" },   // DYE_TIP_ALGO1
+    { L"Lab ΔE (CIEDE2000)：耗時較長，但最貼近人眼感受，準確度最高。\n距離值換算：Lab ΔE 門檻 = 接近距離 ÷ 4.5", L"Lab ΔE (CIEDE2000)：耗时较长，但最贴近人眼感受，准确度最高。\n距离值换算：Lab ΔE 门槛 = 接近距离 ÷ 4.5", L"Lab ΔE (CIEDE2000): slower, but closest to human perception and the most accurate.\nDistance conversion: Lab ΔE threshold = Distance / 4.5", L"Lab ΔE (CIEDE2000)：時間はかかりますが、人間の感覚に最も近く精度が最も高い方式です。\n距離の換算：Lab ΔE のしきい値 = 距離 ÷ 4.5", L"Lab ΔE (CIEDE2000): 시간이 더 걸리지만 사람의 눈에 가장 가깝고 정확도가 가장 높습니다.\n거리 환산: Lab ΔE 기준값 = 거리 ÷ 4.5" },   // DYE_TIP_ALGO2
+    { L"最近似結果：不設距離門檻，直接依取樣點與目標顏色的距離由近到遠排序 (每個位置看取樣點中最接近的那一個)。\n「接近距離」與「最少符合」不會用到。", L"最近似结果：不设距离门槛，直接依取样点与目标颜色的距离由近到远排序 (每个位置看取样点中最接近的那一个)。\n“接近距离”与“最少符合”不会用到。", L"Closest result: no distance threshold; positions are sorted by how close their nearest sampling point is to the target color.\nDistance and Min match are not used.", L"最も近い結果：距離のしきい値を使わず、各位置で最も目標色に近いサンプル点の距離が小さい順に並べます。\n「距離」と「最少一致」は使いません。", L"가장 가까운 결과: 거리 기준 없이, 각 위치에서 목표 색상에 가장 가까운 샘플링 지점의 거리가 작은 순으로 정렬합니다.\n'거리'와 '최소 일치'는 사용하지 않습니다." },   // DYE_TIP_NEAR0
+    { L"最多接近色：依「距離在固定值 (歐式 20) 以內的取樣點數量」由多到少排序，數量相同再比最接近的距離。\n「接近距離」與「最少符合」不會用到。", L"最多接近色：依“距离在固定值 (欧氏 20) 以内的取样点数量”由多到少排序，数量相同再比最接近的距离。\n“接近距离”与“最少符合”不会用到。", L"Most close colors: sorted by how many sampling points are within a fixed distance (Euclidean 20), then by the nearest distance.\nDistance and Min match are not used.", L"近い色が最多：距離が固定値 (ユークリッド 20) 以内のサンプル点の数が多い順に並べ、同数なら最も近い距離で比べます。\n「距離」と「最少一致」は使いません。", L"가까운 색 최다: 거리가 고정값 (유클리드 20) 이내인 샘플링 지점이 많은 순으로 정렬하고, 같으면 가장 가까운 거리로 비교합니다.\n'거리'와 '최소 일치'는 사용하지 않습니다." },   // DYE_TIP_NEAR1
+    { L"自訂接近色：同「最多接近色」，但距離門檻使用你輸入的「接近距離」，而且至少要有「最少符合」指定數量的取樣點在距離內才會列入。", L"自定义接近色：同“最多接近色”，但距离门槛使用你输入的“接近距离”，而且至少要有“最少符合”指定数量的取样点在距离内才会列入。", L"Custom distance: like Most close colors, but uses the Distance you enter, and only positions with at least Min match sampling points within it are listed.", L"カスタム距離：「近い色が最多」と同じですが、入力した「距離」をしきい値にし、「最少一致」で指定した数以上のサンプル点が距離内にある位置だけを表示します。", L"사용자 지정 거리: '가까운 색 최다'와 같지만 입력한 '거리'를 기준으로 하며, '최소 일치'로 지정한 수 이상의 샘플링 지점이 거리 안에 있는 위치만 표시합니다." },   // DYE_TIP_NEAR2
+    { L"目前挑選顏色", L"当前挑选颜色", L"Currently picked colors", L"現在選択中の色", L"현재 선택 색상" },   // DYE_CURTITLE
+    { L"狀態", L"状态", L"Status", L"状態", L"상태" },   // DYE_STATUSBOX
+    { L"近似模式設定", L"近似模式设置", L"Similar mode settings", L"近似モードの設定", L"유사 모드 설정" },   // DYE_NEARSET
+    { L"一般模式設定", L"一般模式设置", L"Normal mode settings", L"通常モードの設定", L"일반 모드 설정" },   // DYE_NORMALSET
+    { L"最近似結果", L"最近似结果", L"Closest result", L"最も近い結果", L"가장 가까운 결과" },   // DYE_NEAR0
+    { L"最多接近色", L"最多接近色", L"Most close colors", L"近い色が最多", L"가까운 색 최다" },   // DYE_NEAR1
+    { L"自訂接近色", L"自定义接近色", L"Custom distance", L"カスタム距離", L"사용자 지정 거리" },   // DYE_NEAR2
+    { L"歐式距離", L"欧氏距离", L"Euclidean", L"ユークリッド", L"유클리드" },   // DYE_ALGO0
+    { L"Redmean", L"Redmean", L"Redmean", L"Redmean", L"Redmean" },   // DYE_ALGO1
+    { L"Lab ΔE", L"Lab ΔE", L"Lab ΔE", L"Lab ΔE", L"Lab ΔE" },   // DYE_ALGO2
+    { L"接近距離", L"接近距离", L"Distance", L"距離", L"거리" },   // DYE_NEARDIST
+    { L"自動挑選設定", L"自动挑选设置", L"Auto pick settings", L"自動選択の設定", L"자동 선택 설정" },   // DYE_AUTOSET
+    { L"符合之後選取顏色", L"符合之后选取颜色", L"Click when matched", L"一致したら色を選択", L"일치하면 색상 선택" },   // DYE_AUTOCLICK
+    { L"部位選擇", L"部位选择", L"Part", L"部位", L"부위" },   // DYE_PARTSEL
+    { L"最少符合", L"最少符合", L"Min match", L"最少一致", L"최소 일치" },   // DYE_NEED
+    { L"%d個", L"%d个", L"%d", L"%d個", L"%d개" },   // DYE_NEEDFMT
+    { L"重試次數", L"重试次数", L"Retries", L"再試行", L"재시도" },   // DYE_TRYSEL
+    { L"∞", L"∞", L"∞", L"∞", L"∞" },   // DYE_UNLIM
+    { L"開始", L"开始", L"Start", L"開始", L"시작" },   // DYE_START
+    { L"上一個", L"上一个", L"Previous", L"前へ", L"이전" },   // DYE_PREV
+    { L"下一個", L"下一个", L"Next", L"次へ", L"다음" },   // DYE_NEXT
+    { L"停止", L"停止", L"Stop", L"停止", L"중지" },   // DYE_STOP
+    { L"按鍵設定", L"按键设置", L"Hotkeys", L"キー設定", L"단축키" },   // DYE_G_KEYS
+    { L"• 按鍵只在遊戲或小幫手視窗位於前景時生效，四個按鍵不可重複。\n• 勾選「攔截快捷鍵」後，這些按鍵不會再傳給遊戲；預設不勾選，遊戲仍會收到按鍵，請避開遊戲中已使用的快捷鍵。\n• 游標移動：遊戲通常需要 SendInput，只有遊戲沒反應時才改用 SetCursorPos。\n• 座標是按鈕中心，相對色盤內部左上角；只有「自動挑選」換色盤時會用到。遊戲改版後按鈕位置有變才需要調整，預設值：-95 / -38 / 140 / 40 與 126 / 478。", L"• 按键只在游戏或小助手窗口位于前台时生效，四个按键不可重复。\n• 勾选“拦截快捷键”后，这些按键不会再传给游戏；默认不勾选，游戏仍会收到按键，请避开游戏中已使用的快捷键。\n• 光标移动：游戏通常需要 SendInput，只有游戏没反应时才改用 SetCursorPos。\n• 坐标是按钮中心，相对色盘内部左上角；只有“自动挑选”换色盘时会用到。游戏改版后按钮位置有变才需要调整，默认值：-95 / -38 / 140 / 40 与 126 / 478。", L"• Hotkeys work only while the game or the helper window is in front. The four keys must be different.\n• With \"Block hotkeys\" checked, these keys are no longer passed to the game. It is off by default: the game still receives the keys, so avoid keys it already uses.\n• Cursor movement: the game usually needs SendInput. Use SetCursorPos only if the game does not react.\n• Coordinates are button centers relative to the top-left of the palette interior. They are only used when \"Auto pick\" changes the palette. Adjust them only if a game update moves the buttons. Defaults: -95 / -38 / 140 / 40 and 126 / 478.", L"• キーはゲームかヘルパーのウィンドウが前面の時だけ有効です。4 つのキーは重複できません。\n• 「ショートカットキーを遮断」を有効にすると、これらのキーはゲームに渡されません。既定はオフで、ゲームにもキーが届くため、ゲームで使用中のキーは避けてください。\n• カーソル移動：ゲームには通常 SendInput が必要です。ゲームが反応しない時だけ SetCursorPos に変えてください。\n• 座標はボタン中心で、パレット内側の左上が基準です。「自動選択」でパレットを換える時だけ使います。ゲームの更新でボタン位置が変わった時だけ調整してください。既定値：-95 / -38 / 140 / 40 と 126 / 478。", L"• 단축키는 게임 또는 도우미 창이 앞에 있을 때만 작동하며, 네 개의 키는 서로 달라야 합니다.\n• \"단축키 차단\"을 켜면 이 키들이 게임에 전달되지 않습니다. 기본값은 꺼짐이며, 게임에도 키가 전달되므로 게임에서 사용 중인 키는 피하세요.\n• 커서 이동: 게임은 보통 SendInput이 필요합니다. 게임이 반응하지 않을 때만 SetCursorPos로 바꾸세요.\n• 좌표는 버튼 중심이며 팔레트 안쪽 왼쪽 위가 기준입니다. \"자동 선택\"으로 팔레트를 바꿀 때만 사용합니다. 게임 업데이트로 버튼 위치가 바뀐 경우에만 조정하세요. 기본값: -95 / -38 / 140 / 40 및 126 / 478." },   // DYE_KEYNOTE
+    { L"恢復預設按鍵", L"恢复默认按键", L"Restore default keys", L"既定のキーに戻す", L"기본 키 복원" },   // DYE_KEYRESET
+    { L"染色小幫手的按鍵重複了，請讓四個按鍵各不相同。", L"染色小助手的按键重复了，请让四个按键各不相同。", L"The dye helper hotkeys are duplicated. Choose four different keys.", L"染色ヘルパーのキーが重複しています。4 つとも別のキーにしてください。", L"염색 도우미의 단축키가 중복되었습니다. 네 개를 서로 다르게 설정하세요." },   // DYE_KEYDUP
+    { L"詳細設定", L"详细设置", L"Settings", L"詳細設定", L"상세 설정" },   // DYE_SETTIP
+    { L"* 染色小幫手視窗已暫時隱藏，關閉設定視窗後會自動恢復", L"* 染色小助手窗口已暂时隐藏，关闭设置窗口后会自动恢复", L"* The dye helper is hidden until Settings closes.", L"* 染色ヘルパーは一時的に非表示です。設定を閉じると元に戻ります", L"* 염색 도우미는 임시로 숨겨졌으며 설정 창을 닫으면 다시 표시됩니다" },   // DYE_HIDDEN
+    { L"設定視窗開啟中，染色小幫手暫時隱藏", L"设置窗口打开中，染色小助手暂时隐藏", L"Dye helper is hidden while Settings is open", L"設定ウィンドウを開いている間、染色ヘルパーは非表示です", L"설정 창이 열려 있는 동안 염색 도우미는 숨겨집니다" },   // DYE_HIDDENTIP
+    { L"恢復預設座標", L"恢复默认坐标", L"Restore default coordinates", L"既定の座標に戻す", L"기본 좌표 복원" },   // DYE_GEORESET
+    { L"按鈕座標", L"按钮坐标", L"Button coordinates", L"ボタン座標", L"버튼 좌표" },   // DYE_G_BTNS
+    { L"正在設定：染色小幫手", L"正在设置：染色小助手", L"Editing: Dye helper", L"設定中：染色ヘルパー", L"설정 중: 염색 도우미" },   // DYEED_TITLE
+    { L"綠框：色盤位置（不儲存，僅作對位用），移動時藍框會跟隨\n藍框：拖曳整框移動；拖曳框內的線只調整該座標\n點選框體或線後會變成黃色，可用方向鍵微調位置（按住 Shift = 一次 10 像素）\n按 Esc 取消編輯（可拖曳此橫幅移動）", L"绿框：色盘位置（不保存，仅作对位用），移动时蓝框会跟随\n蓝框：拖动整框移动；拖动框内的线只调整该坐标\n点选框体或线后会变成黄色，可用方向键微调位置（按住 Shift = 一次 10 像素）\n按 Esc 取消编辑（可拖动此横幅移动）", L"Green box: palette position (not saved, only for alignment). The blue boxes follow it.\nBlue box: drag the box to move it; drag a line inside to change only that coordinate.\nA clicked box or line turns yellow; nudge it with the arrow keys (Shift = 10 pixels at a time).\nPress Esc to cancel (you can drag this banner to move it).", L"緑枠：パレット位置 (保存されません。位置合わせ用)。移動すると青枠も追従します\n青枠：ドラッグで枠ごと移動、枠内の線をドラッグするとその座標だけ変更\n枠や線をクリックすると黄色になり、矢印キーで微調整できます (Shift = 10 ピクセルずつ)\nEsc で編集を取り消します (このバナーはドラッグで移動できます)", L"초록 상자: 팔레트 위치 (저장되지 않음, 위치 맞춤용). 이동하면 파란 상자가 따라갑니다\n파란 상자: 드래그하여 상자째 이동, 상자 안의 선을 드래그하면 해당 좌표만 변경\n상자나 선을 클릭하면 노란색이 되며 방향키로 미세 조정할 수 있습니다 (Shift = 한 번에 10픽셀)\nEsc로 편집을 취소합니다 (이 배너는 드래그로 이동할 수 있습니다)" },   // DYEED_HINT
+    { L"尋找色盤", L"查找色盘", L"Find palette", L"パレットを探す", L"팔레트 찾기" },   // DYEED_FIND
+    { L"色盤位置 (螢幕位置: %d, %d)", L"色盘位置 (屏幕位置: %d, %d)", L"Palette (screen position: %d, %d)", L"パレット位置 (画面座標: %d, %d)", L"팔레트 위치 (화면 좌표: %d, %d)" },   // DYEED_LBLPAL
+    { L"部位按鈕 (相對座標: X0=%d, X1=%d, Y0=%d, DY=%d)", L"部位按钮 (相对坐标: X0=%d, X1=%d, Y0=%d, DY=%d)", L"Part buttons (relative: X0=%d, X1=%d, Y0=%d, DY=%d)", L"パーツボタン (相対座標: X0=%d, X1=%d, Y0=%d, DY=%d)", L"부위 버튼 (상대 좌표: X0=%d, X1=%d, Y0=%d, DY=%d)" },   // DYEED_LBLPART
+    { L"選擇顏色按鈕 (相對座標: X=%d, Y=%d)", L"选择颜色按钮 (相对坐标: X=%d, Y=%d)", L"Select color button (relative: X=%d, Y=%d)", L"色を選択ボタン (相対座標: X=%d, Y=%d)", L"색상 선택 버튼 (상대 좌표: X=%d, Y=%d)" },   // DYEED_LBLSEL
+    { L"有未儲存的變更，確定放棄？", L"有未保存的更改，确定放弃？", L"You have unsaved changes. Discard them?", L"保存されていない変更があります。破棄しますか？", L"저장하지 않은 변경 사항이 있습니다. 취소하시겠습니까?" },   // DYEED_CONFIRM
+    { L"攔截快捷鍵 (不再傳給遊戲)", L"拦截快捷键 (不再传给游戏)", L"Block hotkeys (do not pass them to the game)", L"ショートカットキーを遮断 (ゲームに渡さない)", L"단축키 차단 (게임에 전달하지 않음)" },   // DYE_BLOCK
+    { L"游標移動", L"光标移动", L"Cursor movement", L"カーソル移動", L"커서 이동" },   // DYE_G_MOVE
+    { L"移動方式", L"移动方式", L"Method", L"移動方式", L"이동 방식" },   // DYE_MOVE
+    { L"部位按鈕", L"部位按钮", L"Part buttons", L"パーツボタン", L"부위 버튼" },   // DYE_G_PART
+    { L"選擇顏色按鈕", L"选择颜色按钮", L"Select color button", L"色を選択ボタン", L"색상 선택 버튼" },   // DYE_G_SEL
+    { L"第一欄 X (A、B、C)", L"第一列 X (A、B、C)", L"Col. 1 X (A, B, C)", L"1 列目 X (A、B、C)", L"첫째 열 X (A, B, C)" },   // DYE_PX0
+    { L"第二欄 X (D、E、F)", L"第二列 X (D、E、F)", L"Col. 2 X (D, E, F)", L"2 列目 X (D、E、F)", L"둘째 열 X (D, E, F)" },   // DYE_PX1
+    { L"第一列 Y", L"第一行 Y", L"Row 1 Y", L"1 行目 Y", L"첫째 행 Y" },   // DYE_PY0
+    { L"列距", L"行距", L"Row spacing", L"行間隔", L"행 간격" },   // DYE_PDY
+    { L"請按下遊戲內的「選擇顏色」之後，再按下鍵盤 {start} 鍵開始使用", L"请先点击游戏内的“选择颜色”，再按键盘 {start} 键开始使用", L"Click “Select color” in the game first, then press {start} to start", L"ゲーム内の「色を選ぶ」を押してから、キーボードの {start} キーで開始します", L"게임 내 '색상 선택'을 누른 뒤 키보드 {start} 키로 시작하세요" },   // DYE_READY
+    { L"處理中，請稍候... (按 {stop} 可停止)", L"处理中，请稍候... (按 {stop} 可停止)", L"Working... (press {stop} to stop)", L"処理中です... ({stop} キーで停止)", L"처리 중... ({stop} 키로 중지)" },   // DYE_BUSY
+    { L"找不到遊戲視窗", L"找不到游戏窗口", L"Game window not found", L"ゲームのウィンドウが見つかりません", L"게임 창을 찾을 수 없습니다" },   // DYE_E_NOGAME
+    { L"遊戲視窗已最小化", L"游戏窗口已最小化", L"The game window is minimized", L"ゲームのウィンドウが最小化されています", L"게임 창이 최소화되어 있습니다" },   // DYE_E_MIN
+    { L"遊戲是全螢幕模式，無法擷取畫面 (請改用視窗或無邊框全視窗)", L"游戏是全屏模式，无法截取画面 (请改用窗口或无边框全窗口)", L"The game is in exclusive fullscreen and cannot be captured (use windowed or borderless mode)", L"ゲームが排他フルスクリーンのためキャプチャできません (ウィンドウまたはボーダーレスにしてください)", L"게임이 전체 화면 모드라 캡처할 수 없습니다 (창 모드 또는 테두리 없는 전체 창으로 바꾸세요)" },   // DYE_E_EXCL
+    { L"擷取遊戲畫面失敗", L"截取游戏画面失败", L"Failed to capture the game screen", L"ゲーム画面のキャプチャに失敗しました", L"게임 화면 캡처에 실패했습니다" },   // DYE_E_CAP
+    { L"找不到遊戲的色盤，請確認染色視窗有開啟，並確認色盤沒有被其他視窗擋住", L"找不到游戏的色盘，请确认染色窗口已打开，并确认色盘没有被其他窗口挡住", L"Color wheel not found: make sure the dye window is open and nothing covers the wheel", L"ゲームのカラーホイールが見つかりません。染色画面が開いているか、他のウィンドウで隠れていないか確認してください", L"게임의 색상 휠을 찾을 수 없습니다. 염색 창이 열려 있는지, 다른 창이 색상 휠을 가리지 않는지 확인하세요" },   // DYE_E_NOWHEEL
+    { L"小幫手視窗擋住了遊戲的色盤，請把視窗移開", L"小帮手窗口挡住了游戏的色盘，请把窗口移开", L"The helper window covers the color wheel. Move it away", L"ヘルパーのウィンドウがカラーホイールを隠しています。移動してください", L"도우미 창이 색상 휠을 가리고 있습니다. 창을 옮기세요" },   // DYE_E_COVER
+    { L"沒有偵測到取樣標記：請先按下遊戲內的「選擇顏色」，並確認色盤沒有被其他視窗擋住", L"没有检测到取样标记：请先点击游戏内的“选择颜色”，并确认色盘没有被其他窗口挡住", L"No sampling markers detected: click “Select color” in the game first and make sure nothing covers the wheel", L"サンプル点が検出されません：先にゲーム内の「色を選ぶ」を押し、ホイールが他のウィンドウで隠れていないか確認してください", L"샘플링 표시를 찾지 못했습니다: 먼저 게임 내 '색상 선택'을 누르고 색상 휠이 가려지지 않았는지 확인하세요" },   // DYE_E_NOMARK
+    { L"沒有偵測到取樣標記，可能已超過選擇顏色時間，請重新開始", L"没有检测到取样标记，可能已超过选择颜色时间，请重新开始", L"No sampling markers detected; the color selection time may have expired. Please start again", L"サンプル点が検出されません。色の選択時間を過ぎた可能性があります。最初からやり直してください", L"샘플링 표시를 찾지 못했습니다. 색상 선택 시간이 지났을 수 있습니다. 다시 시작하세요" },   // DYE_E_EXPIRED
+    { L"只偵測到 %d / %d 個取樣點：請確認染劑類型 (單一 / 五色) 是否正確", L"只检测到 %d / %d 个取样点：请确认染剂类型 (单一 / 五色) 是否正确", L"Only %d / %d sampling points detected: check the dye type (single / 5 colors)", L"サンプル点が %d / %d 個しか検出されません：染料タイプ (単色 / 5色) を確認してください", L"샘플링 지점이 %d / %d개만 감지되었습니다: 염색 유형 (단일 / 5색)을 확인하세요" },   // DYE_E_FEWMARK
+    { L"色盤上找不到符合的位置，可改用近似模式，或按 {start} 重新取得", L"色盘上找不到符合的位置，可改用近似模式，或按 {start} 重新获取", L"No matching position on this wheel. Try similar mode, or press {start} to re-scan", L"このホイールには一致する位置がありません。近似モードを試すか、{start} で再取得してください", L"이 색상 휠에는 일치하는 위치가 없습니다. 유사 모드를 쓰거나 {start} 키로 다시 가져오세요" },   // DYE_E_NOHIT
+    { L"尚無搜尋結果，請先按 {start}", L"尚无搜索结果，请先按 {start}", L"No results yet, press {start} first", L"検索結果がありません。先に {start} を押してください", L"검색 결과가 없습니다. 먼저 {start} 키를 누르세요" },   // DYE_E_NOSTATE
+    { L"部位 %c 目前不可用", L"部位 %c 当前不可用", L"Part %c is not available", L"部位 %c は現在使用できません", L"부위 %c 은(는) 사용할 수 없습니다" },   // DYE_E_PART
+    { L"已達重試上限 (%d 次) 仍未找到，已停止", L"已达重试上限 (%d 次) 仍未找到，已停止", L"Reached the retry limit (%d) without a match, stopped", L"再試行の上限 (%d 回) に達しても見つからず、停止しました", L"재시도 한도(%d회)에 도달했지만 찾지 못해 중지했습니다" },   // DYE_E_TRY
+    { L"第 %d / %d 筆：預測符合 %d / %d 個取樣點", L"第 %d / %d 条：预测符合 %d / %d 个取样点", L"Result %d / %d: predicted %d / %d sampling points match", L"%d / %d 件目：予測一致 %d / %d 点", L"%d / %d번째: 예상 일치 %d / %d 지점" },   // DYE_FOUND
+    { L"第 %d / %d 筆：最接近的取樣點距離 %d.%02d", L"第 %d / %d 条：最接近的取样点距离 %d.%02d", L"Result %d / %d: nearest sampling point distance %d.%02d", L"%d / %d 件目：最も近いサンプル点の距離 %d.%02d", L"%d / %d번째: 가장 가까운 샘플링 지점 거리 %d.%02d" },   // DYE_FOUND_DIST
+    { L"；已驗證 (實際取樣與預測一致)", L"；已验证 (实际取样与预测一致)", L"; verified (actual samples match the prediction)", L"；検証済み (実際のサンプルは予測と一致)", L"; 검증됨 (실제 샘플이 예측과 일치)" },   // DYE_VERIFY_OK
+    { L"；驗證失敗：實際取樣與預測不同，請按 {start} 重新取得", L"；验证失败：实际取样与预测不同，请按 {start} 重新获取", L"; verification failed: the actual samples differ from the prediction, press {start} to re-scan", L"；検証失敗：実際のサンプルが予測と異なります。{start} で再取得してください", L"; 검증 실패: 실제 샘플이 예측과 다릅니다. {start} 키로 다시 가져오세요" },   // DYE_VERIFY_BAD
+    { L"；無法驗證 (取樣預覽框被遮住或超出畫面)", L"；无法验证 (取样预览框被遮住或超出画面)", L"; cannot verify (the sample preview box is hidden or off-screen)", L"；検証できません (サンプルのプレビューが隠れているか画面外です)", L"; 검증할 수 없음 (샘플 미리보기가 가려졌거나 화면 밖입니다)" },   // DYE_VERIFY_NA
+    { L"；已點擊色盤", L"；已点击色盘", L"; wheel clicked", L"；ホイールをクリックしました", L"; 색상 휠을 클릭했습니다" },   // DYE_CLICKED
+    { L"已找了 %d 次：最多符合 %d / %d，換一張色盤重試... ({stop} 停止)", L"已找了 %d 次：最多符合 %d / %d，换一张色盘重试... ({stop} 停止)", L"Tried %d times: best match %d / %d, re-rolling the wheel... ({stop} to stop)", L"%d 回試行：最大一致 %d / %d。ホイールを再生成します... ({stop} で停止)", L"%d회 시도: 최대 일치 %d / %d, 색상 휠을 다시 만듭니다... ({stop} 키로 중지)" },   // DYE_AUTO_TRY
+    { L"自動挑選完成：共找了 %d 次，已點擊色盤", L"自动挑选完成：共找了 %d 次，已点击色盘", L"Auto pick done after %d tries: the wheel was clicked", L"自動選択完了：%d 回試行し、ホイールをクリックしました", L"자동 선택 완료: %d회 시도 후 색상 휠을 클릭했습니다" },   // DYE_AUTO_DONE
+    { L"自動挑選完成：共找了 %d 次，已定位到結果", L"自动挑选完成：共找了 %d 次，已定位到结果", L"Auto pick done after %d tries: moved to the result", L"自動選択完了：%d 回試行し、結果の位置に移動しました", L"자동 선택 완료: %d회 시도 후 결과 위치로 이동했습니다" },   // DYE_AUTO_FOUND
+    { L"已停止", L"已停止", L"Stopped", L"停止しました", L"중지됨" },   // DYE_STOPPED
+    { L"已停止 (共找了 %d 次)", L"已停止 (共找了 %d 次)", L"Stopped (%d tries)", L"停止しました (%d 回試行)", L"중지됨 (%d회 시도)" },   // DYE_STOPPED_N
+    { L"說明", L"说明", L"Notes", L"説明", L"설명" },   // NOTE_GROUP
+    { L"本頁的變更會立即生效並儲存，不需按「確定」。", L"本页的更改会立即生效并保存，无需按「确定」。", L"Changes on this page take effect and are saved immediately. There is no need to click OK.", L"このページの変更はすぐに反映・保存されます。「OK」を押す必要はありません。", L"이 페이지의 변경 사항은 즉시 적용되고 저장됩니다. 확인을 누를 필요가 없습니다." },   // NOTE_IMMEDIATE
 };
 
 static inline const wchar_t* T(int id) { return kStr[id][g_lang - 1]; }
@@ -1662,7 +1845,7 @@ static void LoadOverlaySettings() {
         g_ovSeparator = sb;
         g_ovOrder = ParseOvOrder(ob);
     }
-    g_dblAction = IniInt(L"DoubleClick", 0, 0, 9);
+    g_dblAction = IniInt(L"DoubleClick", 0, 0, 10);
     g_ovLayout = IniInt(L"OvLayout", 0, 0, 1);
     g_ovLimitStyle = IniInt(L"OvLimitStyle", 0, 0, 2);
     g_sndDbg = IniBool(L"SoundDebug", 0);   // 除錯用：記錄聲音相關事件 (見 SndDbgStart)
@@ -12025,6 +12208,8 @@ static void MagShutdown() {
 //  * 只在 UI 執行緒使用
 // ===========================================================================
 #define WM_SD_MIRCHANGED (WM_APP + 16)   // 畫面鏡像：總開關在視窗外被變更 / 獨佔全螢幕狀態改變，重新載入此頁
+#define WM_SD_DYEEDIT (WM_APP + 73)      // 染色小幫手：在畫面上編輯結束 (wp = 1 儲存座標，0 取消)
+#define WM_DYEED_END (WM_APP + 74)       // 染色編輯橫幅的按鈕 / Esc：結束編輯 (wp = 1 儲存座標，0 取消)
 #define WM_SD_MIREDIT (WM_APP + 17)      // 畫面鏡像：編輯模式結束 (wp = 1 儲存座標，0 取消)
 #define WM_MIR_EDITEND (WM_APP + 18)     // 編輯橫幅的按鈕：結束編輯模式 (wp = 1 儲存座標，0 取消)
 
@@ -12728,6 +12913,7 @@ static void MirEdBackHole() {
     if (full) SetWindowRgn(g_mirEdBack, full, TRUE);   // 區域交給系統管理，不用另外釋放
 }
 static RECT g_mirEdClient = { 0, 0, 0, 0 };   // 開始編輯時，遊戲客戶區在螢幕上的範圍
+static RECT g_mirEdInitSrc = { 0, 0, 0, 0 }, g_mirEdInitDst = { 0, 0, 0, 0 };   // 開始編輯時兩個框的範圍 (取消時判斷有沒有變動)
 static int g_mirEdZoom100 = 200;
 static bool g_mirEdClassReg = false;
 static HFONT g_mirEdFont = NULL, g_mirEdFontB = NULL;
@@ -12818,6 +13004,56 @@ static void MirEdSyncDst() {
     if ((d.right - d.left) != dw || (d.bottom - d.top) != dh) SetWindowPos(g_mirEdDst, NULL, 0, 0, dw, dh, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
+// 綠框與藍框 (視窗範圍) 彼此不可重疊：移動時從 old 往 want 走，碰到另一個框就停在最遠不重疊的位置 (先水平再垂直)。
+// 開始編輯時兩框就已經重疊的話不限制 (讓使用者能把它們移開)
+static bool MirEdRectHit(const RECT& a, const RECT& b) {
+    RECT t;
+    return IntersectRect(&t, &a, &b) != 0;
+}
+
+static RECT MirEdStopAtOther(const RECT& old, const RECT& want, const RECT& other) {
+    if (MirEdRectHit(old, other) || !MirEdRectHit(want, other)) return want;
+    const int w = (int)(want.right - want.left), h = (int)(want.bottom - want.top);
+    RECT cur = old;
+    for (int axis = 0; axis < 2; ++axis) {
+        const int from = axis == 0 ? (int)cur.left : (int)cur.top;
+        const int target = axis == 0 ? (int)want.left : (int)want.top;
+        const int n = target - from;
+        if (!n) continue;
+        const int sg = n > 0 ? 1 : -1, a = std::abs(n);
+        const RECT base = cur;
+        auto at = [&](int t) {
+            RECT r = base;
+            if (axis == 0) { r.left = from + sg * t; r.right = r.left + w; }
+            else { r.top = from + sg * t; r.bottom = r.top + h; }
+            return r;
+        };
+        int lo = 0, hi = a;
+        if (!MirEdRectHit(at(a), other)) lo = a;
+        else {
+            hi = a - 1;
+            while (lo < hi) {
+                int mid = (lo + hi + 1) / 2;
+                if (!MirEdRectHit(at(mid), other)) lo = mid;
+                else hi = mid - 1;
+            }
+        }
+        cur = at(lo);
+    }
+    return cur;
+}
+
+// 來源框的視窗是 srcWin 時，目的框 (大小 = 來源 x 放大比例，左上角不動) 的視窗範圍
+static RECT MirEdDstWinFor(const RECT& srcWin) {
+    RECT d;
+    GetWindowRect(g_mirEdDst, &d);
+    int dw, dh;
+    MirDestSize((int)(srcWin.right - srcWin.left) - 2 * kMirEdM, (int)(srcWin.bottom - srcWin.top) - 2 * kMirEdM, g_mirEdZoom100, &dw, &dh);
+    d.right = d.left + dw + 2 * kMirEdM;
+    d.bottom = d.top + dh + 2 * kMirEdM;
+    return d;
+}
+
 static void MirEdRaise();
 static void MirEdLabelUpdate(bool isSrc);
 static void MirEdSelect(int which);
@@ -12888,27 +13124,32 @@ static LRESULT CALLBACK MirEdFrameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp
         return 0;
     }
     case WM_MOVING:
-        if (isSrc && lp) {   // 來源框不能拖出遊戲客戶區
+        if (lp) {
             RECT* r = (RECT*)lp;
-            RECT c = g_mirEdClient;
-            InflateRect(&c, kMirEdM, kMirEdM);   // 視窗比範圍大一圈
-            int w = (int)(r->right - r->left), h = (int)(r->bottom - r->top);
-            if (r->left < c.left) {
-                r->left = c.left;
-                r->right = r->left + w;
+            if (isSrc) {   // 來源框不能拖出遊戲客戶區
+                RECT c = g_mirEdClient;
+                InflateRect(&c, kMirEdM, kMirEdM);   // 視窗比範圍大一圈
+                int w = (int)(r->right - r->left), h = (int)(r->bottom - r->top);
+                if (r->left < c.left) {
+                    r->left = c.left;
+                    r->right = r->left + w;
+                }
+                if (r->right > c.right) {
+                    r->right = c.right;
+                    r->left = r->right - w;
+                }
+                if (r->top < c.top) {
+                    r->top = c.top;
+                    r->bottom = r->top + h;
+                }
+                if (r->bottom > c.bottom) {
+                    r->bottom = c.bottom;
+                    r->top = r->bottom - h;
+                }
             }
-            if (r->right > c.right) {
-                r->right = c.right;
-                r->left = r->right - w;
-            }
-            if (r->top < c.top) {
-                r->top = c.top;
-                r->bottom = r->top + h;
-            }
-            if (r->bottom > c.bottom) {
-                r->bottom = c.bottom;
-                r->top = r->bottom - h;
-            }
+            HWND oh = isSrc ? g_mirEdDst : g_mirEdSrc;   // 碰到另一個框就停住
+            RECT old, other;
+            if (oh && GetWindowRect(hwnd, &old) && GetWindowRect(oh, &other)) *r = MirEdStopAtOther(old, *r, other);
             return TRUE;
         }
         break;
@@ -12929,6 +13170,28 @@ static LRESULT CALLBACK MirEdFrameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp
             if (r->bottom - r->top < mn) {
                 if (wp == WMSZ_TOP || wp == WMSZ_TOPLEFT || wp == WMSZ_TOPRIGHT) r->top = r->bottom - mn;
                 else r->bottom = r->top + mn;
+            }
+            // 縮放後來源框與 (跟著變大 / 變小的) 目的框不可重疊：碰到就停在最遠不重疊的大小
+            RECT old, dnow;
+            if (g_mirEdDst && GetWindowRect(hwnd, &old) && GetWindowRect(g_mirEdDst, &dnow) && !MirEdRectHit(old, dnow)) {
+                auto bad = [&](const RECT& sr) { return MirEdRectHit(sr, MirEdDstWinFor(sr)); };
+                if (bad(*r)) {
+                    auto lerp = [&](int t) {
+                        RECT q;
+                        q.left = old.left + (long)((long long)(r->left - old.left) * t / 32);
+                        q.top = old.top + (long)((long long)(r->top - old.top) * t / 32);
+                        q.right = old.right + (long)((long long)(r->right - old.right) * t / 32);
+                        q.bottom = old.bottom + (long)((long long)(r->bottom - old.bottom) * t / 32);
+                        return q;
+                    };
+                    int lo = 0, hi = 31;
+                    while (lo < hi) {
+                        int mid = (lo + hi + 1) / 2;
+                        if (!bad(lerp(mid))) lo = mid;
+                        else hi = mid - 1;
+                    }
+                    *r = lerp(lo);
+                }
             }
             return TRUE;
         }
@@ -13145,6 +13408,13 @@ static void MirEdPreviewApply() {   // 預覽開關：開啟時用計時器持�
     MirEdBarPaint(g_mirEdBar);
 }
 
+// 兩個框的位置 / 大小和開始編輯時不同嗎
+static bool MirEdChanged() {
+    RECT s, d;
+    if (!MirEdSrcRegion(&s) || !MirEdDstRegion(&d)) return false;
+    return !EqualRect(&s, &g_mirEdInitSrc) || !EqualRect(&d, &g_mirEdInitDst);
+}
+
 static LRESULT CALLBACK MirEdBarProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
     case WM_NCHITTEST: {   // 按鈕以外的地方可以拖曳橫幅移開
@@ -13213,6 +13483,11 @@ static LRESULT CALLBACK MirEdBarProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
         if (wp == 1 && g_mirEdPreview) MirEdPreviewRender();
         return 0;
     case WM_MIR_EDITEND:
+        if (wp == 0 && MirEdChanged()) {   // 取消 / Esc：有變動時先確認是否放棄
+            int r = MessageBoxW(hwnd, T(S_DYEED_CONFIRM), g_mirEdTitle.c_str(), MB_YESNO | MB_ICONQUESTION | MB_TOPMOST);
+            if (g_mirEdBack) SetForegroundWindow(g_mirEdBack);   // 前景與鍵盤焦點交還給背景視窗
+            if (r != IDYES) return 0;
+        }
         MirEditFinish(wp != 0);
         return 0;
     }
@@ -13272,7 +13547,7 @@ static void MirEdLabelUpdate(bool isSrc) {
     std::wstring name = T(isSrc ? S_MIR_FRAME_SRC : S_MIR_FRAME_DST);
     wchar_t num[96];
     // 來源框是遊戲客戶區座標，目標框是螢幕絕對座標
-    wsprintfW(num, L"(%d, %d)  %d x %d", isSrc ? (int)(rg.left - g_mirEdClient.left) : (int)rg.left, isSrc ? (int)(rg.top - g_mirEdClient.top) : (int)rg.top, fw, fh);
+    wsprintfW(num, L"%d, %d)  %d x %d", isSrc ? (int)(rg.left - g_mirEdClient.left) : (int)rg.left, isSrc ? (int)(rg.top - g_mirEdClient.top) : (int)rg.top, fw, fh);
     int s = OverlayDpi();
     HDC sdc = GetDC(NULL);
     HDC dc = CreateCompatibleDC(sdc);
@@ -13379,6 +13654,14 @@ static void MirEdNudge(int dx, int dy) {
         x = std::max((int)c.left, std::min(x, (int)c.right - w));
         y = std::max((int)c.top, std::min(y, (int)c.bottom - hh));
     }
+    HWND oh = (h == g_mirEdSrc) ? g_mirEdDst : g_mirEdSrc;   // 碰到另一個框就停住
+    RECT other;
+    if (oh && GetWindowRect(oh, &other)) {
+        RECT want = { x, y, x + w, y + hh };
+        want = MirEdStopAtOther(r, want, other);
+        x = (int)want.left;
+        y = (int)want.top;
+    }
     SetWindowPos(h, NULL, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
@@ -13402,6 +13685,7 @@ static LRESULT CALLBACK MirEdBackProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     case WM_LBUTTONDOWN:
     case WM_RBUTTONDOWN:
     case WM_MBUTTONDOWN:
+        MirEdSelect(0);   // 沒有點到框 (點到背景的空白處)：取消選取
         MirEdRaise();
         return 0;
     }
@@ -13550,6 +13834,8 @@ static bool MirEditBegin(const MirCfg& cfg, int group) {
     g_mirEditGroup = group;
     MirSync();   // 編輯期間：其他組別顯示預覽，這一組由編輯框取代
     MirEdBackPaint();
+    MirEdSrcRegion(&g_mirEdInitSrc);
+    MirEdDstRegion(&g_mirEdInitDst);
     MirEdPaint(g_mirEdSrc, true);
     MirEdPaint(g_mirEdDst, false);
     MirEdLabelUpdate(true);
@@ -13626,6 +13912,10 @@ struct MkCfg {
     bool debug;        // 診斷：把按鍵事件記錄在「關於」頁的記錄 (不寫入檔案)
 };
 static MkCfg g_mk = { false, 0, 300, 200, 1200, 1500, 0, true, 25, 300, false, true, true, true, 0, false };
+
+// 設定視窗開啟期間，放大鏡 / 滑鼠鍵的變更只即時預覽；「套用」「確定」才寫入 ini，「取消」回復成這份備份
+static MagCfg g_magBack;
+static MkCfg g_mkBack;
 
 static void MkLoadSettings() {
     g_mk.master = IniBool(L"MouseKeyMaster", 0);
@@ -13990,12 +14280,13 @@ static void MkShutdown() {
 }
 
 // 設定視窗的頁面 (左側選單)
-enum SetPage { SP_WINDOW = 0, SP_PRIO, SP_CPU, SP_MON, SP_IMG, SP_TMR, SP_MAG, SP_MK, SP_MIR, SP_OTHER, SP_ABOUT, SP_MKX, SP_COUNT };   // SP_MKX (滑鼠鍵的輸入方式進階設定) 不在左側分類清單，由滑鼠鍵頁的按鈕進入
+enum SetPage { SP_WINDOW = 0, SP_PRIO, SP_CPU, SP_MON, SP_IMG, SP_TMR, SP_MAG, SP_MK, SP_MIR, SP_DYE, SP_OTHER, SP_ABOUT, SP_MKX, SP_COUNT };   // SP_MKX (滑鼠鍵的輸入方式進階設定) 不在左側分類清單，由滑鼠鍵頁的按鈕進入
 static const int kSpNavCount = SP_MKX;   // 左側分類清單的項目數
 #define WM_SD_SELPAGE (WM_APP + 10)   // 切換到指定的頁面 (wp = 頁面)
 #define WM_SD_MAGCHANGED (WM_APP + 14)   // 放大鏡：總開關在視窗外被變更 (選單)，重新載入此頁
 #define WM_SD_MKCHANGED (WM_APP + 15)   // 滑鼠鍵：總開關在視窗外被變更 (選單)，重新載入此頁
 #define WM_SD_TMRCHANGED (WM_APP + 13)   // 倒數/計時器：總開關等在視窗外被變更 (選單)，重新載入此頁
+#define WM_SD_LANG (WM_APP + 19)   // 介面語言在視窗外被變更 (選單)，以新語言重新建立視窗
 #define WM_SD_IMGCHANGED (WM_APP + 11)   // 圖片置頂：圖片被拖曳 / 縮放 / 微調 (wp = 組別，-1 = 全部重新載入)
 
 static const wchar_t* PrioName(int lv);
@@ -14314,12 +14605,81 @@ enum MirDlgIds {
     SD_R_DX, SD_R_DY, SD_R_ZOOM, SD_R_ALGO, SD_R_OPACITY, SD_R_TOPMOST, SD_R_THROUGH, SD_R_BORDER, SD_R_FPS, SD_R_ONLYCHG, SD_R_INFO
 };
 
+// 染色小幫手的按鍵 (開始 / 上一個 / 下一個 / 停止)
+static int g_dyeKey[4] = { VK_HOME, VK_PRIOR, VK_NEXT, VK_END };
+static bool g_dyeFromGear = false;   // 設定視窗是從小幫手的齒輪按鈕開啟的
+static int g_dyeKeyBlock = 0;   // 1 = 攔截快捷鍵 (不傳給遊戲)
+static bool g_dyeKeyEat[256];   // 攔截中的按鍵：放開時也要吃掉
+static const int kDyeKeyDef[4] = { VK_HOME, VK_PRIOR, VK_NEXT, VK_END };
+static const wchar_t* const kDyeKeyIni[4] = { L"DyeKeyStart", L"DyeKeyPrev", L"DyeKeyNext", L"DyeKeyStop" };
+
+// 按鍵名稱 (下拉選單與狀態訊息共用)
+static std::wstring DyeKeyName(int vk) {
+    switch (vk) {
+    case VK_HOME: return L"Home";
+    case VK_END: return L"End";
+    case VK_PRIOR: return L"PageUp";
+    case VK_NEXT: return L"PageDown";
+    case VK_INSERT: return L"Insert";
+    case VK_DELETE: return L"Delete";
+    case VK_PAUSE: return L"Pause";
+    case VK_SCROLL: return L"ScrollLock";
+    case VK_OEM_3: return L"` (~)";
+    case VK_OEM_MINUS: return L"- (Minus)";
+    case VK_OEM_PLUS: return L"= (Equals)";
+    case VK_OEM_4: return L"[";
+    case VK_OEM_6: return L"]";
+    case VK_OEM_5: return L"\\";
+    case VK_OEM_1: return L";";
+    case VK_OEM_7: return L"'";
+    case VK_OEM_COMMA: return L",";
+    case VK_OEM_PERIOD: return L".";
+    case VK_OEM_2: return L"/";
+    case VK_UP: return L"Up";
+    case VK_DOWN: return L"Down";
+    case VK_LEFT: return L"Left";
+    case VK_RIGHT: return L"Right";
+    case VK_MULTIPLY: return L"Num *";
+    case VK_ADD: return L"Num +";
+    case VK_SUBTRACT: return L"Num -";
+    case VK_DECIMAL: return L"Num .";
+    case VK_DIVIDE: return L"Num /";
+    }
+    wchar_t b[24];
+    if ((vk >= 'A' && vk <= 'Z') || (vk >= '0' && vk <= '9')) { b[0] = (wchar_t)vk; b[1] = 0; }
+    else if (vk >= VK_F1 && vk <= VK_F24) wsprintfW(b, L"F%d", vk - VK_F1 + 1);
+    else if (vk >= VK_NUMPAD0 && vk <= VK_NUMPAD9) wsprintfW(b, L"Num %d", vk - VK_NUMPAD0);
+    else wsprintfW(b, L"VK 0x%02X", vk);
+    return b;
+}
+// 座標 (部位 X0 / X1 / Y0 / DY、選擇顏色 X / Y) 的範圍與設定檔名稱
+static const int kDyeGeoLo[6] = { -4000, -4000, -4000, 1, -4000, -4000 };
+static const int kDyeGeoHi[6] = { 4000, 4000, 4000, 4000, 4000, 4000 };
+static const int kDyeGeoDef[6] = { -95, -38, 140, 40, 126, 478 };   // 預設座標
+static const wchar_t* const kDyeGeoIni[6] = { L"DyePartX0", L"DyePartX1", L"DyePartY0", L"DyePartDY", L"DyeSelX", L"DyeSelY" };
+static void DyeGeoGet(int v[6]);
+static bool DyeEditBegin(const int v[6]);   // 在畫面上編輯座標 (回傳 false = 無法進入)
+static int g_dyeEdResult[6];                // 按「儲存座標」後的結果 (X0, X1, Y0, DY, SelX, SelY)
+static int DyeMoveGet();
+static void DyeMoveSet(int v);
+static void DyeGeoSet(int i, int val);
+static void DyeHiddenNoteRefresh();       // 設定頁開著時更新紅字提示
+static const wchar_t* DyeHiddenNote();   // 設定頁最上面的紅字提示 (小幫手被暫時隱藏時)
+static void DyeKeysChanged();      // 按鍵變更後更新小幫手的狀態文字
+static void DyeHideForSettings();  // 設定視窗開啟期間隱藏小幫手
+static void DyeShowAfterSettings();
+
 // 非監控頁的設定值 (視窗上的內容 / 開啟或上次套用時的基準值)
 struct SetVals {
     bool borderless, lock, hideTb, clip, clipBl, tip, cpuEnabled, eco;
     int lockStyle, margin, cpuPrio, gpuPrio, ioPrio, mode, ratio, dbl, lang;
     unsigned long long aff;
+    int dyeKey[4];
+    int dyeBlock, dyeMove, dyeGeo[6];
 };
+
+// 染色小幫手頁的控制項
+enum { SD_D_KEY0 = 7600, SD_D_KEY1, SD_D_KEY2, SD_D_KEY3, SD_D_RESET, SD_D_BLOCK, SD_D_MOVE, SD_D_GEO0, SD_D_GEO1, SD_D_GEO2, SD_D_GEO3, SD_D_GEO4, SD_D_GEO5, SD_D_HIDENOTE, SD_D_GEORESET, SD_D_GEOEDIT };
 
 struct SetCtx : MonDlgCtx {
     SetVals base;                 // 開啟 / 上次套用時的值：只有和它不同的項目才會被套用，不會蓋掉在視窗外 (選單、連點圖示) 做的變更
@@ -14334,6 +14694,11 @@ struct SetCtx : MonDlgCtx {
     HBRUSH tmSw[3];               // 倒數/計時器頁：訊息的文字 / 外框 / 背景顏色的色塊預覽用的筆刷
     std::vector<std::pair<std::wstring, std::wstring> > voices;   // 系統上的 SAPI 語音 (代碼, 名稱)
     bool reopen;                  // 變更語言後重新建立視窗
+    bool hasPos;                  // 重新建立時沿用原本的位置
+    POINT pos;
+    bool keep;                                   // 這次是重新建立視窗：保留各頁選擇的組別與暫存值
+    std::vector<std::wstring> shown;             // 需按「套用」的控制項：載入 / 上次套用時顯示的內容
+    std::vector<std::pair<int, std::wstring> > carry;   // 重新建立視窗時要帶過去的未套用內容 (索引, 內容)
     std::vector<std::pair<WORD, int> > pageOf;   // 控制項 -> 所屬頁面 (-1 = 每頁都顯示)
     HFONT font;                   // 診斷記錄用的等寬字型
     HFONT linkFont;               // 連結用的底線字型
@@ -14380,6 +14745,10 @@ static SetVals CaptureSetVals() {
     v.dbl = g_dblAction;
     v.lang = g_langSetting;
     v.aff = DialogAffMask();
+    for (int i = 0; i < 4; ++i) v.dyeKey[i] = g_dyeKey[i];
+    v.dyeBlock = g_dyeKeyBlock;
+    v.dyeMove = DyeMoveGet();
+    DyeGeoGet(v.dyeGeo);
     return v;
 }
 
@@ -14443,6 +14812,10 @@ static void LoadSetVals(HWND dlg, const SetVals& v) {
     ComboSelectValue(dlg, SD_C_RATIO, v.ratio, ComboLabel(1, v.ratio));
     ComboSelectValue(dlg, SD_O_DBL, v.dbl, L"?");
     ComboSelectValue(dlg, SD_O_LANG, v.lang, L"?");
+    for (int i = 0; i < 4; ++i) ComboSelectValue(dlg, SD_D_KEY0 + i, v.dyeKey[i], DyeKeyName(v.dyeKey[i]));
+    DlgSetChecked(dlg, SD_D_BLOCK, v.dyeBlock != 0);
+    ComboSelectValue(dlg, SD_D_MOVE, v.dyeMove, L"?");
+    for (int i = 0; i < 6; ++i) SetDlgItemInt(dlg, SD_D_GEO0 + i, (UINT)v.dyeGeo[i], TRUE);
 }
 
 // 讀取視窗上的設定值 (讀不到的項目沿用基準值)
@@ -14468,6 +14841,14 @@ static void ReadSetVals(HWND dlg, const SetVals& base, SetVals& w) {
     w.ratio = ComboValue(dlg, SD_C_RATIO, base.ratio);
     w.dbl = ComboValue(dlg, SD_O_DBL, base.dbl);
     w.lang = ComboValue(dlg, SD_O_LANG, base.lang);
+    for (int i = 0; i < 4; ++i) w.dyeKey[i] = ComboValue(dlg, SD_D_KEY0 + i, base.dyeKey[i]);
+    w.dyeBlock = DlgChecked(dlg, SD_D_BLOCK) ? 1 : 0;
+    w.dyeMove = ComboValue(dlg, SD_D_MOVE, base.dyeMove);
+    for (int i = 0; i < 6; ++i) {
+        BOOL ok = FALSE;
+        int g = (int)GetDlgItemInt(dlg, SD_D_GEO0 + i, &ok, TRUE);
+        w.dyeGeo[i] = ok ? std::min(std::max(g, kDyeGeoLo[i]), kDyeGeoHi[i]) : base.dyeGeo[i];
+    }
 }
 
 // 套用非監控頁的設定：只處理和基準值 (b) 不同、而且和目前實際狀態不同的項目，直接沿用選單的處理流程。
@@ -14517,8 +14898,33 @@ static bool CommitSetVals(const SetVals& w, const SetVals& b) {
         SaveInt(L"Ratio", w.ratio);
         WakeEngine();
     }
+    // --- 染色小幫手 ---
+    bool keyChanged = false;
+    for (int i = 0; i < 4; ++i) {
+        if (w.dyeKey[i] == b.dyeKey[i] || w.dyeKey[i] == g_dyeKey[i]) continue;
+        g_dyeKey[i] = w.dyeKey[i];
+        SaveInt(kDyeKeyIni[i], g_dyeKey[i]);
+        keyChanged = true;
+    }
+    if (keyChanged) DyeKeysChanged();
+    if (w.dyeBlock != b.dyeBlock && w.dyeBlock != g_dyeKeyBlock) {
+        g_dyeKeyBlock = w.dyeBlock;
+        SaveInt(L"DyeKeyBlock", g_dyeKeyBlock);
+        ZeroMemory(g_dyeKeyEat, sizeof(g_dyeKeyEat));
+    }
+    if (w.dyeMove != b.dyeMove && w.dyeMove >= 0 && w.dyeMove <= 1 && w.dyeMove != DyeMoveGet()) {
+        DyeMoveSet(w.dyeMove);
+        SaveInt(L"DyeMoveMode", w.dyeMove);
+    }
+    for (int i = 0; i < 6; ++i) {
+        int cur[6];
+        DyeGeoGet(cur);
+        if (w.dyeGeo[i] == b.dyeGeo[i] || w.dyeGeo[i] == cur[i]) continue;
+        DyeGeoSet(i, w.dyeGeo[i]);
+        SaveInt(kDyeGeoIni[i], w.dyeGeo[i]);
+    }
     // --- 其他 ---
-    if (w.dbl != b.dbl && w.dbl >= 0 && w.dbl <= 9 && w.dbl != g_dblAction) HandleCommand(ID_DBL_BASE + w.dbl);
+    if (w.dbl != b.dbl && w.dbl >= 0 && w.dbl <= 10 && w.dbl != g_dblAction) HandleCommand(ID_DBL_BASE + w.dbl);
     bool langChanged = false;
     if (w.lang != b.lang && w.lang >= UL_AUTO && w.lang <= UL_KO && w.lang != g_langSetting) {
         HandleCommand(ID_LANG_BASE + w.lang);
@@ -14546,22 +14952,113 @@ struct DlgDisable {
 
 // 套用視窗上的所有設定。save = true (按「確定」) 時，監控設定也寫入 ini。
 // 回傳 false = 內容有誤 (已提示)，視窗維持開啟。
-static bool CommitSettings(HWND dlg, SetCtx* c, bool save, bool* langChanged) {
+// ---- 需按「套用」的控制項：比對 / 帶過未套用的內容 (語言除外，以選單選的為準) ----
+enum { SK_CHECK, SK_COMBO, SK_TEXT, SK_AFF, SK_ORDER };
+struct StagedCtl { int id, kind; };
+static const StagedCtl kStaged[] = {
+    { SD_W_BORDERLESS, SK_CHECK }, { SD_W_LOCK, SK_CHECK }, { SD_W_LOCKSTYLE, SK_COMBO }, { SD_W_HIDETB, SK_CHECK },
+    { SD_W_CLIP, SK_CHECK }, { SD_W_MARGIN, SK_TEXT }, { SD_W_CLIPBL, SK_CHECK },
+    { SD_P_CPU, SK_COMBO }, { SD_P_GPU, SK_COMBO }, { SD_P_IO, SK_COMBO }, { SD_P_AFF, SK_AFF }, { SD_P_TIP, SK_CHECK },
+    { SD_C_ENABLE, SK_CHECK }, { SD_C_ECO, SK_CHECK }, { SD_C_COND, SK_COMBO }, { SD_C_RATIO, SK_COMBO },
+    { SD_O_DBL, SK_COMBO },
+    { SD_D_KEY0, SK_COMBO }, { SD_D_KEY1, SK_COMBO }, { SD_D_KEY2, SK_COMBO }, { SD_D_KEY3, SK_COMBO },
+    { SD_D_BLOCK, SK_CHECK }, { SD_D_MOVE, SK_COMBO },
+    { SD_D_GEO0, SK_TEXT }, { SD_D_GEO1, SK_TEXT }, { SD_D_GEO2, SK_TEXT }, { SD_D_GEO3, SK_TEXT }, { SD_D_GEO4, SK_TEXT }, { SD_D_GEO5, SK_TEXT },
+    { MD_ENABLE, SK_CHECK }, { MD_CPU, SK_CHECK }, { MD_CPU_PCT, SK_CHECK }, { MD_CPU_ACT, SK_CHECK },
+    { MD_RAM, SK_CHECK }, { MD_RAM_PCT, SK_CHECK }, { MD_RAM_ACT, SK_CHECK }, { MD_GPU, SK_CHECK },
+    { MD_VRAM, SK_CHECK }, { MD_VRAM_PCT, SK_CHECK }, { MD_VRAM_ACT, SK_CHECK }, { MD_FPS, SK_CHECK }, { MD_LAT, SK_CHECK },
+    { MD_ORDER, SK_ORDER }, { MD_LAYOUT, SK_COMBO }, { MD_SEP, SK_TEXT }, { MD_INTERVAL, SK_COMBO },
+    { MD_LIMSTYLE, SK_COMBO }, { MD_METHOD, SK_COMBO }, { MD_LATMETHOD, SK_COMBO }, { MD_FONT, SK_COMBO },
+    { MD_TEXTCOLOR, SK_TEXT }, { MD_OUTLINE, SK_TEXT }, { MD_OPACITY, SK_COMBO }, { MD_BGCOLOR, SK_TEXT },
+    { MD_LOCKNOBG, SK_CHECK }, { MD_FGONLY, SK_CHECK }, { MD_LOCK, SK_CHECK },
+};
+static const int kStagedCount = (int)(sizeof(kStaged) / sizeof(kStaged[0]));
+
+static std::wstring StagedGet(HWND dlg, const StagedCtl& s) {
+    switch (s.kind) {
+    case SK_CHECK: return DlgChecked(dlg, s.id) ? L"1" : L"0";
+    case SK_COMBO: return std::to_wstring(ComboValue(dlg, s.id, -1));
+    case SK_AFF: return std::to_wstring(AffListGet(GetDlgItem(dlg, s.id)));
+    case SK_ORDER: {
+        std::wstring r;
+        int n = (int)SendDlgItemMessageW(dlg, s.id, LB_GETCOUNT, 0, 0);
+        for (int i = 0; i < n; ++i) r += (wchar_t)(L'0' + (int)SendDlgItemMessageW(dlg, s.id, LB_GETITEMDATA, (WPARAM)i, 0));
+        return r;
+    }
+    }
+    wchar_t buf[64];
+    buf[0] = 0;
+    GetDlgItemTextW(dlg, s.id, buf, 64);
+    return buf;
+}
+
+static void StagedPut(HWND dlg, const StagedCtl& s, const std::wstring& v) {
+    switch (s.kind) {
+    case SK_CHECK: DlgSetChecked(dlg, s.id, v == L"1"); break;
+    case SK_COMBO: {
+        int n = _wtoi(v.c_str());
+        ComboSelectValue(dlg, s.id, n, s.id == SD_C_RATIO ? ComboLabel(1, n).c_str() : L"?");
+        break;
+    }
+    case SK_AFF: AffListSet(GetDlgItem(dlg, s.id), wcstoull(v.c_str(), NULL, 10)); break;
+    case SK_ORDER:
+        SendDlgItemMessageW(dlg, s.id, LB_RESETCONTENT, 0, 0);
+        for (size_t i = 0; i < v.size(); ++i) {
+            int item = v[i] - L'0';
+            LRESULT idx = SendDlgItemMessageW(dlg, s.id, LB_ADDSTRING, 0, (LPARAM)kOvItemNames[item]);
+            SendDlgItemMessageW(dlg, s.id, LB_SETITEMDATA, (WPARAM)idx, (LPARAM)item);
+        }
+        break;
+    default: SetDlgItemTextW(dlg, s.id, v.c_str()); break;
+    }
+}
+
+static std::vector<std::wstring> StagedSnapshot(HWND dlg) {
+    std::vector<std::wstring> v;
+    for (int i = 0; i < kStagedCount; ++i) v.push_back(StagedGet(dlg, kStaged[i]));
+    return v;
+}
+
+// 視窗載入完成後：記下顯示的內容，再放回重新建立前尚未套用的內容
+static void StagedRestore(HWND dlg, SetCtx* c) {
+    c->shown = StagedSnapshot(dlg);
+    for (size_t i = 0; i < c->carry.size(); ++i) StagedPut(dlg, kStaged[c->carry[i].first], c->carry[i].second);
+    c->carry.clear();
+    EnableWindow(GetDlgItem(dlg, MD_SEP), ComboValue(dlg, MD_LAYOUT, 0) == 1);
+}
+
+static void SelectPage(HWND dlg, SetCtx* c, int page);
+
+static bool CommitSettings(HWND dlg, SetCtx* c, bool* langChanged) {
     *langChanged = false;
     OvSettings ms;
     if (!ReadMonDlg(dlg, ms)) return false;
     SetVals want;
     ReadSetVals(dlg, c->base, want);
+    for (int i = 0; i < 4; ++i) {
+        for (int j = i + 1; j < 4; ++j) {
+            if (want.dyeKey[i] != want.dyeKey[j]) continue;
+            SelectPage(dlg, c, SP_DYE);
+            MessageBoxW(dlg, T(S_DYE_KEYDUP), T(S_M_DYE), MB_OK | MB_ICONWARNING);
+            return false;
+        }
+    }
     DlgDisable guard(dlg);
     if (!OvEqual(ms, c->monBase)) {
         ApplyOvSettings(ms);
         OverlayRefresh();   // 立即變更監控畫面，尚未寫入 ini
         c->monBase = ms;
     }
-    if (save) SaveOverlaySettings();   // 按下確定才寫入 ini
+    SaveOverlaySettings();
     *langChanged = CommitSetVals(want, c->base);
     c->base = CaptureSetVals();
     LoadSetVals(dlg, c->base);
+    c->shown = StagedSnapshot(dlg);
+    c->before = CaptureOv();   // 已套用的內容：之後按「取消」回復到這裡
+    MagSaveAll();
+    MkSaveAll();
+    g_magBack = g_mag;
+    g_mkBack = g_mk;
     return true;
 }
 
@@ -14690,6 +15187,9 @@ static void ImgUpdateNoteSwatches(HWND dlg, SetCtx* c) {
 }
 
 // 依目前組別的來源，顯示圖片專用或文字便利貼專用的欄位 (只在圖片置頂頁顯示時處理)
+enum { SD_RES_MAG = 7950, SD_RES_MIR = 7951, SD_IMG_GROUP = 7952 };   // 排版時需要找到的群組框
+static void NoteFitLayout(HWND dlg);
+
 static void ImgPageApplySource(HWND dlg, SetCtx* c) {
     if (c->page != SP_IMG) return;
     int src = g_img[c->imgSel].source;
@@ -14719,7 +15219,7 @@ static void ImgPageApplySource(HWND dlg, SetCtx* c) {
     static const Mv mv[] = {
         { SD_I_LZ, 16, 52, 12, 34 + 18 * 9, 34 + 18 * 12 },
         { SD_I_Z, 80, 64, 120, 34 + 18 * 9, 34 + 18 * 12 },
-        { SD_I_LZH, 150, 162, 12, 34 + 18 * 9, 34 + 18 * 12 },
+        { SD_I_LZH, 150, 160, 12, 34 + 18 * 9, 34 + 18 * 12 },
         { SD_I_FGONLY, 16, 296, 12, 34 + 18 * 10, 34 + 18 * 13 },
         { SD_I_RESETSIZE, 16, 130, 14, 34 + 18 * 11 - 1, 34 + 18 * 14 - 1 },
     };
@@ -14727,7 +15227,7 @@ static void ImgPageApplySource(HWND dlg, SetCtx* c) {
     for (size_t k = 0; k < sizeof(mv) / sizeof(mv[0]); ++k) {
         HWND h = GetDlgItem(dlg, mv[k].id);
         if (!h) continue;
-        int y = note ? mv[k].yNote : mv[k].yImg;
+        int y = (note ? mv[k].yNote : mv[k].yImg) * 94 / 100;   // 與建立控制項時相同的縱向壓縮
         RECT want;
         want.left = mv[k].x + 86;
         want.top = y;
@@ -14741,7 +15241,20 @@ static void ImgPageApplySource(HWND dlg, SetCtx* c) {
         SetWindowPos(h, NULL, want.left, want.top, want.right - want.left, want.bottom - want.top, SWP_NOZORDER | SWP_NOACTIVATE);
         moved = true;
     }
+    // 群組框高度：剛好包住最下面的重設按鈕 (便利貼的欄位較多，框較高)
+    HWND grp = GetDlgItem(dlg, SD_IMG_GROUP);
+    if (grp) {
+        RECT want = { 0, 20 * 94 / 100, 0, (note ? 310 : 255) * 94 / 100 };
+        MapDialogRect(dlg, &want);
+        RECT cur;
+        GetWindowRect(grp, &cur);
+        if (cur.bottom - cur.top != want.bottom - want.top) {
+            SetWindowPos(grp, NULL, 0, 0, cur.right - cur.left, want.bottom - want.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+            moved = true;
+        }
+    }
     if (moved) RedrawWindow(dlg, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+    NoteFitLayout(dlg);
 }
 
 static void ImgPageLoad(HWND dlg, SetCtx* c) {
@@ -15189,7 +15702,7 @@ static int CALLBACK NoteFontEnumProc(const LOGFONTW* lf, const TEXTMETRICW*, DWO
 }
 
 static void ImgPageInit(HWND dlg, SetCtx* c) {
-    c->imgSel = 0;
+    if (!c->keep || c->imgSel >= g_imgCount) c->imgSel = 0;
     ComboAdd(dlg, SD_I_SRC, T(S_IMG_SRC_W), 0);
     ComboAdd(dlg, SD_I_SRC, T(S_IMG_SRC_B), 1);
     ComboAdd(dlg, SD_I_SRC, T(S_IMG_SRC_C), 2);
@@ -15272,6 +15785,204 @@ static void MagUpdateSwatch(HWND dlg, SetCtx* c) {
     InvalidateRect(GetDlgItem(dlg, SD_M_CROSSSW), NULL, TRUE);
 }
 
+// ---- 「說明」/「實際數值」框依內容調整高度 ----
+
+struct NoteCtl { HWND h; RECT r; };      // 控制項與它原本的位置 (視窗內座標)
+struct NoteFit {
+    WORD box, text;                      // 說明框與文字
+    int maxBottom;                       // 說明框下緣上限 (對話框單位)
+    WORD resBox, resText;                // 上方的「實際數值」框 (0 = 沒有)
+    int page;                            // pageOf 的頁碼 (1000 + n = 計時工具第 n 個標籤頁)
+    WORD follow;                         // 說明框緊接在這個群組框下方 (0 = 固定位置)
+    std::vector<NoteCtl> above;          // 有「實際數值」框的頁面：說明框以外的控制項 (一起重新排列)
+    NoteCtl cBox, cText, cResBox, cResText;
+};
+static std::vector<NoteFit> g_noteFits;
+static bool g_noteReady = false;
+static SetCtx* g_noteCtx = NULL;
+
+static NoteCtl NoteCtlOf(HWND dlg, WORD id) {
+    NoteCtl n;
+    n.h = GetDlgItem(dlg, id);
+    SetRectEmpty(&n.r);
+    GetWindowRect(n.h, &n.r);
+    MapWindowPoints(NULL, dlg, (POINT*)&n.r, 2);
+    return n;
+}
+
+// 位置沒有改變時不動作 (避免閃爍)
+static bool NotePlace(HWND dlg, const NoteCtl& n, int top, int height) {
+    RECT now = NoteCtlOf(dlg, (WORD)GetDlgCtrlID(n.h)).r;
+    if (now.top == top && now.bottom - now.top == height) return false;
+    SetWindowPos(n.h, NULL, n.r.left, top, n.r.right - n.r.left, height, SWP_NOZORDER | SWP_NOACTIVATE);
+    return true;
+}
+
+static int NoteDluY(HWND dlg, int v) {
+    RECT r = { 0, 0, 0, v };
+    MapDialogRect(dlg, &r);
+    return r.bottom;
+}
+
+static void NoteFitLayout(HWND dlg) {
+    if (!g_noteReady) return;
+    bool moved = false;
+    const int pad = NoteDluY(dlg, 7);   // 框內最後一個元件到下緣 (與上緣到第一個元件視覺上等距)
+    const int gap = NoteDluY(dlg, 3);   // 框與框的間距
+    for (size_t i = 0; i < g_noteFits.size(); ++i) {
+        NoteFit& f = g_noteFits[i];
+        int above = 0;   // 有「實際數值」框的頁面：排版後說明框上方內容的下緣
+        if (f.resBox) {
+            wchar_t buf[1024];
+            buf[0] = 0;
+            GetWindowTextW(f.cResText.h, buf, 1024);
+            HDC dc = GetDC(f.cResText.h);
+            HGDIOBJ old = SelectObject(dc, (HGDIOBJ)SendMessageW(f.cResText.h, WM_GETFONT, 0, 0));
+            RECT tr = { 0, 0, f.cResText.r.right - f.cResText.r.left, 0 };
+            DrawTextW(dc, buf[0] ? buf : L" ", -1, &tr, DT_CALCRECT | DT_WORDBREAK);
+            SelectObject(dc, old);
+            ReleaseDC(f.cResText.h, dc);
+            const int resBottom = f.cResBox.r.bottom;
+            const int delta = (f.cResText.r.top - f.cResBox.r.top) + tr.bottom + pad - (resBottom - f.cResBox.r.top);
+
+            // 說明框需要的高度
+            HDC dc2 = GetDC(f.cText.h);
+            HGDIOBJ old2 = SelectObject(dc2, (HGDIOBJ)SendMessageW(f.cText.h, WM_GETFONT, 0, 0));
+            TEXTMETRICW tm2;
+            GetTextMetricsW(dc2, &tm2);
+            SelectObject(dc2, old2);
+            ReleaseDC(f.cText.h, dc2);
+            ShowScrollBar(f.cText.h, SB_VERT, FALSE);
+            const int need = (f.cText.r.top - f.cBox.r.top) + (int)SendMessageW(f.cText.h, EM_GETLINECOUNT, 0, 0) * tm2.tmHeight + 2 + pad;
+
+            // 分列：群組框以外的控制項依上緣分組；每個群組框的第一列之外，其餘各列前面的間距可調整
+            std::vector<int> rows;
+            std::vector<bool> isBox(f.above.size(), false);
+            for (size_t k = 0; k < f.above.size(); ++k) {
+                wchar_t cls[16];
+                cls[0] = 0;
+                GetClassNameW(f.above[k].h, cls, 16);
+                isBox[k] = lstrcmpiW(cls, L"Button") == 0 && (GetWindowLongW(f.above[k].h, GWL_STYLE) & BS_TYPEMASK) == BS_GROUPBOX;
+                if (!isBox[k]) rows.push_back(f.above[k].r.top);
+            }
+            std::sort(rows.begin(), rows.end());
+            std::vector<int> starts;
+            for (size_t k = 0; k < rows.size(); ++k)
+                if (starts.empty() || rows[k] - starts.back() > NoteDluY(dlg, 6)) starts.push_back(rows[k]);
+            std::vector<bool> flex(starts.size(), true);
+            if (!flex.empty()) flex[0] = false;
+            for (size_t k = 0; k < f.above.size(); ++k) {
+                if (!isBox[k]) continue;
+                for (size_t r = 0; r < starts.size(); ++r)
+                    if (starts[r] >= f.above[k].r.top) { flex[r] = false; break; }
+            }
+            int flexN = 0, bottom0 = 0;
+            for (size_t r = 0; r < flex.size(); ++r) flexN += flex[r] ? 1 : 0;
+            for (size_t k = 0; k < f.above.size(); ++k) {
+                if (!isBox[k]) continue;
+                const int b = f.above[k].r.bottom + (f.above[k].r.bottom >= resBottom ? delta : 0);
+                if (b > bottom0) bottom0 = b;
+            }
+            // 剩餘 (或不足) 的高度平均分配到可調整的列距
+            int extra = flexN ? (NoteDluY(dlg, f.maxBottom) - bottom0 - gap - need) / flexN : 0;
+            extra = (std::max)(-NoteDluY(dlg, 1), (std::min)(extra, NoteDluY(dlg, 3)));
+            auto shiftAt = [&](int y) {
+                int v = y >= resBottom ? delta : 0;
+                for (size_t r = 0; r < starts.size(); ++r)
+                    if (flex[r] && starts[r] <= y) v += extra;
+                return v;
+            };
+            for (size_t k = 0; k < f.above.size(); ++k) {
+                const NoteCtl& n = f.above[k];
+                const int id = GetDlgCtrlID(n.h);
+                const int nt = n.r.top + shiftAt(n.r.top);
+                int nh = n.r.bottom - n.r.top;
+                if (isBox[k]) nh = n.r.bottom + shiftAt(n.r.bottom) - nt;
+                if (id == f.resBox) nh = (f.cResText.r.top - f.cResBox.r.top) + tr.bottom + pad;
+                if (id == f.resText) nh = tr.bottom;
+                if (isBox[k] && nt + nh > above) above = nt + nh;
+                wchar_t cls[16];
+                cls[0] = 0;
+                GetClassNameW(n.h, cls, 16);
+                if (lstrcmpiW(cls, L"ComboBox") == 0) {   // 下拉選單只移動位置，高度含清單不可改
+                    if (NoteCtlOf(dlg, (WORD)id).r.top != nt) {
+                        SetWindowPos(n.h, NULL, n.r.left, nt, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+                        moved = true;
+                    }
+                } else {
+                    moved |= NotePlace(dlg, n, nt, nh);
+                }
+            }
+        }
+        // 說明：依換行後的行數；超過下緣上限時才顯示捲軸
+        int top = above ? above + gap : f.cBox.r.top;
+        if (f.follow) top = NoteCtlOf(dlg, f.follow).r.bottom + gap;
+        if (f.page >= 1000) {   // 計時工具：分頁框縮到目前內容的高度，說明放在框外下方
+            if (!(GetWindowLongW(f.cBox.h, GWL_STYLE) & WS_VISIBLE)) continue;   // 不是目前的標籤頁
+            int bottom = 0;   // 四個分頁共用同一個框高：取所有分頁 (含目前沒顯示的列) 最下面的控制項
+            for (size_t k = 0; k < g_noteCtx->pageOf.size(); ++k) {
+                const WORD id = g_noteCtx->pageOf[k].first;
+                if (g_noteCtx->pageOf[k].second < 1000) continue;
+                bool isNote = false;
+                for (size_t m = 0; m < g_noteFits.size(); ++m)
+                    if (id == g_noteFits[m].box || id == g_noteFits[m].text) isNote = true;
+                if (isNote) continue;
+                NoteCtl n = NoteCtlOf(dlg, id);
+                if (n.h && n.r.bottom > bottom) bottom = n.r.bottom;
+            }
+            if (bottom) {
+                NoteCtl frame = NoteCtlOf(dlg, SD_T_TAB);
+                const int frameBottom = bottom + NoteDluY(dlg, 6);
+                moved |= NotePlace(dlg, frame, frame.r.top, frameBottom - frame.r.top);
+                top = frameBottom + pad;
+            }
+        }
+        const int head = f.cText.r.top - f.cBox.r.top;
+        const int room = NoteDluY(dlg, f.maxBottom) - top - head - pad;
+        HWND h = f.cText.h;
+        ShowScrollBar(h, SB_VERT, FALSE);
+        HDC dc = GetDC(h);
+        HGDIOBJ old = SelectObject(dc, (HGDIOBJ)SendMessageW(h, WM_GETFONT, 0, 0));
+        TEXTMETRICW tm;
+        GetTextMetricsW(dc, &tm);
+        SelectObject(dc, old);
+        ReleaseDC(h, dc);
+        int need = (int)SendMessageW(h, EM_GETLINECOUNT, 0, 0) * tm.tmHeight + 2;
+        const bool scroll = need > room;
+        const int textH = scroll ? room : need;
+        moved |= NotePlace(dlg, f.cText, top + head, textH);
+        moved |= NotePlace(dlg, f.cBox, top, head + textH + pad);
+        if (scroll) ShowScrollBar(h, SB_VERT, TRUE);
+    }
+    if (moved) RedrawWindow(dlg, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+}
+
+// 視窗建立後記下原本位置 (之後的排版都由原本位置計算)
+static void NoteLayoutInit(HWND dlg, SetCtx* c) {
+    g_noteCtx = c;
+    const std::vector<std::pair<WORD, int> >& pageOf = c->pageOf;
+    for (size_t i = 0; i < g_noteFits.size(); ++i) {
+        NoteFit& f = g_noteFits[i];
+        f.cBox = NoteCtlOf(dlg, f.box);
+        f.cText = NoteCtlOf(dlg, f.text);
+        f.above.clear();
+        if (!f.resBox) continue;
+        f.cResBox = NoteCtlOf(dlg, f.resBox);
+        f.cResText = NoteCtlOf(dlg, f.resText);
+        int page = -1;
+        for (size_t k = 0; k < pageOf.size(); ++k)
+            if (pageOf[k].first == f.resBox) page = pageOf[k].second;
+        for (size_t k = 0; k < pageOf.size(); ++k) {
+            const WORD id = pageOf[k].first;
+            if (pageOf[k].second != page || id == f.box || id == f.text) continue;
+            NoteCtl n = NoteCtlOf(dlg, id);
+            if (n.h) f.above.push_back(n);
+        }
+    }
+    g_noteReady = true;
+    NoteFitLayout(dlg);
+}
+
 static void MagPageLoadSize(HWND dlg) {
     int w = MagWinSize(), r = MagEffRange();
     wchar_t b[256];
@@ -15284,6 +15995,7 @@ static void MagPageLoadSize(HWND dlg) {
     s += L"\n";
     s += b;
     SetDlgItemTextW(dlg, SD_M_SIZE, s.c_str());
+    NoteFitLayout(dlg);
 }
 
 static void MagPageLoad(HWND dlg, SetCtx* c) {
@@ -15345,7 +16057,6 @@ static void MagPageApplyEdits(HWND dlg, SetCtx* c) {
     }
     if (MagClampRange()) changed = true;
     if (changed) {
-        MagSaveAll();
         MagSync();
     }
     MagPageLoad(dlg, c);   // 顯示修正後的實際數值
@@ -15364,7 +16075,6 @@ static bool MagPageCommand(HWND dlg, SetCtx* c, int id, int code) {
     case SD_M_MASTER:
         if (click) {
             g_mag.master = DlgChecked(dlg, id);
-            SaveInt(L"MagMaster", g_mag.master ? 1 : 0);
             MagSync();
         }
         break;
@@ -15372,7 +16082,6 @@ static bool MagPageCommand(HWND dlg, SetCtx* c, int id, int code) {
         if (sel) {
             g_mag.zoom10 = std::max(kMagMinZoom10, std::min(kMagMaxZoom10, ComboValue(dlg, id, g_mag.zoom10)));
             MagClampRange();
-            MagSaveAll();
             MagSync();
             MagPageLoad(dlg, c);
         }
@@ -15380,14 +16089,12 @@ static bool MagPageCommand(HWND dlg, SetCtx* c, int id, int code) {
     case SD_M_ALGO:
         if (sel) {
             g_mag.smooth = ComboValue(dlg, id, g_mag.smooth) == 1 ? 1 : 0;
-            MagSaveAll();
             MagSync();
         }
         break;
     case SD_M_FPS:
         if (sel) {
             g_mag.fps = std::max(5, std::min(60, ComboValue(dlg, id, g_mag.fps)));
-            MagSaveAll();
             MagSync();
         }
         break;
@@ -15396,14 +16103,12 @@ static bool MagPageCommand(HWND dlg, SetCtx* c, int id, int code) {
             g_mag.cross = DlgChecked(dlg, id);
             EnableWindow(GetDlgItem(dlg, SD_M_CROSSCOLOR), g_mag.cross);
             EnableWindow(GetDlgItem(dlg, SD_M_CROSSW), g_mag.cross);
-            MagSaveAll();
             MagSync();
         }
         break;
     case SD_M_CROSSW:
         if (sel) {
             g_mag.crossWidth = std::max(1, std::min(5, ComboValue(dlg, id, g_mag.crossWidth)));
-            MagSaveAll();
             MagSync();
         }
         break;
@@ -15411,21 +16116,18 @@ static bool MagPageCommand(HWND dlg, SetCtx* c, int id, int code) {
         if (click) {
             g_mag.info = DlgChecked(dlg, id);
             EnableWindow(GetDlgItem(dlg, SD_M_PICK), g_mag.info);
-            MagSaveAll();
             MagSync();
         }
         break;
     case SD_M_PICK:
         if (click) {
             g_mag.pick = DlgChecked(dlg, id);
-            MagSaveAll();
             MagSync();
         }
         break;
     case SD_M_AVOID:
         if (click) {
             g_mag.avoid = DlgChecked(dlg, id);
-            MagSaveAll();
             MagSync();
             MagPageLoad(dlg, c);   // 更新「實際與滑鼠距離」
         }
@@ -15495,7 +16197,6 @@ static void MkPageApplyEdits(HWND dlg) {
         }
     }
     if (changed) {
-        MkSaveAll();
         MkSync();
     }
     MkPageLoad(dlg);   // 顯示修正後的實際數值
@@ -15509,28 +16210,24 @@ static bool MkPageCommand(HWND dlg, int id, int code) {
     case SD_K_MASTER:
         if (click) {
             g_mk.master = DlgChecked(dlg, id);
-            SaveInt(L"MouseKeyMaster", g_mk.master ? 1 : 0);
             MkSync();
         }
         break;
     case SD_K_SET:
         if (sel) {
             g_mk.keySet = std::max(0, std::min(2, ComboValue(dlg, id, g_mk.keySet)));
-            MkSaveAll();
             MkSync();
         }
         break;
     case SD_K_GAMEONLY:
         if (click) {
             g_mk.gameOnly = DlgChecked(dlg, id);
-            MkSaveAll();
             MkSync();
         }
         break;
     case SD_K_CURVE:
         if (sel) {
             g_mk.curve = ComboValue(dlg, id, g_mk.curve) == 1 ? 1 : 0;
-            MkSaveAll();
         }
         break;
     case SD_K_MODS:
@@ -15538,7 +16235,6 @@ static bool MkPageCommand(HWND dlg, int id, int code) {
             g_mk.mods = DlgChecked(dlg, id);
             EnableWindow(GetDlgItem(dlg, SD_K_SLOW), g_mk.mods);
             EnableWindow(GetDlgItem(dlg, SD_K_FAST), g_mk.mods);
-            MkSaveAll();
         }
         break;
     default:   // 輸入欄位：離開欄位時套用
@@ -15581,7 +16277,6 @@ static bool MkxPageCommand(HWND dlg, int id, int code) {
     case SD_X_INTERCEPT:
         if (click) {
             g_mk.intercept = DlgChecked(dlg, id);
-            MkSaveAll();
             MkSync();   // 攔截 = 低階鍵盤勾點；不攔截 = Raw Input 旁聽
         }
         break;
@@ -15589,25 +16284,21 @@ static bool MkxPageCommand(HWND dlg, int id, int code) {
         if (click) {
             g_mk.acceptSim = DlgChecked(dlg, id);
             EnableWindow(GetDlgItem(dlg, SD_X_LOOSE), g_mk.acceptSim);
-            MkSaveAll();
         }
         break;
     case SD_X_LOOSE:
         if (click) {
             g_mk.looseExt = DlgChecked(dlg, id);
-            MkSaveAll();
         }
         break;
     case SD_X_MOVE:
         if (sel) {
             g_mk.moveMode = ComboValue(dlg, id, g_mk.moveMode) == 1 ? 1 : 0;
-            MkSaveAll();
         }
         break;
     case SD_X_DEBUG:
         if (click) {
             g_mk.debug = DlgChecked(dlg, id);
-            MkSaveAll();
         }
         break;
     }
@@ -15663,6 +16354,7 @@ static void TmrApplyVisibility(HWND dlg, SetCtx* c) {
         HWND h = GetDlgItem(dlg, c->pageOf[k].first);
         if (h) ShowWindow(h, TmrPgVisible(c, c->pageOf[k].first, pg, SP_TMR) ? SW_SHOWNA : SW_HIDE);
     }
+    NoteFitLayout(dlg);   // 顯示的列不同，分頁框高度跟著調整
 }
 
 static void TmrNotifyDlg() {
@@ -16235,12 +16927,12 @@ static bool TmrPageCommand(HWND dlg, SetCtx* c, int id, int code) {
 }
 
 static void TmrPageInit(HWND dlg, SetCtx* c) {
-    c->tmrSel = 0;
-    c->tmrTab = 0;
+    if (!c->keep) c->tmrSel = 0;
+    if (!c->keep) c->tmrTab = 0;
     {
         HWND tab = GetDlgItem(dlg, SD_T_TAB);
         for (int k = 0; k < 4; ++k) SendMessageW(tab, TMT_ADD, 0, (LPARAM)T(kTmrTabText[k]));
-        SendMessageW(tab, TMT_SETSEL, 0, 0);
+        SendMessageW(tab, TMT_SETSEL, (WPARAM)c->tmrTab, 0);
     }
     ComboAdd(dlg, SD_T_MODE, T(S_TMR_MODE_CD), 0);
     ComboAdd(dlg, SD_T_MODE, T(S_TMR_MODE_SW), 1);
@@ -16408,7 +17100,9 @@ static void MirPageLoadInfo(HWND dlg, SetCtx* c) {
         s += L"\n";
         s += T(S_MIR_EXCL_STATUS);
     }
+    if (g.scaleMode != 1) s += L"\n ";   // 固定像素模式補一個空行：行數與「依比例」相同，切換時版面不跳動
     ImgSetEditText(dlg, SD_R_INFO, s);
+    NoteFitLayout(dlg);
 }
 
 static void MirPageLoad(HWND dlg, SetCtx* c, bool refillSel = true) {
@@ -16636,10 +17330,12 @@ static void MirCommit() {
 }
 
 static void MirPageInit(HWND dlg, SetCtx* c) {
-    g_mirPendMaster = g_mirMaster;   // 開啟視窗時，暫存值 = 目前生效的設定
-    g_mirPendCount = g_mirCount;
-    for (int i = 0; i < kMirGroups; ++i) g_mirPend[i] = g_mir[i];
-    c->mirSel = 0;
+    if (!c->keep) {   // 開啟視窗時，暫存值 = 目前生效的設定
+        g_mirPendMaster = g_mirMaster;
+        g_mirPendCount = g_mirCount;
+        for (int i = 0; i < kMirGroups; ++i) g_mirPend[i] = g_mir[i];
+        c->mirSel = 0;
+    }
     ComboAdd(dlg, SD_R_SCALEMODE, T(S_MIR_SM_FIXED), 0);
     ComboAdd(dlg, SD_R_SCALEMODE, T(S_MIR_SM_PROP), 1);
     ComboAdd(dlg, SD_R_ALGO, T(S_MAG_ALGO_NN), 0);
@@ -16692,6 +17388,7 @@ static void SelectPage(HWND dlg, SetCtx* c, int page) {
             UpdateAboutLog(dlg, c);
         }
     }
+    NoteFitLayout(dlg);   // 分頁框與說明框依目前顯示的內容排版
 }
 
 // 效能監控頁：以目前的監控設定初始化控制項
@@ -16780,12 +17477,30 @@ static BOOL CALLBACK HideComboFocusEnum(HWND h, LPARAM) {
 static void SetupSettingsDlg(HWND dlg, SetCtx* c) {
     EnumChildWindows(dlg, HideComboFocusEnum, 0);
     // 左側選單
-    static const int navText[SP_COUNT] = { S_CAT_WINDOW, S_CAT_PRIO, S_CAT_CPU, S_M_MON, S_M_IMG, S_M_TMR, S_M_MAG, S_M_MK, S_M_MIR, S_CAT_OTHER, S_ABOUT_TITLE, S_M_MKX };
+    static const int navText[SP_COUNT] = { S_CAT_WINDOW, S_CAT_PRIO, S_CAT_CPU, S_M_MON, S_M_IMG, S_M_TMR, S_M_MAG, S_M_MK, S_M_MIR, S_M_DYE, S_CAT_OTHER, S_ABOUT_TITLE, S_M_MKX };
     for (int i = 0; i < kSpNavCount; ++i) SendDlgItemMessageW(dlg, SD_NAV, LB_ADDSTRING, 0, (LPARAM)T(navText[i]));
     // 遊戲視窗
     ComboAdd(dlg, SD_W_LOCKSTYLE, T(S_LOCKSTYLE_0), 0);
     ComboAdd(dlg, SD_W_LOCKSTYLE, T(S_LOCKSTYLE_1), 1);
     SendDlgItemMessageW(dlg, SD_W_MARGIN, EM_LIMITTEXT, 3, 0);
+    // 染色小幫手：可選的按鍵
+    {
+        std::vector<int> vks = { VK_HOME, VK_END, VK_PRIOR, VK_NEXT, VK_INSERT, VK_DELETE, VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT };
+        for (int v = VK_F1; v <= VK_F12; ++v) vks.push_back(v);
+        for (int v = 'A'; v <= 'Z'; ++v) vks.push_back(v);
+        for (int v = '0'; v <= '9'; ++v) vks.push_back(v);
+        static const int sym[] = { VK_OEM_3, VK_OEM_MINUS, VK_OEM_PLUS, VK_OEM_4, VK_OEM_6, VK_OEM_5, VK_OEM_1, VK_OEM_7, VK_OEM_COMMA, VK_OEM_PERIOD, VK_OEM_2 };
+        for (size_t k = 0; k < sizeof(sym) / sizeof(sym[0]); ++k) vks.push_back(sym[k]);
+        for (int v = VK_NUMPAD0; v <= VK_NUMPAD9; ++v) vks.push_back(v);
+        static const int pad[] = { VK_MULTIPLY, VK_ADD, VK_SUBTRACT, VK_DECIMAL, VK_DIVIDE };
+        for (size_t k = 0; k < sizeof(pad) / sizeof(pad[0]); ++k) vks.push_back(pad[k]);
+        vks.push_back(VK_PAUSE);
+        vks.push_back(VK_SCROLL);
+        ComboAdd(dlg, SD_D_MOVE, L"SetCursorPos", 0);
+        ComboAdd(dlg, SD_D_MOVE, L"SendInput", 1);
+        for (int i = 0; i < 4; ++i)
+            for (size_t k = 0; k < vks.size(); ++k) ComboAdd(dlg, SD_D_KEY0 + i, DyeKeyName(vks[k]).c_str(), vks[k]);
+    }
     // 優先權 / 親和性 (由高到低)
     for (int lv = 6; lv >= 1; --lv) {
         ComboAdd(dlg, SD_P_CPU, PrioName(lv), lv);
@@ -16834,6 +17549,7 @@ static void SetupSettingsDlg(HWND dlg, SetCtx* c) {
     ComboAdd(dlg, SD_O_DBL, T(S_DBL_MAG), 7);
     ComboAdd(dlg, SD_O_DBL, T(S_DBL_MK), 8);
     ComboAdd(dlg, SD_O_DBL, T(S_DBL_MIR), 9);
+    ComboAdd(dlg, SD_O_DBL, T(S_DBL_DYE), 10);
     ComboAdd(dlg, SD_O_LANG, T(S_L_AUTO), UL_AUTO);
     for (int l = UL_ZHTW; l <= UL_KO; ++l) ComboAdd(dlg, SD_O_LANG, LangLabel(l), l);
     LoadSetVals(dlg, c->base);
@@ -16927,6 +17643,40 @@ static void SettingsApplyGearBadge(HWND dlg) {
     g_tbl3->SetOverlayIcon(dlg, g_gearIcon, title);
 }
 
+// 以新語言重新建立設定視窗 (保留位置、目前頁面、選擇的組別與尚未套用的內容)
+static void SettingsReopen(HWND dlg, SetCtx* c) {
+    RECT r;
+    if (!IsIconic(dlg) && GetWindowRect(dlg, &r)) {
+        c->pos.x = r.left;
+        c->pos.y = r.top;
+        c->hasPos = true;
+    }
+    c->carry.clear();
+    for (int i = 0; i < kStagedCount && i < (int)c->shown.size(); ++i) {
+        std::wstring v = StagedGet(dlg, kStaged[i]);
+        if (v != c->shown[i]) c->carry.push_back(std::make_pair(i, v));
+    }
+    c->keep = true;   // 畫面鏡像的暫存值與各頁選擇的組別一併保留
+    c->reopen = true;
+    EndDialog(dlg, IDRETRY);
+}
+
+static void SettingsLangChanged(HWND dlg, SetCtx* c) {
+    // 開著子對話框 (選色、訊息框等) 或正在畫面上編輯時，等結束後再重新建立
+    if (!IsWindowVisible(dlg) || !IsWindowEnabled(dlg)) {
+        SetTimer(dlg, 3, 300, NULL);
+        return;
+    }
+    KillTimer(dlg, 3);
+    // 立即生效的頁面：先套用輸入中的內容
+    ImgPageApplyEdits(dlg, c);
+    TmrPageApplyEdits(dlg, c);
+    MagPageApplyEdits(dlg, c);
+    MkPageApplyEdits(dlg);
+    MirPageApplyEdits(dlg, c);   // 輸入中的內容寫入暫存值 (尚未套用)
+    SettingsReopen(dlg, c);
+}
+
 static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp) {
     SetCtx* c = (SetCtx*)GetWindowLongPtrW(dlg, GWLP_USERDATA);
     if (g_msgTaskbarBtn && msg == g_msgTaskbarBtn) {   // 工作列按鈕建立好了：疊上齒輪圖示
@@ -16991,13 +17741,19 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         }
         MirUpdateVisibility();   // 設定視窗開啟 (之後前景改變會再判斷一次)
         SetupSettingsDlg(dlg, c);
+        StagedRestore(dlg, c);
+        NoteLayoutInit(dlg, c);
         // 程式以系統管理員身分執行時，系統預設會擋掉 TaskbarButtonCreated 訊息 (UIPI)，要明確允許；
         // 另外在視窗顯示後的前幾秒定時重試，工作列按鈕建立前呼叫 SetOverlayIcon 不會有效果
         if (g_msgTaskbarBtn) ChangeWindowMessageFilterEx(dlg, g_msgTaskbarBtn, MSGFLT_ALLOW, NULL);
         g_gearTries = 0;
         SettingsApplyGearBadge(dlg);
         SetTimer(dlg, 2, 250, NULL);
+        if (c->hasPos) SetWindowPos(dlg, NULL, c->pos.x, c->pos.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
         return FALSE;   // 焦點已自行設定
+    case WM_SD_LANG:
+        if (c) SettingsLangChanged(dlg, c);
+        return TRUE;
     case WM_SD_SELPAGE:
         if (c) {
             SelectPage(dlg, c, (int)wp);
@@ -17015,6 +17771,13 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         return TRUE;
     case WM_SD_MIREDIT:
         if (c) MirPageEditDone(dlg, c, wp != 0);
+        return TRUE;
+    case WM_SD_DYEEDIT:   // 染色小幫手的畫面編輯結束：儲存時把座標填回設定頁，再顯示設定視窗
+        if (wp != 0) {
+            for (int i = 0; i < 6; ++i) SetDlgItemInt(dlg, SD_D_GEO0 + i, (UINT)g_dyeEdResult[i], TRUE);
+        }
+        ShowWindow(dlg, SW_SHOW);
+        SetForegroundWindow(dlg);
         return TRUE;
     case WM_SD_MKCHANGED:
         MkPageLoad(dlg);
@@ -17069,6 +17832,10 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
             if (++g_gearTries >= 12) KillTimer(dlg, 2);
             return TRUE;
         }
+        if (wp == 3) {   // 等子對話框結束後套用新語言
+            if (c) SettingsLangChanged(dlg, c);
+            return TRUE;
+        }
         if (c && c->page == SP_ABOUT) UpdateAboutLog(dlg, c);
         return TRUE;
     case WM_CTLCOLORSTATIC: {
@@ -17084,6 +17851,12 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         if (c && id == MD_TEXTSWATCH && c->sw[0]) return (INT_PTR)c->sw[0];
         if (c && id == MD_OUTSWATCH && c->sw[1]) return (INT_PTR)c->sw[1];
         if (c && id == MD_BGSWATCH && c->sw[2]) return (INT_PTR)c->sw[2];
+        if (id == SD_D_HIDENOTE) {   // 染色小幫手頁的隱藏提示：紅色文字
+            HDC dc = (HDC)wp;
+            SetTextColor(dc, RGB(200, 0, 0));
+            SetBkColor(dc, GetSysColor(COLOR_BTNFACE));
+            return (INT_PTR)GetSysColorBrush(COLOR_BTNFACE);
+        }
         if (id == AB_LINK) {   // 連結：藍色文字
             HDC dc = (HDC)wp;
             SetTextColor(dc, RGB(0, 102, 204));
@@ -17111,6 +17884,29 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         }
         if (c && code == BN_CLICKED && id == SD_X_BACK) {   // 進階頁：回到滑鼠鍵頁
             SelectPage(dlg, c, SP_MK);
+            return TRUE;
+        }
+        if (id == SD_D_GEORESET && code == BN_CLICKED) {   // 恢復預設座標 (按「套用」才生效)
+            for (int i = 0; i < 6; ++i) SetDlgItemInt(dlg, SD_D_GEO0 + i, (UINT)kDyeGeoDef[i], TRUE);
+            return TRUE;
+        }
+        if (id == SD_D_GEOEDIT && code == BN_CLICKED) {   // 在畫面上編輯：用設定頁目前的數值 (不是已生效的數值) 當起點
+            int v[6];
+            for (int i = 0; i < 6; ++i) {
+                BOOL ok = FALSE;
+                int g = (int)GetDlgItemInt(dlg, SD_D_GEO0 + i, &ok, TRUE);
+                v[i] = ok ? std::min(std::max(g, kDyeGeoLo[i]), kDyeGeoHi[i]) : kDyeGeoDef[i];
+            }
+            ShowWindow(dlg, SW_HIDE);   // 先隱藏設定視窗，才不會蓋住要偵測的色盤；編輯期間也維持隱藏
+            Sleep(80);
+            if (!DyeEditBegin(v)) {
+                ShowWindow(dlg, SW_SHOW);
+                SetForegroundWindow(dlg);
+            }
+            return TRUE;
+        }
+        if (id == SD_D_RESET && code == BN_CLICKED) {   // 染色小幫手頁：恢復預設按鍵 (按「套用」才生效)
+            for (int i = 0; i < 4; ++i) ComboSelectValue(dlg, SD_D_KEY0 + i, kDyeKeyDef[i], DyeKeyName(kDyeKeyDef[i]));
             return TRUE;
         }
         if (c && MirPageCommand(dlg, c, id, code)) return TRUE;   // 畫面鏡像頁
@@ -17176,11 +17972,10 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
             MkPageApplyEdits(dlg);
             MirPageApplyEdits(dlg, c);
             bool lc = false;
-            bool okc = CommitSettings(dlg, c, false, &lc);
+            bool okc = CommitSettings(dlg, c, &lc);
             if (okc) MirCommit();   // 畫面鏡像：套用 = 生效並儲存
             if (okc && lc) {   // 變更語言後重新建立視窗，套用新語言
-                c->reopen = true;
-                EndDialog(dlg, IDRETRY);
+                SettingsReopen(dlg, c);
             }
             return TRUE;
         }
@@ -17191,7 +17986,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
             MkPageApplyEdits(dlg);
             MirPageApplyEdits(dlg, c);
             bool lc = false;
-            if (!CommitSettings(dlg, c, true, &lc)) return TRUE;
+            if (!CommitSettings(dlg, c, &lc)) return TRUE;
             MirCommit();
             EndDialog(dlg, IDOK);
             return TRUE;
@@ -17244,6 +18039,36 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
     return FALSE;
 }
 
+// 說明文字整理成條列：每個句子一項 (以「。」或英文句點分開；括號 / 引號內的不分)
+static std::wstring NoteBullets(const std::wstring& src) {
+    std::wstring out, cur;
+    int depth = 0;
+    for (size_t i = 0; i <= src.size(); ++i) {
+        const wchar_t ch = i < src.size() ? src[i] : L'\n';
+        bool end = (ch == L'\n');
+        if (!end) {
+            cur += ch;
+            if (ch == L'(' || ch == L'（' || ch == L'「') ++depth;
+            else if ((ch == L')' || ch == L'）' || ch == L'」') && depth > 0) --depth;
+            else if (depth == 0 && ch == L'。') end = true;
+            else if (depth == 0 && ch == L'.' && i + 1 < src.size() && src[i + 1] == L' ') {
+                const size_t n = cur.size();
+                end = !(n >= 4 && (cur.compare(n - 4, 4, L"e.g.") == 0 || cur.compare(n - 4, 4, L"i.e.") == 0));
+            }
+        }
+        if (!end) continue;
+        depth = 0;
+        size_t a = 0;
+        while (a < cur.size() && (cur[a] == L' ' || cur[a] == L'•')) ++a;
+        if (a < cur.size()) {
+            if (!out.empty()) out += L"\r\n";
+            out += L"• " + cur.substr(a);
+        }
+        cur.clear();
+    }
+    return out;
+}
+
 static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     const WORD BTN = 0x0080, EDT = 0x0081, STC = 0x0082, LST = 0x0083, CMB = 0x0085, NOID = 0xFFFF;
     DWORD style = DS_MODALFRAME | DS_SETFONT | DS_CENTER | DS_SETFOREGROUND | WS_POPUP | WS_CAPTION | WS_SYSMENU;
@@ -17281,31 +18106,47 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     const DWORD HEXEDIT = WS_TABSTOP | WS_BORDER | ES_AUTOHSCROLL | ES_UPPERCASE;
     const DWORD HEXEDIT_PLAIN = WS_TABSTOP | WS_BORDER | ES_AUTOHSCROLL;
     const DWORD LISTBOX = LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_BORDER | WS_TABSTOP;
+    // 頁面下方的「說明」框 (top ~ bottom)；文字放在唯讀多行框，放不下時可捲動
+    g_noteFits.clear();
+    g_noteReady = false;
+    auto noteBox = [&](int page, int x, int top, int cx, int bottom, WORD id, const std::wstring& text, WORD resBox = 0, WORD resText = 0) {
+        NoteFit f = NoteFit();
+        f.box = autoId++;
+        if (id == NOID) id = autoId++;
+        f.text = id;
+        f.maxBottom = bottom;
+        f.resBox = resBox;
+        f.resText = resText;
+        f.page = page;
+        g_noteFits.push_back(f);
+        pg(page, BS_GROUPBOX, x, top, cx, bottom - top, f.box, BTN, T(S_NOTE_GROUP));
+        pg(page, ES_MULTILINE | ES_READONLY | WS_VSCROLL, x + 6, top + 12, cx - 10, bottom - top - 19, id, EDT, NoteBullets(text).c_str());
+    };
 
     // 左側選單
     raw(-1, LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | WS_BORDER | WS_TABSTOP, 8, 8, 78, 366, SD_NAV, LST, L"");   // 自行繪製：文字垂直置中
 
     // ---- 遊戲視窗 ----
     auto win = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_WINDOW, st, x, y, cx, cy, id, cls, text); };
-    win(BS_GROUPBOX, 8, 6, 314, 134, NOID, BTN, T(S_G_WINDOW));
+    win(BS_GROUPBOX, 8, 6, 314, 126, NOID, BTN, T(S_G_WINDOW));
     win(CHK, 16, 20, 298, 12, SD_W_BORDERLESS, BTN, T(S_BORDERLESS));
     win(CHK, 16, 36, 298, 12, SD_W_LOCK, BTN, T(S_M_LOCK));
-    win(SS_LEFT, 30, 54, 70, 10, NOID, STC, T(S_LOCKSTYLE));
+    win(SS_LEFT, 26, 54, 74, 10, NOID, STC, T(S_LOCKSTYLE));
     win(COMBO, 102, 52, 210, 80, SD_W_LOCKSTYLE, CMB, L"");
     win(CHK, 16, 72, 298, 12, SD_W_HIDETB, BTN, T(S_M_HIDE_TASKBAR));
     win(BS_PUSHBUTTON | WS_TABSTOP, 16, 90, 170, 14, SD_W_RESET, BTN, T(S_M_RESET));
-    win(SS_LEFT, 16, 110, 298, 26, NOID, STC, T(S_NOTE_WINDOWED));
-    win(BS_GROUPBOX, 8, 146, 314, 92, NOID, BTN, T(S_G_MOUSE));
-    win(CHK, 16, 160, 298, 12, SD_W_CLIP, BTN, T(S_M_MOUSE_CLIP));
-    win(SS_LEFT, 30, 178, 100, 10, NOID, STC, T(S_CLIP_MARGIN));
-    win(HEXEDIT_PLAIN | ES_NUMBER, 134, 176, 36, 12, SD_W_MARGIN, EDT, L"");
-    win(SS_LEFT, 176, 178, 60, 10, NOID, STC, T(S_CLIP_RANGE));
-    win(CHK, 30, 194, 284, 12, SD_W_CLIPBL, BTN, T(S_CLIP_BL));
-    win(SS_LEFT, 16, 214, 298, 20, NOID, STC, T(S_TIP_FULLSCREEN));
+    win(SS_LEFT, 16, 110, 298, 18, NOID, STC, T(S_NOTE_WINDOWED));
+    win(BS_GROUPBOX, 8, 138, 314, 88, NOID, BTN, T(S_G_MOUSE));
+    win(CHK, 16, 152, 298, 12, SD_W_CLIP, BTN, T(S_M_MOUSE_CLIP));
+    win(SS_LEFT, 26, 170, 104, 10, NOID, STC, T(S_CLIP_MARGIN));
+    win(HEXEDIT_PLAIN | ES_NUMBER, 134, 168, 36, 12, SD_W_MARGIN, EDT, L"");
+    win(SS_LEFT, 176, 170, 60, 10, NOID, STC, T(S_CLIP_RANGE));
+    win(CHK, 16, 186, 298, 12, SD_W_CLIPBL, BTN, T(S_CLIP_BL));
+    win(SS_LEFT, 16, 206, 298, 18, NOID, STC, T(S_TIP_FULLSCREEN));
 
     // ---- 優先權 / 親和性 ----
     auto pri = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_PRIO, st, x, y, cx, cy, id, cls, text); };
-    pri(BS_GROUPBOX, 8, 6, 314, 70, NOID, BTN, T(S_G_PRIO));
+    pri(BS_GROUPBOX, 8, 6, 314, 71, NOID, BTN, T(S_G_PRIO));
     pri(SS_LEFT, 16, 22, 96, 10, NOID, STC, T(S_M_CPUPRIO));
     pri(COMBO, 116, 20, 196, 100, SD_P_CPU, CMB, L"");
     pri(SS_LEFT, 16, 40, 96, 10, NOID, STC, T(S_M_GPUPRIO));
@@ -17331,7 +18172,7 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
 
     // ---- CPU 限制 ----
     auto cpu = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_CPU, st, x, y, cx, cy, id, cls, text); };
-    cpu(BS_GROUPBOX, 8, 6, 314, 96, NOID, BTN, T(S_M_LIMIT));
+    cpu(BS_GROUPBOX, 8, 6, 314, 91, NOID, BTN, T(S_M_LIMIT));
     cpu(CHK, 16, 20, 298, 12, SD_C_ENABLE, BTN, T(S_M_ENABLE));
     cpu(CHK, 16, 36, 298, 12, SD_C_ECO, BTN, T(S_M_ECO));
     cpu(SS_LEFT, 16, 58, 96, 10, NOID, STC, T(S_M_COND));
@@ -17359,50 +18200,52 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     mon(CHK, 14, 92, 100, 12, MD_FPS, BTN, L"FPS");
     mon(CHK, 14, 106, 100, 12, MD_LAT, BTN, L"Latency");
     mon(BS_GROUPBOX, 224, 22, 98, 106, NOID, BTN, T(S_MON_ORDER));
-    mon(LISTBOX, 230, 36, 86, 86, MD_ORDER, LST, L"");
+    mon(LISTBOX, 230, 36, 86, 82, MD_ORDER, LST, L"");
 
     // 顯示設定：排列方式 (橫式可設定分隔文字)、更新頻率、CPU 使用率算法
-    mon(BS_GROUPBOX, 8, 130, 314, 92, NOID, BTN, T(S_MON_DISPLAY));
+    mon(BS_GROUPBOX, 8, 130, 314, 94, NOID, BTN, T(S_MON_DISPLAY));
     mon(SS_LEFT, 16, 144, 68, 10, NOID, STC, T(S_MON_LAYOUT));
     mon(COMBO, 88, 142, 100, 80, MD_LAYOUT, CMB, L"");
     mon(SS_LEFT, 194, 144, 44, 10, NOID, STC, T(S_MON_SEPARATOR));
     mon(HEXEDIT_PLAIN, 240, 142, 72, 12, MD_SEP, EDT, L"");
-    mon(SS_LEFT, 16, 160, 68, 10, NOID, STC, T(S_MON_INTERVAL));
-    mon(COMBO, 88, 158, 224, 80, MD_INTERVAL, CMB, L"");
-    mon(SS_LEFT, 16, 176, 68, 10, NOID, STC, T(S_MON_LIMITSTYLE));
-    mon(COMBO, 88, 174, 224, 80, MD_LIMSTYLE, CMB, L"");
-    mon(SS_LEFT, 16, 192, 68, 10, NOID, STC, T(S_MON_METHOD));
-    mon(COMBO, 88, 190, 224, 80, MD_METHOD, CMB, L"");
-    mon(SS_LEFT, 16, 208, 68, 10, NOID, STC, T(S_MON_LATMETHOD));
-    mon(COMBO, 88, 206, 224, 80, MD_LATMETHOD, CMB, L"");
+    mon(SS_LEFT, 16, 159, 68, 10, NOID, STC, T(S_MON_INTERVAL));
+    mon(COMBO, 88, 157, 224, 80, MD_INTERVAL, CMB, L"");
+    mon(SS_LEFT, 16, 174, 68, 10, NOID, STC, T(S_MON_LIMITSTYLE));
+    mon(COMBO, 88, 172, 224, 80, MD_LIMSTYLE, CMB, L"");
+    mon(SS_LEFT, 16, 189, 68, 10, NOID, STC, T(S_MON_METHOD));
+    mon(COMBO, 88, 187, 224, 80, MD_METHOD, CMB, L"");
+    mon(SS_LEFT, 16, 204, 68, 10, NOID, STC, T(S_MON_LATMETHOD));
+    mon(COMBO, 88, 202, 224, 80, MD_LATMETHOD, CMB, L"");
 
     // 外觀
-    mon(BS_GROUPBOX, 8, 226, 314, 114, NOID, BTN, T(S_MON_STYLE));
-    mon(SS_LEFT, 16, 242, 90, 10, NOID, STC, T(S_MON_FONTSIZE));
-    mon(COMBO, 110, 240, 90, 80, MD_FONT, CMB, L"");
-    mon(SS_LEFT, 16, 258, 90, 10, NOID, STC, T(S_LBL_TEXTCOLOR));
-    mon(HEXEDIT, 110, 256, 52, 12, MD_TEXTCOLOR, EDT, L"");
-    mon(WS_BORDER | SS_LEFT, 168, 256, 14, 12, MD_TEXTSWATCH, STC, L"");
-    mon(SS_LEFT, 16, 274, 90, 10, NOID, STC, T(S_LBL_OUTLINECOLOR));
-    mon(HEXEDIT, 110, 272, 52, 12, MD_OUTLINE, EDT, L"");
-    mon(WS_BORDER | SS_LEFT, 168, 272, 14, 12, MD_OUTSWATCH, STC, L"");
-    mon(SS_LEFT, 16, 290, 90, 10, NOID, STC, T(S_MON_OPACITY));
-    mon(COMBO, 110, 288, 90, 80, MD_OPACITY, CMB, L"");
-    mon(SS_LEFT, 16, 306, 90, 10, NOID, STC, T(S_LBL_BGCOLOR));
-    mon(HEXEDIT, 110, 304, 52, 12, MD_BGCOLOR, EDT, L"");
-    mon(WS_BORDER | SS_LEFT, 168, 304, 14, 12, MD_BGSWATCH, STC, L"");
-    mon(CHK, 16, 320, 290, 12, MD_LOCKNOBG, BTN, T(S_MON_LOCKNOBG));
+    mon(BS_GROUPBOX, 8, 228, 314, 116, NOID, BTN, T(S_MON_STYLE));
+    mon(SS_LEFT, 16, 244, 90, 10, NOID, STC, T(S_MON_FONTSIZE));
+    mon(COMBO, 110, 242, 90, 80, MD_FONT, CMB, L"");
+    mon(SS_LEFT, 16, 260, 90, 10, NOID, STC, T(S_LBL_TEXTCOLOR));
+    mon(HEXEDIT, 110, 258, 52, 12, MD_TEXTCOLOR, EDT, L"");
+    mon(WS_BORDER | SS_LEFT, 168, 258, 14, 12, MD_TEXTSWATCH, STC, L"");
+    mon(SS_LEFT, 16, 276, 90, 10, NOID, STC, T(S_LBL_OUTLINECOLOR));
+    mon(HEXEDIT, 110, 274, 52, 12, MD_OUTLINE, EDT, L"");
+    mon(WS_BORDER | SS_LEFT, 168, 274, 14, 12, MD_OUTSWATCH, STC, L"");
+    mon(SS_LEFT, 16, 292, 90, 10, NOID, STC, T(S_MON_OPACITY));
+    mon(COMBO, 110, 290, 90, 80, MD_OPACITY, CMB, L"");
+    mon(SS_LEFT, 16, 308, 90, 10, NOID, STC, T(S_LBL_BGCOLOR));
+    mon(HEXEDIT, 110, 306, 52, 12, MD_BGCOLOR, EDT, L"");
+    mon(WS_BORDER | SS_LEFT, 168, 306, 14, 12, MD_BGSWATCH, STC, L"");
+    mon(CHK, 16, 322, 290, 12, MD_LOCKNOBG, BTN, T(S_MON_LOCKNOBG));
 
     // 其他
-    mon(CHK, 8, 346, 314, 12, MD_FGONLY, BTN, T(S_MON_FGONLY_DLG));
-    mon(CHK, 8, 362, 220, 12, MD_LOCK, BTN, T(S_MON_LOCK));
-    mon(BS_PUSHBUTTON | WS_TABSTOP, 236, 360, 86, 14, MD_RESETPOS, BTN, T(S_MON_RESETPOS));
+    mon(CHK, 8, 347, 314, 12, MD_FGONLY, BTN, T(S_MON_FGONLY_DLG));
+    mon(CHK, 8, 361, 220, 12, MD_LOCK, BTN, T(S_MON_LOCK));
+    mon(BS_PUSHBUTTON | WS_TABSTOP, 236, 359, 86, 14, MD_RESETPOS, BTN, T(S_MON_RESETPOS));
 
     // ---- 圖片置頂 ----
-    auto img = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_IMG, st, x, y, cx, cy, id, cls, text); };
+    auto img = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { const int top = y * 94 / 100;   // 縱向略為壓縮，留出下方說明框的空間
+        pg(SP_IMG, st, x, top, cx, cls == BTN && (st & BS_TYPEMASK) == BS_GROUPBOX ? (y + cy) * 94 / 100 - top : cy, id, cls, text);
+    };
     const DWORD NUMEDIT = HEXEDIT_PLAIN | ES_NUMBER;
     img(CHK, 8, 6, 314, 12, SD_I_MASTER, BTN, T(S_IMG_MASTER));
-    img(BS_GROUPBOX, 8, 20, 314, 288, NOID, BTN, T(S_IMG_GROUPBOX));
+    img(BS_GROUPBOX, 8, 20, 314, 288, SD_IMG_GROUP, BTN, T(S_IMG_GROUPBOX));
     // 每一列的高度相同 (間距 18)，文字標籤與輸入欄位同高並垂直置中；輸入欄位的左邊對齊 x = 70。相同類別的項目放在一起：
     //   位置與大小 → (圖片) 縮放 / 翻轉 / 旋轉 / GIF，(便利貼) 文字 / 背景 / 邊框 → 層級與顯示條件 → 重設放在最下面；說明文字在群組框下方。
     //   圖片與文字便利貼共用列位置；層級 / 僅前景顯示 / 重設按鈕的位置依來源調整 (見 ImgPageApplySource)。
@@ -17436,23 +18279,23 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     img(SS_LEFT | SS_CENTERIMAGE, 152, 142, 56, 12, SD_I_LSCALE, STC, T(S_IMG_SCALE));
     img(NUMEDIT, 210, 142, 34, 12, SD_I_SCALE, EDT, L"");
     img(CHK, 256, 142, 56, 12, SD_I_KEEPRATIO, BTN, T(S_IMG_KEEPRATIO));
-    img(CHK, 16, 160, 100, 12, SD_I_FLIP, BTN, T(S_IMG_FLIP));
-    img(SS_LEFT | SS_CENTERIMAGE, 124, 160, 36, 12, SD_I_LROT, STC, T(S_IMG_ROT));
-    img(COMBO, 162, 160, 56, 80, SD_I_ROT, CMB, L"");
+    img(CHK, 16, 160, 94, 12, SD_I_FLIP, BTN, T(S_IMG_FLIP));
+    img(SS_LEFT | SS_CENTERIMAGE, 112, 160, 48, 12, SD_I_LROT, STC, T(S_IMG_ROT));
+    img(COMBO, 166, 160, 56, 80, SD_I_ROT, CMB, L"");
     img(SS_LEFT | SS_CENTERIMAGE, 16, 160, 52, 12, SD_I_NL3, STC, T(S_NOTE_FONT));
     img(COMBO, 80, 160, 104, 120, SD_I_NFONT, CMB, L"");
     img(SS_LEFT | SS_CENTERIMAGE, 190, 160, 26, 12, SD_I_NL4, STC, T(S_NOTE_FSIZE));
     img(COMBO, 218, 160, 60, 120, SD_I_NSIZE, CMB, L"");
-    img(CHK, 16, 178, 130, 12, SD_I_GIFPAUSE, BTN, T(S_IMG_GIFPAUSE));
-    img(SS_LEFT | SS_CENTERIMAGE, 150, 178, 62, 12, SD_I_LGIF, STC, T(S_IMG_GIFSPEED));
-    img(COMBO, 214, 178, 98, 100, SD_I_GIFSPEED, CMB, L"");
+    img(CHK, 16, 178, 94, 12, SD_I_GIFPAUSE, BTN, T(S_IMG_GIFPAUSE));
+    img(SS_LEFT | SS_CENTERIMAGE, 112, 178, 50, 12, SD_I_LGIF, STC, T(S_IMG_GIFSPEED));
+    img(COMBO, 166, 178, 98, 100, SD_I_GIFSPEED, CMB, L"");
     img(SS_LEFT | SS_CENTERIMAGE, 16, 178, 52, 12, SD_I_NL2, STC, T(S_NOTE_FG));
     img(HEXEDIT_PLAIN, 80, 178, 46, 12, SD_I_NFG, EDT, L"");
     img(WS_BORDER | SS_LEFT, 130, 178, 14, 12, SD_I_NFGSW, STC, L"");
     img(CHK, 154, 178, 158, 12, SD_I_NWRAP, BTN, T(S_NOTE_WRAP));
     img(SS_LEFT | SS_CENTERIMAGE, 16, 196, 52, 12, SD_I_LZ, STC, T(S_IMG_Z));
     img(COMBO, 80, 196, 64, 120, SD_I_Z, CMB, L"");
-    img(SS_LEFT | SS_CENTERIMAGE, 150, 196, 172, 12, SD_I_LZH, STC, T(S_IMG_ZHINT));
+    img(SS_LEFT | SS_CENTERIMAGE, 150, 196, 160, 12, SD_I_LZH, STC, T(S_IMG_ZHINT));
     img(SS_LEFT | SS_CENTERIMAGE, 16, 196, 52, 12, SD_I_NL1, STC, T(S_NOTE_BG));
     img(HEXEDIT_PLAIN, 80, 196, 46, 12, SD_I_NBG, EDT, L"");
     img(WS_BORDER | SS_LEFT, 130, 196, 14, 12, SD_I_NBGSW, STC, L"");
@@ -17466,12 +18309,14 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     img(SS_LEFT | SS_CENTERIMAGE, 16, 232, 52, 12, SD_I_NL7, STC, T(S_NOTE_BCOLOR));
     img(HEXEDIT_PLAIN, 80, 232, 46, 12, SD_I_NBCOLOR, EDT, L"");
     img(WS_BORDER | SS_LEFT, 130, 232, 14, 12, SD_I_NBCSW, STC, L"");
-    img(SS_LEFT | SS_CENTERIMAGE, 150, 232, 172, 12, SD_I_NL8, STC, T(S_NOTE_BAUTO));
-    img(SS_LEFT, 8, 312, 314, 56, SD_I_LNOTE, STC, T(S_IMG_NOTE));
+    img(SS_LEFT | SS_CENTERIMAGE, 150, 232, 160, 12, SD_I_NL8, STC, T(S_NOTE_BAUTO));
+    noteBox(SP_IMG, 8, 294, 314, 374, SD_I_LNOTE, T(S_IMG_NOTE));
+    g_noteFits.back().follow = SD_IMG_GROUP;
 
     // ---- 倒數/計時器 ----
     auto tmr = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_TMR, st, x, y, cx, cy, id, cls, text); };
-    auto tb = [&](int tab, DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(1000 + tab, st, x, y, cx, cy, id, cls, text); };
+    auto tb = [&](int tab, DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { const int top = tab == 1 ? 58 + (y - 58) * 88 / 100 : (tab % 100 == 0 ? 62 + (y - 62) * 88 / 100 : y);   // 「基本」「預先提醒」列距略縮，下方留給說明
+        pg(1000 + tab, st, x, top, cx, cy, id, cls, text); };
     tmr(CHK, 8, 6, 314, 12, SD_T_MASTER, BTN, T(S_TMR_MASTER));
     tmr(SS_LEFT, 8, 24, 60, 10, NOID, STC, T(S_TMR_SEL));
     tmr(COMBO, 70, 22, 170, 120, SD_T_SEL, CMB, L"");
@@ -17486,14 +18331,14 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     // 一組音效設定 (結束音效 / 預先提醒音效)：y0 = 第一列的位置；回傳下一個可用的 y
     auto sndset = [&](int tab, int set, int y0, bool withLoop) -> int {
         tb(tab, CHK, 16, y0, 296, 12, (WORD)TSND(set, 0), BTN, T(S_TMR_SND_FILE));
-        tb(tab, HEXEDIT_PLAIN, 30, y0 + 16, 200, 12, (WORD)TSND(set, 1), EDT, L"");
+        tb(tab, HEXEDIT_PLAIN, 26, y0 + 16, 204, 12, (WORD)TSND(set, 1), EDT, L"");
         tb(tab, BS_PUSHBUTTON | WS_TABSTOP, 236, y0 + 15, 76, 14, (WORD)TSND(set, 2), BTN, T(S_IMG_BROWSE));
         tb(tab, CHK, 16, y0 + 36, 296, 12, (WORD)TSND(set, 3), BTN, T(S_TMR_SND_TTS));
-        tb(tab, SS_LEFT, 30, y0 + 54, 60, 10, NOID, STC, T(S_TMR_TTS_TEXT));
+        tb(tab, SS_LEFT, 26, y0 + 54, 64, 10, NOID, STC, T(S_TMR_TTS_TEXT));
         tb(tab, HEXEDIT_PLAIN, 92, y0 + 52, 220, 12, (WORD)TSND(set, 4), EDT, L"");
-        tb(tab, SS_LEFT, 30, y0 + 72, 60, 10, NOID, STC, T(S_TMR_VOICE));
+        tb(tab, SS_LEFT, 26, y0 + 72, 64, 10, NOID, STC, T(S_TMR_VOICE));
         tb(tab, COMBO, 92, y0 + 70, 220, 150, (WORD)TSND(set, 5), CMB, L"");
-        tb(tab, SS_LEFT, 30, y0 + 90, 60, 10, NOID, STC, T(S_TMR_RATE));
+        tb(tab, SS_LEFT, 26, y0 + 90, 64, 10, NOID, STC, T(S_TMR_RATE));
         tb(tab, COMBO, 92, y0 + 88, 140, 120, (WORD)TSND(set, 6), CMB, L"");
         tb(tab, SS_LEFT, 16, y0 + 108, 74, 10, NOID, STC, T(S_TMR_VOL));
         tb(tab, COMBO, 92, y0 + 106, 100, 120, (WORD)TSND(set, 7), CMB, L"");
@@ -17520,7 +18365,7 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     tb(0, SS_LEFT, 16, 154, 62, 10, NOID, STC, T(S_TMR_BGOP));
     tb(0, COMBO, 80, 152, 100, 120, SD_T_BGOP, CMB, L"");
     tb(0, CHK, 16, 172, 296, 12, SD_T_MINI, BTN, T(S_TMR_MINI));
-    tb(0, SS_LEFT, 28, 188, 284, 22, NOID, STC, T(S_TMR_MININOTE));
+    tb(0, SS_LEFT, 26, 188, 286, 18, NOID, STC, T(S_TMR_MININOTE));
     tb(100, SS_ETCHEDHORZ, 16, 210, 296, 2, NOID, STC, L"");
     tb(100, SS_LEFT, 16, 224, 60, 10, NOID, STC, T(S_TMR_DUR));
     tb(100, NUMEDIT, 80, 222, 30, 12, SD_T_H, EDT, L"");
@@ -17533,9 +18378,9 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     for (int k = 0; k < 5; ++k) tb(100, BS_PUSHBUTTON | WS_TABSTOP, 80 + k * 46, 242, 42, 14, (WORD)(SD_T_PRE0 + k), BTN, L"");
     tb(100, SS_LEFT, 16, 264, 60, 10, NOID, STC, T(S_TMR_RUNMODE));
     tb(100, COMBO, 80, 262, 232, 60, SD_T_RUNMODE, CMB, L"");
-    tb(100, SS_LEFT, 28, 282, 126, 10, NOID, STC, T(S_TMR_REPEAT));
+    tb(100, SS_LEFT, 16, 282, 138, 10, NOID, STC, T(S_TMR_REPEAT));
     tb(100, NUMEDIT, 158, 280, 40, 12, SD_T_REPEAT, EDT, L"");
-    tb(100, CHK, 28, 298, 284, 12, SD_T_NOTIFYEACH, BTN, T(S_TMR_NOTIFYEACH));
+    tb(100, CHK, 16, 298, 296, 12, SD_T_NOTIFYEACH, BTN, T(S_TMR_NOTIFYEACH));
     tb(200, SS_ETCHEDHORZ, 16, 210, 296, 2, NOID, STC, L"");
     tb(200, SS_LEFT, 16, 224, 60, 10, NOID, STC, T(S_TMR_ALARM_TIME));
     tb(200, COMBO, 80, 222, 36, 120, SD_T_AH, CMB, L"");
@@ -17553,11 +18398,11 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     tb(1, SS_LEFT, 16, 82, 210, 10, NOID, STC, T(S_TMR_PREFLASH));
     tb(1, NUMEDIT, 230, 80, 36, 12, SD_T_PREFLASH, EDT, L"");
     tb(1, SS_LEFT, 16, 100, 60, 10, NOID, STC, T(S_TMR_PRE_MSG));
-    tb(1, HEXEDIT_PLAIN, 80, 98, 232, 12, SD_T_PMSG, EDT, L"");
+    tb(1, HEXEDIT_PLAIN, 92, 98, 220, 12, SD_T_PMSG, EDT, L"");
     tb(1, BS_PUSHBUTTON | WS_TABSTOP, 16, 116, 100, 14, SD_T_PMTEST, BTN, T(S_TMR_TEST_MSG));
+    noteBox(1000, 8, 318, 314, 374, NOID, T(S_NOTE_IMMEDIATE));
     int preEnd = sndset(1, 1, 138, false);
-    tb(1, SS_LEFT, 16, preEnd, 296, 36, NOID, STC, T(S_TMR_PRE_NOTE));
-    tb(1, SS_LEFT, 16, preEnd + 36, 296, 30, NOID, STC, T(S_TMR_SND_NOTE));
+    noteBox(1001, 8, 58 + (preEnd - 58) * 88 / 100, 314, 374, NOID, std::wstring(T(S_TMR_PRE_NOTE)) + L"\n" + T(S_TMR_SND_NOTE) + L"\n" + T(S_NOTE_IMMEDIATE));
     // 結束通知 (字型在基本分頁)
     tb(2, SS_LEFT, 16, 64, 60, 10, NOID, STC, T(S_TMR_MSG_TEXT));
     tb(2, HEXEDIT_PLAIN, 80, 62, 232, 12, SD_T_MSG, EDT, L"");
@@ -17578,75 +18423,75 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     tb(2, WS_BORDER | SS_LEFT, 130, 152, 14, 12, SD_T_MBGSW, STC, L"");
     tb(2, SS_LEFT, 16, 172, 60, 10, NOID, STC, T(S_TMR_M_OPACITY));
     tb(2, COMBO, 80, 170, 100, 120, SD_T_MOPA, CMB, L"");
-    tb(2, SS_LEFT, 16, 190, 204, 10, NOID, STC, T(S_TMR_M_DUR));
-    tb(2, NUMEDIT, 224, 188, 36, 12, SD_T_MDUR, EDT, L"");
-    tb(2, BS_PUSHBUTTON | WS_TABSTOP, 16, 208, 100, 14, SD_T_MTEST, BTN, T(S_TMR_M_TEST));
-    tb(2, SS_LEFT, 16, 230, 296, 36, NOID, STC, T(S_TMR_M_NOTE));
+    tb(2, SS_LEFT, 16, 190, 132, 20, NOID, STC, T(S_TMR_M_DUR));
+    tb(2, NUMEDIT, 152, 188, 36, 12, SD_T_MDUR, EDT, L"");
+    tb(2, BS_PUSHBUTTON | WS_TABSTOP, 16, 212, 100, 14, SD_T_MTEST, BTN, T(S_TMR_M_TEST));
+    noteBox(1002, 8, 226, 314, 374, NOID, std::wstring(T(S_TMR_M_NOTE)) + L"\n" + T(S_NOTE_IMMEDIATE));
     // 結束音效
     int sndEnd = sndset(3, 0, 62, true);
-    tb(3, SS_LEFT, 16, sndEnd, 296, 44, NOID, STC, T(S_TMR_SND_NOTE));
+    noteBox(1003, 8, sndEnd, 314, 374, NOID, std::wstring(T(S_TMR_SND_NOTE)) + L"\n" + T(S_NOTE_IMMEDIATE));
 
     // ---- 放大鏡 ----
     auto mag = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_MAG, st, x, y, cx, cy, id, cls, text); };
-    mag(BS_GROUPBOX, 8, 6, 314, 140, NOID, BTN, T(S_MAG_G_MAIN));
-    mag(CHK, 16, 20, 298, 12, SD_M_MASTER, BTN, T(S_MAG_MASTER));
-    mag(SS_LEFT, 16, 40, 130, 10, NOID, STC, T(S_MAG_RANGE));
-    mag(HEXEDIT_PLAIN | ES_NUMBER, 150, 38, 36, 12, SD_M_RANGE, EDT, L"");
-    mag(SS_LEFT, 192, 40, 60, 10, NOID, STC, L"(10 ~ 200)");
-    mag(SS_LEFT, 16, 58, 130, 10, NOID, STC, T(S_MAG_ZOOM));
-    mag(COMBO, 150, 56, 60, 120, SD_M_ZOOM, CMB, L"");
-    mag(SS_LEFT, 16, 76, 130, 10, NOID, STC, T(S_MAG_GAP));
-    mag(HEXEDIT_PLAIN | ES_NUMBER, 150, 74, 36, 12, SD_M_GAP, EDT, L"");
-    mag(SS_LEFT, 192, 76, 60, 10, NOID, STC, L"(0 ~ 200)");
-    mag(CHK, 16, 92, 298, 12, SD_M_AVOID, BTN, T(S_MAG_AVOID));
-    mag(SS_LEFT, 16, 112, 130, 10, NOID, STC, T(S_MAG_ALGO));
-    mag(COMBO, 150, 110, 160, 60, SD_M_ALGO, CMB, L"");
-    mag(SS_LEFT, 16, 130, 130, 10, NOID, STC, T(S_MAG_FPS));
-    mag(COMBO, 150, 128, 60, 60, SD_M_FPS, CMB, L"");
-    mag(BS_GROUPBOX, 8, 152, 314, 46, NOID, BTN, T(S_MAG_G_RESULT));
-    mag(SS_LEFT, 16, 166, 298, 28, SD_M_SIZE, STC, L"");
-    mag(BS_GROUPBOX, 8, 204, 314, 104, NOID, BTN, T(S_MAG_G_AID));
-    mag(CHK, 16, 218, 298, 12, SD_M_CROSS, BTN, T(S_MAG_CROSS));
-    mag(SS_LEFT, 30, 236, 116, 10, NOID, STC, T(S_MAG_CROSS_COLOR));
-    mag(HEXEDIT, 150, 234, 46, 12, SD_M_CROSSCOLOR, EDT, L"");
-    mag(WS_BORDER | SS_LEFT, 200, 234, 14, 12, SD_M_CROSSSW, STC, L"");
-    mag(SS_LEFT, 30, 254, 116, 10, NOID, STC, T(S_MAG_CROSS_WIDTH));
-    mag(COMBO, 150, 252, 60, 80, SD_M_CROSSW, CMB, L"");
-    mag(CHK, 16, 272, 298, 12, SD_M_INFO, BTN, T(S_MAG_INFO));
-    mag(CHK, 30, 290, 284, 12, SD_M_PICK, BTN, T(S_MAG_PICK));
-    mag(SS_LEFT, 8, 312, 314, 66, NOID, STC, T(S_MAG_NOTE));
+    mag(BS_GROUPBOX, 8, 6, 314, 125, NOID, BTN, T(S_MAG_G_MAIN));
+    mag(CHK, 16, 19, 298, 12, SD_M_MASTER, BTN, T(S_MAG_MASTER));
+    mag(SS_LEFT, 16, 36, 130, 10, NOID, STC, T(S_MAG_RANGE));
+    mag(HEXEDIT_PLAIN | ES_NUMBER, 150, 34, 36, 12, SD_M_RANGE, EDT, L"");
+    mag(SS_LEFT, 192, 36, 60, 10, NOID, STC, L"(10 ~ 200)");
+    mag(SS_LEFT, 16, 51, 130, 10, NOID, STC, T(S_MAG_ZOOM));
+    mag(COMBO, 150, 49, 60, 120, SD_M_ZOOM, CMB, L"");
+    mag(SS_LEFT, 16, 66, 130, 10, NOID, STC, T(S_MAG_GAP));
+    mag(HEXEDIT_PLAIN | ES_NUMBER, 150, 64, 36, 12, SD_M_GAP, EDT, L"");
+    mag(SS_LEFT, 192, 66, 60, 10, NOID, STC, L"(0 ~ 200)");
+    mag(CHK, 16, 79, 298, 12, SD_M_AVOID, BTN, T(S_MAG_AVOID));
+    mag(SS_LEFT, 16, 96, 130, 10, NOID, STC, T(S_MAG_ALGO));
+    mag(COMBO, 150, 94, 160, 60, SD_M_ALGO, CMB, L"");
+    mag(SS_LEFT, 16, 111, 130, 10, NOID, STC, T(S_MAG_FPS));
+    mag(COMBO, 150, 109, 60, 60, SD_M_FPS, CMB, L"");
+    mag(BS_GROUPBOX, 8, 134, 314, 44, SD_RES_MAG, BTN, T(S_MAG_G_RESULT));
+    mag(SS_LEFT, 16, 147, 298, 28, SD_M_SIZE, STC, L"");
+    mag(BS_GROUPBOX, 8, 181, 314, 94, NOID, BTN, T(S_MAG_G_AID));
+    mag(CHK, 16, 194, 298, 12, SD_M_CROSS, BTN, T(S_MAG_CROSS));
+    mag(SS_LEFT, 26, 211, 120, 10, NOID, STC, T(S_MAG_CROSS_COLOR));
+    mag(HEXEDIT, 150, 209, 46, 12, SD_M_CROSSCOLOR, EDT, L"");
+    mag(WS_BORDER | SS_LEFT, 200, 209, 14, 12, SD_M_CROSSSW, STC, L"");
+    mag(SS_LEFT, 26, 226, 120, 10, NOID, STC, T(S_MAG_CROSS_WIDTH));
+    mag(COMBO, 150, 224, 60, 80, SD_M_CROSSW, CMB, L"");
+    mag(CHK, 16, 239, 298, 12, SD_M_INFO, BTN, T(S_MAG_INFO));
+    mag(CHK, 16, 254, 298, 12, SD_M_PICK, BTN, T(S_MAG_PICK));
+    noteBox(SP_MAG, 8, 268, 314, 374, NOID, T(S_MAG_NOTE), SD_RES_MAG, SD_M_SIZE);
 
     // ---- 滑鼠鍵 ----
     auto mk = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_MK, st, x, y, cx, cy, id, cls, text); };
-    mk(BS_GROUPBOX, 8, 6, 314, 76, NOID, BTN, T(S_MK_G_MAIN));
+    mk(BS_GROUPBOX, 8, 6, 314, 74, NOID, BTN, T(S_MK_G_MAIN));
     mk(CHK, 16, 20, 298, 12, SD_K_MASTER, BTN, T(S_MK_MASTER));
     mk(SS_LEFT, 16, 40, 130, 10, NOID, STC, T(S_MK_KEYSET));
-    mk(COMBO, 150, 38, 160, 60, SD_K_SET, CMB, L"");
+    mk(COMBO, 154, 38, 156, 60, SD_K_SET, CMB, L"");
     mk(CHK, 16, 58, 298, 12, SD_K_GAMEONLY, BTN, T(S_MK_GAMEONLY));
-    mk(BS_GROUPBOX, 8, 88, 314, 96, NOID, BTN, T(S_MK_G_HOLD));
-    mk(SS_LEFT, 16, 104, 134, 10, NOID, STC, T(S_MK_HOLD_MS));
-    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 102, 44, 12, SD_K_HOLD, EDT, L"");
-    mk(SS_LEFT, 204, 104, 100, 10, NOID, STC, L"(50 ~ 2000)");
-    mk(SS_LEFT, 16, 120, 134, 10, NOID, STC, T(S_MK_START));
-    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 118, 44, 12, SD_K_START, EDT, L"");
-    mk(SS_LEFT, 204, 120, 100, 10, NOID, STC, L"(10 ~ 3000)");
-    mk(SS_LEFT, 16, 136, 134, 10, NOID, STC, T(S_MK_ACCEL));
-    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 134, 44, 12, SD_K_ACCEL, EDT, L"");
-    mk(SS_LEFT, 204, 136, 100, 10, NOID, STC, L"(0 ~ 20000)");
-    mk(SS_LEFT, 16, 152, 134, 10, NOID, STC, T(S_MK_MAX));
-    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 150, 44, 12, SD_K_MAX, EDT, L"");
-    mk(SS_LEFT, 204, 152, 100, 10, NOID, STC, L"(50 ~ 10000)");
-    mk(SS_LEFT, 16, 168, 134, 10, NOID, STC, T(S_MK_CURVE));
-    mk(COMBO, 154, 166, 90, 60, SD_K_CURVE, CMB, L"");
-    mk(BS_GROUPBOX, 8, 190, 314, 66, NOID, BTN, T(S_MK_G_MOD));
-    mk(CHK, 16, 204, 298, 12, SD_K_MODS, BTN, T(S_MK_MOD_ENABLE));
-    mk(SS_LEFT, 30, 224, 120, 10, NOID, STC, T(S_MK_SLOW));
-    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 222, 44, 12, SD_K_SLOW, EDT, L"");
-    mk(SS_LEFT, 204, 224, 100, 10, NOID, STC, L"(5 ~ 100)");
-    mk(SS_LEFT, 30, 240, 120, 10, NOID, STC, T(S_MK_FAST));
-    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 238, 44, 12, SD_K_FAST, EDT, L"");
-    mk(SS_LEFT, 204, 240, 100, 10, NOID, STC, L"(100 ~ 1000)");
-    mk(SS_LEFT, 8, 262, 314, 92, NOID, STC, T(S_MK_NOTE));
+    mk(BS_GROUPBOX, 8, 84, 314, 101, NOID, BTN, T(S_MK_G_HOLD));
+    mk(SS_LEFT, 16, 98, 134, 10, NOID, STC, T(S_MK_HOLD_MS));
+    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 96, 44, 12, SD_K_HOLD, EDT, L"");
+    mk(SS_LEFT, 204, 98, 100, 10, NOID, STC, L"(50 ~ 2000)");
+    mk(SS_LEFT, 16, 114, 134, 10, NOID, STC, T(S_MK_START));
+    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 112, 44, 12, SD_K_START, EDT, L"");
+    mk(SS_LEFT, 204, 114, 100, 10, NOID, STC, L"(10 ~ 3000)");
+    mk(SS_LEFT, 16, 130, 134, 10, NOID, STC, T(S_MK_ACCEL));
+    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 128, 44, 12, SD_K_ACCEL, EDT, L"");
+    mk(SS_LEFT, 204, 130, 100, 10, NOID, STC, L"(0 ~ 20000)");
+    mk(SS_LEFT, 16, 146, 134, 10, NOID, STC, T(S_MK_MAX));
+    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 144, 44, 12, SD_K_MAX, EDT, L"");
+    mk(SS_LEFT, 204, 146, 100, 10, NOID, STC, L"(50 ~ 10000)");
+    mk(SS_LEFT, 16, 164, 134, 10, NOID, STC, T(S_MK_CURVE));
+    mk(COMBO, 154, 162, 90, 60, SD_K_CURVE, CMB, L"");
+    mk(BS_GROUPBOX, 8, 189, 314, 70, NOID, BTN, T(S_MK_G_MOD));
+    mk(CHK, 16, 203, 298, 12, SD_K_MODS, BTN, T(S_MK_MOD_ENABLE));
+    mk(SS_LEFT, 26, 223, 124, 10, NOID, STC, T(S_MK_SLOW));
+    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 221, 44, 12, SD_K_SLOW, EDT, L"");
+    mk(SS_LEFT, 204, 223, 100, 10, NOID, STC, L"(5 ~ 100)");
+    mk(SS_LEFT, 26, 239, 124, 10, NOID, STC, T(S_MK_FAST));
+    mk(HEXEDIT_PLAIN | ES_NUMBER, 154, 237, 44, 12, SD_K_FAST, EDT, L"");
+    mk(SS_LEFT, 204, 239, 100, 10, NOID, STC, L"(100 ~ 1000)");
+    noteBox(SP_MK, 8, 262, 314, 354, NOID, T(S_MK_NOTE));
     mk(BS_PUSHBUTTON | WS_TABSTOP, 202, 358, 120, 14, SD_K_ADV, BTN, T(S_MK_ADV));   // 輸入方式進階設定：右下角，和進階頁的「返回」按鈕同一列
 
     // ---- 滑鼠鍵 (輸入方式) ----
@@ -17657,57 +18502,92 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     mkx(CHK | BS_MULTILINE, 16, 60, 298, 22, SD_X_LOOSE, BTN, T(S_MKX_LOOSE));
     mkx(SS_LEFT, 16, 90, 110, 10, NOID, STC, T(S_MKX_MOVE));
     mkx(COMBO, 130, 88, 180, 60, SD_X_MOVE, CMB, L"");
-    mkx(BS_GROUPBOX, 8, 116, 314, 34, NOID, BTN, T(S_MKX_G_DIAG));
+    mkx(BS_GROUPBOX, 8, 116, 314, 36, NOID, BTN, T(S_MKX_G_DIAG));
     mkx(CHK | BS_MULTILINE, 16, 130, 298, 12, SD_X_DEBUG, BTN, T(S_MKX_DEBUG));
-    mkx(SS_LEFT, 8, 156, 314, 196, NOID, STC, T(S_MKX_NOTE));
+    noteBox(SP_MKX, 8, 156, 314, 354, NOID, T(S_MKX_NOTE));
     mkx(BS_PUSHBUTTON | WS_TABSTOP, 8, 358, 120, 14, SD_X_BACK, BTN, T(S_MKX_BACK));   // 回到滑鼠鍵頁
 
     // ---- 畫面鏡像 ----
     auto mir = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_MIR, st, x, y, cx, cy, id, cls, text); };
     const DWORD COMBOEDIT = WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWN | CBS_AUTOHSCROLL;
     mir(CHK, 8, 6, 314, 12, SD_R_MASTER, BTN, T(S_MIR_MASTER));
-    mir(BS_GROUPBOX, 8, 20, 314, 60, NOID, BTN, T(S_MIR_G_GROUP));
-    mir(SS_LEFT, 16, 34, 60, 10, NOID, STC, T(S_IMG_SEL));
-    mir(COMBO, 80, 32, 150, 120, SD_R_SEL, CMB, L"");
-    mir(BS_PUSHBUTTON | WS_TABSTOP, 234, 31, 38, 14, SD_R_ADD, BTN, T(S_GRP_ADD));
-    mir(BS_PUSHBUTTON | WS_TABSTOP, 274, 31, 38, 14, SD_R_DEL, BTN, T(S_GRP_DEL));
-    mir(CHK, 16, 48, 130, 12, SD_R_ENABLE, BTN, T(S_IMG_ENABLE));
-    mir(SS_LEFT, 16, 64, 60, 10, NOID, STC, T(S_IMG_NAME));
-    mir(HEXEDIT_PLAIN, 80, 62, 232, 12, SD_R_NAME, EDT, L"");
-    mir(BS_GROUPBOX, 8, 82, 314, 54, NOID, BTN, T(S_MIR_G_SRC));
-    mir(SS_LEFT, 16, 96, 10, 10, NOID, STC, L"X");
-    mir(NUMEDIT, 28, 94, 48, 12, SD_R_SX, EDT, L"");
-    mir(SS_LEFT, 84, 96, 10, 10, NOID, STC, L"Y");
-    mir(NUMEDIT, 96, 94, 48, 12, SD_R_SY, EDT, L"");
-    mir(SS_LEFT, 156, 96, 14, 10, NOID, STC, T(S_MIR_W));
-    mir(NUMEDIT, 172, 94, 48, 12, SD_R_SW, EDT, L"");
-    mir(SS_LEFT, 228, 96, 14, 10, NOID, STC, T(S_MIR_H));
-    mir(NUMEDIT, 244, 94, 48, 12, SD_R_SH, EDT, L"");
-    mir(SS_LEFT, 16, 114, 62, 10, NOID, STC, T(S_MIR_SCALE_MODE));
-    mir(COMBO, 80, 112, 100, 60, SD_R_SCALEMODE, CMB, L"");
-    mir(BS_PUSHBUTTON | WS_TABSTOP, 196, 111, 118, 14, SD_R_EDIT, BTN, T(S_MIR_EDIT));
-    mir(BS_GROUPBOX, 8, 138, 314, 92, NOID, BTN, T(S_MIR_G_DST));
-    mir(SS_LEFT, 16, 154, 10, 10, NOID, STC, L"X");
-    mir(HEXEDIT_PLAIN, 28, 152, 48, 12, SD_R_DX, EDT, L"");
-    mir(SS_LEFT, 84, 154, 10, 10, NOID, STC, L"Y");
-    mir(HEXEDIT_PLAIN, 96, 152, 48, 12, SD_R_DY, EDT, L"");
-    mir(SS_LEFT, 16, 170, 62, 10, NOID, STC, T(S_MAG_ZOOM));
-    mir(COMBOEDIT, 80, 168, 60, 120, SD_R_ZOOM, CMB, L"");
-    mir(SS_LEFT, 16, 186, 62, 10, NOID, STC, T(S_MAG_ALGO));
-    mir(COMBO, 80, 184, 140, 60, SD_R_ALGO, CMB, L"");
-    mir(SS_LEFT, 16, 202, 62, 10, NOID, STC, T(S_IMG_OPACITY));
-    mir(COMBO, 80, 200, 60, 120, SD_R_OPACITY, CMB, L"");
-    mir(CHK, 16, 216, 90, 12, SD_R_TOPMOST, BTN, T(S_MIR_TOPMOST));
-    mir(CHK, 110, 216, 110, 12, SD_R_THROUGH, BTN, T(S_MIR_THROUGH));
-    mir(CHK, 224, 216, 90, 12, SD_R_BORDER, BTN, T(S_MIR_BORDER));
-    mir(BS_GROUPBOX, 8, 232, 314, 42, NOID, BTN, T(S_MIR_G_UPD));
-    mir(SS_LEFT, 16, 246, 60, 10, NOID, STC, T(S_MAG_FPS));
-    mir(COMBOEDIT, 80, 244, 60, 120, SD_R_FPS, CMB, L"");
-    mir(SS_LEFT, 146, 246, 80, 10, NOID, STC, L"(1 ~ 60)");
-    mir(CHK, 16, 260, 298, 12, SD_R_ONLYCHG, BTN, T(S_MIR_ONLYCHG));
-    mir(BS_GROUPBOX, 8, 276, 314, 44, NOID, BTN, T(S_MAG_G_RESULT));
-    mir(SS_LEFT, 16, 288, 298, 30, SD_R_INFO, STC, L"");
-    mir(SS_LEFT, 8, 324, 314, 48, NOID, STC, T(S_MIR_NOTE));
+    mir(BS_GROUPBOX, 8, 19, 314, 63, NOID, BTN, T(S_MIR_G_GROUP));
+    mir(SS_LEFT, 16, 33, 60, 10, NOID, STC, T(S_IMG_SEL));
+    mir(COMBO, 80, 31, 150, 120, SD_R_SEL, CMB, L"");
+    mir(BS_PUSHBUTTON | WS_TABSTOP, 234, 30, 38, 14, SD_R_ADD, BTN, T(S_GRP_ADD));
+    mir(BS_PUSHBUTTON | WS_TABSTOP, 274, 30, 38, 14, SD_R_DEL, BTN, T(S_GRP_DEL));
+    mir(CHK, 16, 47, 130, 12, SD_R_ENABLE, BTN, T(S_IMG_ENABLE));
+    mir(SS_LEFT, 16, 63, 60, 10, NOID, STC, T(S_IMG_NAME));
+    mir(HEXEDIT_PLAIN, 80, 61, 232, 12, SD_R_NAME, EDT, L"");
+    mir(BS_GROUPBOX, 8, 84, 314, 49, NOID, BTN, T(S_MIR_G_SRC));
+    mir(SS_LEFT, 16, 99, 10, 10, NOID, STC, L"X");
+    mir(NUMEDIT, 28, 97, 48, 12, SD_R_SX, EDT, L"");
+    mir(SS_LEFT, 84, 99, 10, 10, NOID, STC, L"Y");
+    mir(NUMEDIT, 96, 97, 48, 12, SD_R_SY, EDT, L"");
+    mir(SS_LEFT, 156, 99, 14, 10, NOID, STC, T(S_MIR_W));
+    mir(NUMEDIT, 172, 97, 48, 12, SD_R_SW, EDT, L"");
+    mir(SS_LEFT, 228, 99, 14, 10, NOID, STC, T(S_MIR_H));
+    mir(NUMEDIT, 244, 97, 48, 12, SD_R_SH, EDT, L"");
+    mir(SS_LEFT, 16, 115, 62, 10, NOID, STC, T(S_MIR_SCALE_MODE));
+    mir(COMBO, 80, 113, 100, 60, SD_R_SCALEMODE, CMB, L"");
+    mir(BS_PUSHBUTTON | WS_TABSTOP, 196, 112, 118, 14, SD_R_EDIT, BTN, T(S_MIR_EDIT));
+    mir(BS_GROUPBOX, 8, 135, 314, 92, NOID, BTN, T(S_MIR_G_DST));
+    mir(SS_LEFT, 16, 150, 10, 10, NOID, STC, L"X");
+    mir(HEXEDIT_PLAIN, 28, 148, 48, 12, SD_R_DX, EDT, L"");
+    mir(SS_LEFT, 84, 150, 10, 10, NOID, STC, L"Y");
+    mir(HEXEDIT_PLAIN, 96, 148, 48, 12, SD_R_DY, EDT, L"");
+    mir(SS_LEFT, 16, 165, 62, 10, NOID, STC, T(S_MAG_ZOOM));
+    mir(COMBOEDIT, 80, 163, 60, 120, SD_R_ZOOM, CMB, L"");
+    mir(SS_LEFT, 16, 180, 62, 10, NOID, STC, T(S_MAG_ALGO));
+    mir(COMBO, 80, 178, 140, 60, SD_R_ALGO, CMB, L"");
+    mir(SS_LEFT, 16, 195, 62, 10, NOID, STC, T(S_IMG_OPACITY));
+    mir(COMBO, 80, 193, 60, 120, SD_R_OPACITY, CMB, L"");
+    mir(CHK, 16, 207, 90, 12, SD_R_TOPMOST, BTN, T(S_MIR_TOPMOST));
+    mir(CHK, 110, 207, 110, 12, SD_R_THROUGH, BTN, T(S_MIR_THROUGH));
+    mir(CHK, 224, 207, 90, 12, SD_R_BORDER, BTN, T(S_MIR_BORDER));
+    mir(BS_GROUPBOX, 8, 229, 314, 47, NOID, BTN, T(S_MIR_G_UPD));
+    mir(SS_LEFT, 16, 244, 60, 10, NOID, STC, T(S_MAG_FPS));
+    mir(COMBOEDIT, 80, 242, 60, 120, SD_R_FPS, CMB, L"");
+    mir(SS_LEFT, 146, 244, 80, 10, NOID, STC, L"(1 ~ 60)");
+    mir(CHK, 16, 256, 298, 12, SD_R_ONLYCHG, BTN, T(S_MIR_ONLYCHG));
+    mir(BS_GROUPBOX, 8, 278, 314, 44, SD_RES_MIR, BTN, T(S_MAG_G_RESULT));
+    mir(SS_LEFT, 16, 291, 298, 30, SD_R_INFO, STC, L"");
+    noteBox(SP_MIR, 8, 302, 314, 374, NOID, T(S_MIR_NOTE), SD_RES_MIR, SD_R_INFO);
+
+    // ---- 染色小幫手 ----
+    auto dye = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_DYE, st, x, y, cx, cy, id, cls, text); };
+    dye(BS_GROUPBOX, 8, 6, 314, 116, NOID, BTN, T(S_DYE_G_KEYS));
+    static const int dyeKeyText[4] = { S_DYE_START, S_DYE_PREV, S_DYE_NEXT, S_DYE_STOP };
+    for (int i = 0; i < 4; ++i) {
+        dye(SS_LEFT, 16, 20 + i * 16, 134, 10, NOID, STC, T(dyeKeyText[i]));
+        dye(COMBO, 154, 18 + i * 16, 90, 120, (WORD)(SD_D_KEY0 + i), CMB, L"");
+    }
+    dye(CHK, 16, 82, 298, 12, SD_D_BLOCK, BTN, T(S_DYE_BLOCK));
+    dye(BS_PUSHBUTTON | WS_TABSTOP, 16, 98, 140, 14, SD_D_RESET, BTN, T(S_DYE_KEYRESET));
+    dye(BS_GROUPBOX, 8, 126, 314, 34, NOID, BTN, T(S_DYE_G_MOVE));
+    dye(SS_LEFT, 16, 140, 134, 10, NOID, STC, T(S_DYE_MOVE));
+    dye(COMBO, 154, 138, 156, 60, SD_D_MOVE, CMB, L"");
+    // 座標：兩欄 (左欄標籤 + 輸入框、右欄標籤 + 輸入框)，輸入框大小一致
+    // 按鈕座標：一個分類框，裡面分「部位按鈕」「選擇顏色按鈕」兩段 (小標題用文字)，兩欄 (左欄標籤 + 輸入框、右欄標籤 + 輸入框)，輸入框大小一致
+    dye(BS_GROUPBOX, 8, 164, 314, 120, NOID, BTN, T(S_DYE_G_BTNS));
+    dye(SS_LEFT, 16, 178, 290, 10, NOID, STC, T(S_DYE_G_PART));
+    dye(SS_LEFT, 24, 194, 80, 10, NOID, STC, T(S_DYE_PX0));
+    dye(HEXEDIT_PLAIN, 106, 192, 44, 12, (WORD)SD_D_GEO0, EDT, L"");
+    dye(SS_LEFT, 172, 194, 62, 10, NOID, STC, T(S_DYE_PY0));
+    dye(HEXEDIT_PLAIN, 238, 192, 44, 12, (WORD)SD_D_GEO2, EDT, L"");
+    dye(SS_LEFT, 24, 210, 80, 10, NOID, STC, T(S_DYE_PX1));
+    dye(HEXEDIT_PLAIN, 106, 208, 44, 12, (WORD)SD_D_GEO1, EDT, L"");
+    dye(SS_LEFT, 172, 210, 62, 10, NOID, STC, T(S_DYE_PDY));
+    dye(HEXEDIT_PLAIN, 238, 208, 44, 12, (WORD)SD_D_GEO3, EDT, L"");
+    dye(SS_LEFT, 16, 226, 290, 10, NOID, STC, T(S_DYE_G_SEL));
+    dye(SS_LEFT, 24, 242, 80, 10, NOID, STC, L"X");
+    dye(HEXEDIT_PLAIN, 106, 240, 44, 12, (WORD)SD_D_GEO4, EDT, L"");
+    dye(SS_LEFT, 172, 242, 62, 10, NOID, STC, L"Y");
+    dye(HEXEDIT_PLAIN, 238, 240, 44, 12, (WORD)SD_D_GEO5, EDT, L"");
+    dye(BS_PUSHBUTTON | WS_TABSTOP, 16, 258, 140, 14, SD_D_GEORESET, BTN, T(S_DYE_GEORESET));
+    dye(BS_PUSHBUTTON | WS_TABSTOP, 172, 258, 140, 14, SD_D_GEOEDIT, BTN, T(S_MIR_EDIT));
+    noteBox(SP_DYE, 8, 288, 314, 354, NOID, T(S_DYE_KEYNOTE));
+    dye(SS_LEFT, 8, 359, 314, 10, SD_D_HIDENOTE, STC, DyeHiddenNote());   // 紅字提示：從小幫手的齒輪開設定、小幫手被暫時隱藏時才有文字
 
     // ---- 其他 ----
     auto oth = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_OTHER, st, x, y, cx, cy, id, cls, text); };
@@ -17720,11 +18600,11 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     auto abt = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_ABOUT, st, x, y, cx, cy, id, cls, text); };
     std::wstring verText = L"Mabinogi Client Manager  v" APP_VERSION_WSTR;
     const DWORD LOGEDIT = ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | ES_AUTOHSCROLL | WS_VSCROLL | WS_HSCROLL | WS_BORDER | WS_TABSTOP;
-    abt(BS_GROUPBOX, 8, 6, 314, 180, NOID, BTN, T(S_ABOUT_GROUP));
+    abt(BS_GROUPBOX, 8, 6, 314, 182, NOID, BTN, T(S_ABOUT_GROUP));
     abt(SS_LEFT, 14, 18, 302, 10, NOID, STC, verText.c_str());
     abt(SS_LEFT | SS_NOTIFY, 14, 29, 175, 10, AB_LINK, STC, APP_URL_WSTR);   // 版本號下一行：GitHub 連結 (點了開啟網址)
-    abt(SS_LEFT, 14, 44, 302, 138, NOID, STC, T(S_ABOUT_TEXT));
-    abt(BS_GROUPBOX, 8, 190, 314, 170, NOID, BTN, T(S_MON_DEBUG));
+    abt(SS_LEFT, 14, 44, 302, 134, NOID, STC, T(S_ABOUT_TEXT));
+    abt(BS_GROUPBOX, 8, 190, 314, 178, NOID, BTN, T(S_MON_DEBUG));
     abt(LOGEDIT, 14, 202, 302, 138, AB_LOG, EDT, L"");
     abt(BS_PUSHBUTTON | WS_TABSTOP, 14, 344, 50, 14, AB_COPY, BTN, T(S_DLG_COPY));
     abt(BS_PUSHBUTTON | WS_TABSTOP, 68, 344, 64, 14, AB_PAUSE, BTN, T(S_DLG_STOP_UPDATE));
@@ -17760,9 +18640,15 @@ static void ShowSettingsDialog(int page = -1) {
     ctx.linkFont = NULL;
     ctx.paused = false;
     ctx.reopen = false;
+    ctx.hasPos = false;
+    ctx.keep = false;
     if (!g_dragListMsg) g_dragListMsg = RegisterWindowMessageW(L"commctrl_DragListMsg");
     if (!g_msgTaskbarBtn) g_msgTaskbarBtn = RegisterWindowMessageW(L"TaskbarButtonCreated");
     g_monDlgOpen = true;
+    DyeHideForSettings();
+    g_magBack = g_mag;
+    g_mkBack = g_mk;
+    INT_PTR dlgResult = IDCANCEL;
     for (;;) {
         ctx.monBase = CaptureOv();
         ctx.base = CaptureSetVals();
@@ -17773,14 +18659,3051 @@ static void ShowSettingsDialog(int page = -1) {
         std::vector<WORD> t;
         BuildSettingsTemplate(t, &ctx);
         INT_PTR r = DialogBoxIndirectParamW(g_hInst, (LPCDLGTEMPLATEW)t.data(), g_hWnd, SettingsDlgProc, (LPARAM)&ctx);
+        dlgResult = r;
         if (!(r == IDRETRY && ctx.reopen)) break;
     }
     g_monDlgOpen = false;
+    DyeShowAfterSettings();
     g_monPreview = false;
+    if (dlgResult != IDOK) {   // 取消：放大鏡 / 滑鼠鍵回復成上次套用的內容
+        g_mag = g_magBack;
+        g_mk = g_mkBack;
+        MagSync();
+        MkSync();
+    }
     g_mirPreview = false;
     MirUpdateVisibility();
     g_ovDebug = false;
     OverlayRefresh();   // 關閉後依「只在遊戲前景時顯示」等設定重新判斷
+}
+
+// ---------------------------------------------------------------------------
+//  染色小幫手：在遊戲的染色視窗中，找出色盤上「取樣點剛好落在目標顏色」的游標位置。
+//
+//  流程 (按 Home 或視窗上的「開始」)：
+//   1. 擷取遊戲客戶區，找 256x256 的 1 px 黑框 (色盤，內部 254x254)。
+//   2. 游標移到色盤外，等畫面穩定後擷取「乾淨的色盤」(沒有取樣標記)。
+//   3. 游標移到色盤中心再擷取：遊戲會在 5 (或 1) 個取樣點畫出「3x3 放大預覽框」(24x24，
+//      白框 + 黑框 + 3x3 格，中心格外圍再加一圈白框)，框的左上角 +(-6, +29) 就是取樣點。
+//      每個取樣點都用「預覽框 3x3 格的顏色 = 乾淨色盤上該點的 3x3 鄰域」驗證。
+//      偏移 = 取樣點 - 游標 (各點都獨立量測，不假設其中一點就是游標)。
+//   4. 對色盤上每個游標位置，由各偏移取出取樣色與目標色比對，依符合數排序。
+//   5. 把游標移到結果位置；移動後再讀一次預覽框的實際取樣色來驗證。
+//  座標一律以遊戲客戶區為基準，只在擷取與移動游標時換算成螢幕座標。
+// ---------------------------------------------------------------------------
+enum { DYE_MODE_NORMAL = 0, DYE_MODE_NEAR = 1, DYE_MODE_AUTO = 2 };
+static const int kDyeWheel = 254;       // 色盤內部大小 (外框 256)
+static const int kDyeBox = 24;          // 取樣預覽框大小
+static const int kDyeMaxHits = 100;       // 搜尋結果只保留最符合的筆數
+static const int kDyeAuto = -32768;     // 視窗位置：自動 (遊戲所在螢幕的正中間)
+static const double kDyeNearFixedRGB = 20.0;   // 「最多接近色」使用的固定距離 (歐式距離；其他公式由它換算)
+static const int kDyeSlots = 10;        // 歷史色的數量
+static const int kDyeFavN = 11;         // 常用色的數量
+
+struct DyeCfg {
+    int mode;            // 0 一般 / 1 近似 / 2 自動挑選
+    int count;           // 取樣點數：1 (單一選色) 或 5 (五色選色)
+    int target;          // 目標顏色 0xRRGGBB
+    int fav[kDyeFavN];   // 常用色
+    int hist[kDyeSlots]; // 歷史色 (最新的在前面)
+    int histN;           // 歷史色的數量
+    int nearMode;        // 近似模式：0 最近似結果 / 1 最多接近色 / 2 自訂接近色
+    int nearDist;        // 自訂接近色的距離 (以歐式距離表示，1 ~ 100)；Redmean = 距離 x √3，Lab ΔE = 距離 / 4.5
+    int nearNeed;        // 自訂接近色：至少要有幾個取樣點接近 (2..4，單一選色時不適用)
+    int autoPart;        // 自動挑選換色盤時點的部位：0..5 = A..F
+    int autoNeed;        // 自動挑選至少要有幾個取樣點符合 (2..4)
+    int autoClick;       // 符合後自動點擊色盤
+    int autoMaxTry;      // 自動挑選最多重試幾次 (0 = 無限)
+    int moveMode;        // 游標移動：0 = SetCursorPos，1 = SendInput
+    int nearAlgo;        // 近似模式的色差算法：0 = RGB 歐氏距離，1 = redmean，2 = Lab ΔE (CIEDE2000)
+        int partX0, partX1, partY0, partDY;   // 部位按鈕中心 (相對色盤內部左上角)
+    int selX, selY;      // 「選擇顏色」按鈕中心 (相對色盤內部左上角)
+    int winX, winY;      // 視窗位置 (kDyeAuto = 自動置中)
+};
+static DyeCfg g_dye;
+static int DyeMoveGet() { return g_dye.moveMode; }
+static void DyeMoveSet(int v) { g_dye.moveMode = v; }
+static void DyeGeoGet(int v[6]) {
+    v[0] = g_dye.partX0; v[1] = g_dye.partX1; v[2] = g_dye.partY0; v[3] = g_dye.partDY; v[4] = g_dye.selX; v[5] = g_dye.selY;
+}
+static void DyeGeoSet(int i, int val) {
+    int* p[6] = { &g_dye.partX0, &g_dye.partX1, &g_dye.partY0, &g_dye.partDY, &g_dye.selX, &g_dye.selY };
+    *p[i] = val;
+}
+static const int kDyeFavDef[kDyeFavN] = { 0xFFFFFF, 0x000000, 0x808080, 0xFF0000, 0xFF8000, 0xFFFF00, 0x00FF00, 0x00A2E8, 0x0000FF, 0x4B0082, 0x8F00FF };
+
+struct DyeImg {
+    int w, h;
+    std::vector<unsigned> px;
+    DyeImg() : w(0), h(0) {}
+    unsigned at(int x, int y) const { return px[(size_t)y * w + x] & 0xFFFFFFu; }
+};
+
+struct DyeOff { int dx, dy; };
+struct DyeHit { short x, y; unsigned char accord; int score; };
+
+struct DyeState {
+    bool valid;
+    int wx, wy;                  // 色盤內部左上角 (客戶區座標)
+    DyeImg base;                 // 乾淨色盤 254x254
+    std::vector<DyeOff> offs;    // 各取樣點相對游標的偏移 (順序同遊戲下方的 1~5)
+    std::vector<DyeHit> hits;
+    int idx;
+    unsigned cur[5];             // 目前位置各取樣點的顏色
+    int curN;
+    DyeState() : valid(false), wx(0), wy(0), idx(0), curN(0) { for (int i = 0; i < 5; ++i) cur[i] = 0; }
+};
+static DyeState g_dyeSt;
+
+static HWND g_dyeWnd = NULL;
+static HHOOK g_dyeHook = NULL;
+static HFONT g_dyeFont = NULL, g_dyeFontS = NULL;
+static HWND g_dyeEdit = NULL, g_dyeEdit2 = NULL;
+static int g_dyeDpi = 96;
+static bool g_dyeSetEdit = false;
+static HANDLE g_dyeThread = NULL;
+static std::atomic<bool> g_dyeBusy(false);
+static std::atomic<bool> g_dyeCancel(false);
+static int g_dyeCmd = 0;                 // 1 = 開始 / 2 = 下一個 / 3 = 上一個
+static std::mutex g_dyeMx;
+struct DyeMsg { int id, a, b, c, d; };   // 字串編號 + 數字參數：顯示時才依目前語言組成文字
+static std::vector<DyeMsg> g_dyeStatus;
+static bool g_dyeKeyDown[256];
+static std::wstring g_dyeMonitor;        // 小幫手視窗所在螢幕的裝置名稱 (空白 = 主螢幕)
+static bool g_dyePlaced = false;         // 這次動作是否把游標放到了結果的位置
+static bool g_dyeClicked = false;        // 這次動作是否已經自動點擊 (顏色已選好)
+static HWND g_dyeTipWnd = NULL;          // 色塊的提示視窗
+static int g_dyeTipId = 0;               // 目前滑鼠停在哪個按鈕上
+static wchar_t g_dyeTipText[400];
+static bool g_dyeTrack = false;          // 是否正在追蹤滑鼠離開
+static WNDPROC g_dyeEditProc = NULL;     // 輸入框原本的視窗程序 (子類別化)
+static int g_dyeFavOld[kDyeFavN];       // 右鍵存入常用色前的舊顏色 (只放在記憶體，用來還原誤存)
+static bool g_dyeFavOldValid[kDyeFavN];
+static int g_dyeStatH = 0;               // 狀態區高度 (像素)
+static const UINT WM_DYE_STATUS = WM_APP + 71;
+static const UINT WM_DYE_KEY = WM_APP + 72;
+
+// ---- 設定 ----
+static std::wstring DyeTrim(const std::wstring& s) {
+    size_t a = 0, b = s.size();
+    while (a < b && (s[a] == L' ' || s[a] == L'\t')) ++a;
+    while (b > a && (s[b - 1] == L' ' || s[b - 1] == L'\t')) --b;
+    return s.substr(a, b - a);
+}
+
+// 以逗號分隔的 6 位 16 進位顏色清單；回傳解析出的數量
+static int DyeParseList(const std::wstring& s, int* out, int maxN) {
+    int n = 0;
+    size_t i = 0;
+    while (n < maxN && i <= s.size()) {
+        size_t j = s.find(L',', i);
+        if (j == std::wstring::npos) j = s.size();
+        std::wstring tok = DyeTrim(s.substr(i, j - i));
+        unsigned v;
+        if (!tok.empty() && ParseHex6(tok.c_str(), &v)) out[n++] = (int)(v & 0xFFFFFF);
+        if (j >= s.size()) break;
+        i = j + 1;
+    }
+    return n;
+}
+
+static std::wstring DyeJoinList(const int* a, int n) {
+    std::wstring r;
+    for (int i = 0; i < n; ++i) {
+        if (i) r += L",";
+        r += Hex6((unsigned)a[i]);
+    }
+    return r;
+}
+
+static void DyeLoadSettings() {
+    ZeroMemory(g_dyeKeyDown, sizeof(g_dyeKeyDown));
+    ZeroMemory(g_dyeKeyEat, sizeof(g_dyeKeyEat));
+    g_dye.mode = IniInt(L"DyeMode", 0, 0, 2);
+    g_dye.count = IniInt(L"DyeCount", 5, 1, 5) == 1 ? 1 : 5;
+    g_dye.target = (int)IniColor(L"DyeTarget", 0xFFFFFFu);
+    int fav[kDyeFavN];
+    int nf = DyeParseList(IniStrS(L"Settings", L"DyeFavorite", 400), fav, kDyeFavN);
+    for (int i = 0; i < kDyeFavN; ++i) g_dye.fav[i] = i < nf ? fav[i] : kDyeFavDef[i];
+    g_dye.histN = DyeParseList(IniStrS(L"Settings", L"DyeHistory", 400), g_dye.hist, kDyeSlots);
+    for (int i = g_dye.histN; i < kDyeSlots; ++i) g_dye.hist[i] = -1;
+    g_dye.nearMode = IniInt(L"DyeNearMode", 0, 0, 2);
+    g_dye.nearDist = IniInt(L"DyeNearDist", 20, 1, 100);
+    g_dye.nearNeed = IniInt(L"DyeNearNeed", 2, 2, 4);
+    if (g_dye.count == 1) {   // 單一選色：沒有自動挑選，近似模式也沒有「最多接近色」
+        if (g_dye.mode == DYE_MODE_AUTO) g_dye.mode = DYE_MODE_NORMAL;
+        if (g_dye.nearMode == 1) g_dye.nearMode = 0;
+    }
+    g_dye.autoPart = IniInt(L"DyeAutoPart", 0, 0, 5);
+    g_dye.autoNeed = IniInt(L"DyeAutoNeed", 2, 2, 4);
+    g_dye.autoClick = IniInt(L"DyeAutoClick", 0, 0, 1);
+    g_dye.autoMaxTry = IniInt(L"DyeAutoMaxTry", 30, 0, 999);
+    g_dye.moveMode = IniInt(L"DyeMoveMode", 1, 0, 1);
+    g_dye.nearAlgo = IniInt(L"DyeNearAlgo", 0, 0, 2);
+    g_dyeKey[0] = IniInt(kDyeKeyIni[0], kDyeKeyDef[0], 1, 254);
+    g_dyeKey[1] = IniInt(kDyeKeyIni[1], kDyeKeyDef[1], 1, 254);
+    g_dyeKey[2] = IniInt(kDyeKeyIni[2], kDyeKeyDef[2], 1, 254);
+    g_dyeKey[3] = IniInt(kDyeKeyIni[3], kDyeKeyDef[3], 1, 254);
+    g_dyeKeyBlock = IniInt(L"DyeKeyBlock", 0, 0, 1);
+    g_dye.partX0 = IniInt(kDyeGeoIni[0], kDyeGeoDef[0], kDyeGeoLo[0], kDyeGeoHi[0]);
+    g_dye.partX1 = IniInt(kDyeGeoIni[1], kDyeGeoDef[1], kDyeGeoLo[1], kDyeGeoHi[1]);
+    g_dye.partY0 = IniInt(kDyeGeoIni[2], kDyeGeoDef[2], kDyeGeoLo[2], kDyeGeoHi[2]);
+    g_dye.partDY = IniInt(kDyeGeoIni[3], kDyeGeoDef[3], kDyeGeoLo[3], kDyeGeoHi[3]);
+    g_dye.selX = IniInt(kDyeGeoIni[4], kDyeGeoDef[4], kDyeGeoLo[4], kDyeGeoHi[4]);
+    g_dye.selY = IniInt(kDyeGeoIni[5], kDyeGeoDef[5], kDyeGeoLo[5], kDyeGeoHi[5]);
+    g_dyeMonitor = IniStrS(L"Settings", L"DyeMonitor", 64);
+    g_dye.winX = IniInt(L"DyeWindowX", kDyeAuto, kDyeAuto, 32767);
+    g_dye.winY = IniInt(L"DyeWindowY", kDyeAuto, kDyeAuto, 32767);
+}
+
+static void DyeSaveAll() {
+    SaveInt(L"DyeMode", g_dye.mode);
+    SaveInt(L"DyeCount", g_dye.count);
+    SaveString(L"DyeTarget", Hex6((unsigned)g_dye.target));
+    SaveString(L"DyeFavorite", DyeJoinList(g_dye.fav, kDyeFavN));
+    SaveString(L"DyeHistory", DyeJoinList(g_dye.hist, g_dye.histN));
+    SaveInt(L"DyeNearMode", g_dye.nearMode);
+    SaveInt(L"DyeNearDist", g_dye.nearDist);
+    SaveInt(L"DyeNearNeed", g_dye.nearNeed);
+    SaveInt(L"DyeAutoPart", g_dye.autoPart);
+    SaveInt(L"DyeAutoNeed", g_dye.autoNeed);
+    SaveInt(L"DyeAutoClick", g_dye.autoClick);
+    SaveInt(L"DyeAutoMaxTry", g_dye.autoMaxTry);
+}
+
+static void DyeStatusSet(const std::vector<DyeMsg>& m) {
+    {
+        std::lock_guard<std::mutex> lk(g_dyeMx);
+        g_dyeStatus = m;
+    }
+    if (g_dyeWnd) PostMessageW(g_dyeWnd, WM_DYE_STATUS, 0, 0);
+}
+
+// id < 0 = 清除 (回到初始訊息)
+static void DyeStatus(int id, int a = 0, int b = 0, int c = 0, int d = 0) {
+    std::vector<DyeMsg> m;
+    if (id >= 0) {
+        DyeMsg x = { id, a, b, c, d };
+        m.push_back(x);
+    }
+    DyeStatusSet(m);
+}
+
+static std::wstring DyeFmt(const wchar_t* fmt, int a = 0, int b = 0, int c = 0, int d = 0) {
+    wchar_t buf[512];
+    wsprintfW(buf, fmt, a, b, c, d);
+    return buf;
+}
+
+// 目前的狀態文字 (依目前語言)
+static std::wstring DyeStatusText() {
+    std::vector<DyeMsg> m;
+    {
+        std::lock_guard<std::mutex> lk(g_dyeMx);
+        m = g_dyeStatus;
+    }
+    std::wstring r;
+    for (size_t i = 0; i < m.size(); ++i) r += DyeFmt(T(m[i].id), m[i].a, m[i].b, m[i].c, m[i].d);
+    if (r.empty()) r = T(S_DYE_READY);
+    static const wchar_t* const token[4] = { L"{start}", L"{prev}", L"{next}", L"{stop}" };
+    for (int i = 0; i < 4; ++i) {   // 代號換成目前設定的按鍵名稱
+        const std::wstring name = DyeKeyName(g_dyeKey[i]);
+        for (size_t p = r.find(token[i]); p != std::wstring::npos; p = r.find(token[i], p + name.size())) r.replace(p, wcslen(token[i]), name);
+    }
+    return r;
+}
+
+static void DyeHex(int rgb, wchar_t* out /* >= 8 */) {
+    wsprintfW(out, L"#%02X%02X%02X", (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
+}
+
+static bool DyeParseHex(const wchar_t* s, int* rgb) {
+    unsigned v;
+    if (!ParseHex6(s, &v)) return false;
+    *rgb = (int)(v & 0xFFFFFF);
+    return true;
+}
+
+static void DyePushHistory(int rgb) {
+    int tmp[kDyeSlots];
+    int n = 0;
+    tmp[n++] = rgb;
+    for (int i = 0; i < g_dye.histN && n < kDyeSlots; ++i)
+        if (g_dye.hist[i] != rgb) tmp[n++] = g_dye.hist[i];
+    for (int i = 0; i < kDyeSlots; ++i) g_dye.hist[i] = i < n ? tmp[i] : -1;
+    g_dye.histN = n;
+}
+
+// ---- 擷取 / 輸入 ----
+static bool DyeGrab(int sx, int sy, int w, int h, DyeImg& out) {
+    if (w <= 0 || h <= 0) return false;
+    HDC sdc = GetDC(NULL);
+    if (!sdc) return false;
+    HDC mdc = CreateCompatibleDC(sdc);
+    BITMAPINFO bi;
+    ZeroMemory(&bi, sizeof(bi));
+    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bi.bmiHeader.biWidth = w;
+    bi.bmiHeader.biHeight = -h;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    void* bits = NULL;
+    HBITMAP dib = CreateDIBSection(sdc, &bi, DIB_RGB_COLORS, &bits, NULL, 0);
+    bool ok = false;
+    if (mdc && dib && bits) {
+        HGDIOBJ old = SelectObject(mdc, dib);
+        ok = BitBlt(mdc, 0, 0, w, h, sdc, sx, sy, SRCCOPY) != 0;
+        SelectObject(mdc, old);
+        if (ok) {
+            out.w = w;
+            out.h = h;
+            out.px.assign((const unsigned*)bits, (const unsigned*)bits + (size_t)w * h);
+        }
+    }
+    if (dib) DeleteObject(dib);
+    if (mdc) DeleteDC(mdc);
+    ReleaseDC(NULL, sdc);
+    return ok;
+}
+
+static bool DyeSleep(DWORD ms) {
+    DWORD t = GetTickCount();
+    while (GetTickCount() - t < ms) {
+        if (g_dyeCancel) return false;
+        Sleep(10);
+    }
+    return !g_dyeCancel;
+}
+
+// 等畫面穩定 (連續兩次擷取相同)；逾時就用最後一張
+// cmp 有指定時，只用這個範圍判斷是否穩定 (範圍外可能是半透明介面後面一直在動的遊戲畫面)
+static bool DyeSameImg(const DyeImg& a, const DyeImg& b, const RECT* cmp) {
+    if (!cmp) return a.px == b.px;
+    for (int y = cmp->top; y < cmp->bottom; ++y)
+        if (memcmp(&a.px[(size_t)y * a.w + cmp->left], &b.px[(size_t)y * b.w + cmp->left], (size_t)(cmp->right - cmp->left) * sizeof(unsigned)) != 0) return false;
+    return true;
+}
+
+static bool DyeGrabStable(int sx, int sy, int w, int h, DyeImg& out, DWORD minDelay, DWORD timeout, const RECT* cmp = NULL) {
+    if (!DyeSleep(minDelay)) return false;
+    DyeImg a;
+    if (!DyeGrab(sx, sy, w, h, a)) return false;
+    DWORD t0 = GetTickCount();
+    for (;;) {
+        if (!DyeSleep(40)) return false;
+        DyeImg b;
+        if (!DyeGrab(sx, sy, w, h, b)) return false;
+        if (DyeSameImg(a, b, cmp) || GetTickCount() - t0 > timeout) {
+            out = b;
+            return true;
+        }
+        a = b;
+    }
+}
+
+static void DyeMove(int x, int y) {
+    if (g_dye.moveMode == 1) {   // 用 SendInput 產生真正的滑鼠移動事件 (遊戲才會更新取樣標記)
+        int vx = GetSystemMetrics(SM_XVIRTUALSCREEN), vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
+        int vw = GetSystemMetrics(SM_CXVIRTUALSCREEN), vh = GetSystemMetrics(SM_CYVIRTUALSCREEN);
+        if (vw > 0 && vh > 0) {
+            int ax = std::max(vx, std::min(vx + vw - 1, x)), ay = std::max(vy, std::min(vy + vh - 1, y));
+            INPUT in;
+            ZeroMemory(&in, sizeof(in));
+            in.type = INPUT_MOUSE;
+            in.mi.dx = (LONG)(((long long)(ax - vx) * 65536 + vw - 1) / vw);
+            in.mi.dy = (LONG)(((long long)(ay - vy) * 65536 + vh - 1) / vh);
+            in.mi.dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
+            SendInput(1, &in, sizeof(INPUT));
+            Sleep(15);
+        }
+    }
+    // 絕對座標換算會有 1 px 的誤差，而取樣是逐像素的：最後用 SetCursorPos 修正到精確的位置
+    for (int i = 0; i < 3; ++i) {
+        POINT p;
+        if (GetCursorPos(&p) && p.x == x && p.y == y) break;
+        SetCursorPos(x, y);
+        Sleep(10);
+    }
+}
+
+// 把視窗帶到前景 (先接上目前前景視窗的輸入執行緒，才不會被系統擋下)
+static void DyeFocusWindow(HWND h) {
+    if (!h || !IsWindow(h)) return;
+    if (IsIconic(h)) ShowWindow(h, SW_RESTORE);
+    HWND fg = GetForegroundWindow();
+    if (fg == h) return;
+    DWORD myTid = GetCurrentThreadId(), fgTid = fg ? GetWindowThreadProcessId(fg, NULL) : 0;
+    bool att = fgTid && fgTid != myTid && AttachThreadInput(myTid, fgTid, TRUE);
+    SetForegroundWindow(h);
+    if (att) AttachThreadInput(myTid, fgTid, FALSE);
+}
+
+static void DyeClickHere() {
+    INPUT in;
+    ZeroMemory(&in, sizeof(in));
+    in.type = INPUT_MOUSE;
+    in.mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
+    SendInput(1, &in, sizeof(INPUT));
+    Sleep(50);
+    in.mi.dwFlags = MOUSEEVENTF_LEFTUP;
+    SendInput(1, &in, sizeof(INPUT));
+}
+
+static void DyeClickAt(int x, int y) {
+    DyeMove(x, y);
+    DyeSleep(100);
+    DyeClickHere();
+    DyeSleep(150);
+}
+
+// 小幫手視窗是否蓋住了螢幕上的某個區域
+static bool DyeWindowCovers(const RECT& screenRect) {
+    if (!g_dyeWnd || !IsWindowVisible(g_dyeWnd)) return false;
+    RECT wr, ir;
+    if (!GetWindowRect(g_dyeWnd, &wr)) return false;
+    return IntersectRect(&ir, &wr, &screenRect) != 0;
+}
+
+// ---- 偵測 ----
+// 找色盤：256x256 的 1 px 純黑框。回傳內部左上角 (客戶區座標)
+static bool DyeFindWheel(const DyeImg& im, int* ox, int* oy) {
+    const int W = im.w, H = im.h;
+    if (W < 258 || H < 258) return false;
+    std::vector<unsigned short> hr((size_t)W * H), vr((size_t)W * H);
+    for (int y = H - 1; y >= 0; --y) {
+        for (int x = W - 1; x >= 0; --x) {
+            size_t i = (size_t)y * W + x;
+            unsigned p = im.px[i];
+            bool k = ((p >> 16) & 255) <= 1 && ((p >> 8) & 255) <= 1 && (p & 255) <= 1;
+            hr[i] = k ? (unsigned short)(std::min(65000, (x + 1 < W ? (int)hr[i + 1] : 0) + 1)) : 0;
+            vr[i] = k ? (unsigned short)(std::min(65000, (y + 1 < H ? (int)vr[i + W] : 0) + 1)) : 0;
+        }
+    }
+    for (int y = 0; y + 256 <= H; ++y) {
+        for (int x = 0; x + 256 <= W; ++x) {
+            size_t i = (size_t)y * W + x;
+            if (hr[i] < 256 || vr[i] < 256) continue;
+            if (hr[(size_t)(y + 255) * W + x] < 256 || vr[(size_t)y * W + x + 255] < 256) continue;
+            // 內部不能整片都是黑的
+            unsigned c1 = im.at(x + 1, y + 1), c2 = im.at(x + 128, y + 128), c3 = im.at(x + 200, y + 60);
+            if (c1 == 0 && c2 == 0 && c3 == 0) continue;
+            *ox = x + 1;
+            *oy = y + 1;
+            return true;
+        }
+    }
+    return false;
+}
+
+// ---------------------------------------------------------------------------
+//  在畫面上編輯：設定部位按鈕 (DyePart) 與「選擇顏色」按鈕 (DyeSel) 的座標
+//  一個涵蓋所有螢幕的分層視窗：深色半透明背景 (框內挖洞，看得到遊戲)，畫面上有三個框：
+//    綠框 = 色盤 (只用來對位，不儲存)；藍框 1 = 部位按鈕 (X0 / X1 / Y0 / DY)；藍框 2 = 選擇顏色按鈕 (SelX / SelY)
+//  座標都相對色盤內部左上角。橫幅、按鈕、標籤都是自己畫、自己處理點擊 (遠端桌面也能正常顯示)。
+// ---------------------------------------------------------------------------
+static const int kDyeEdMargin = 10;   // 線距離所屬藍框邊緣至少幾像素
+static const int kDyeEdRing = 3;      // 框線粗細 (畫在範圍外側，範圍內部不被蓋住)
+static const int kDyeEdTol = 4;       // 點選框線 / 線的容許範圍
+
+struct DyeEdRect { int l, t, r, b; };   // [l, r) x [t, b)，相對色盤內部左上角
+
+static bool g_dyeEditing = false;
+static bool g_dyeEdClassReg = false;
+static HWND g_dyeEdWnd = NULL;
+static HDC g_dyeEdDc = NULL;
+static HBITMAP g_dyeEdDib = NULL;
+static HGDIOBJ g_dyeEdOldBmp = NULL;
+static void* g_dyeEdBits = NULL;
+static int g_dyeEdVX = 0, g_dyeEdVY = 0, g_dyeEdVW = 0, g_dyeEdVH = 0;   // 虛擬螢幕
+static int g_dyeEdGX = 0, g_dyeEdGY = 0;       // 綠框 (色盤內部左上角) 的螢幕座標
+static DyeEdRect g_dyeEdBox[2];                // 藍框 1 / 2
+static int g_dyeEdV[6], g_dyeEdV0[6];          // 目前座標 / 開始時的座標：X0, X1, Y0, DY, SelX, SelY
+static int g_dyeEdSel = 0;                     // 0 = 無，1 = 綠框，2 / 3 = 藍框 1 / 2，10 + k = 線 (k: 0 X0, 1 X1, 2 列1, 3 列2, 4 列3, 5 SelX, 6 SelY)
+static bool g_dyeEdDirty = false;
+static RECT g_dyeEdPanel = { 0, 0, 0, 0 };     // 橫幅 (螢幕座標)
+static int g_dyeEdBarHot = 0, g_dyeEdBarDown = 0;   // 橫幅按鈕：1 = 儲存座標，2 = 取消，3 = 尋找色盤
+static int g_dyeEdDrag = 0;                    // 拖曳中：0 = 無，1 = 框，2 = 線，3 = 橫幅
+static POINT g_dyeEdAnchor = { 0, 0 };
+static int g_dyeEdOrigG[2], g_dyeEdOrigV[6];
+static POINT g_dyeEdPanelOrig = { 0, 0 };
+static std::wstring g_dyeEdMsg;                // 橫幅下方的訊息 (找不到色盤等)
+
+// 偵測遊戲的色盤 (和小幫手執行時用同一套偵測)：成功回傳色盤內部的螢幕範圍
+// moveCursor = true：遊戲在背景時收不到滑鼠移動，會一直認為游標停在色盤上，畫出的取樣標記可能蓋住黑框，
+//                    所以先把遊戲帶到前景，找不到時把游標移到客戶區角落再找 (呼叫前編輯視窗必須是隱藏的，游標才會移到遊戲上)
+static bool DyeLocateWheel(RECT* out, int* err, bool moveCursor) {
+    HWND gh = MirGameWindow();
+    if (!gh) { *err = S_DYE_E_NOGAME; return false; }
+    if (IsIconic(gh)) { *err = S_DYE_E_MIN; return false; }
+    if (MirIsExclusive(gh)) { *err = S_DYE_E_EXCL; return false; }
+    POINT org;
+    int cw = 0, ch = 0;
+    if (!MirClient(gh, &org, &cw, &ch)) { *err = S_DYE_E_NOGAME; return false; }
+    if (moveCursor && GetForegroundWindow() != gh) {
+        DyeFocusWindow(gh);
+        Sleep(200);
+    }
+    DyeImg full;
+    if (!DyeGrab(org.x, org.y, cw, ch, full)) { *err = S_DYE_E_CAP; return false; }
+    int wx = 0, wy = 0;
+    bool found = DyeFindWheel(full, &wx, &wy);
+    for (int k = 0; moveCursor && !found && k < 4; ++k) {
+        const int kIn = 24;
+        DyeMove(org.x + ((k == 1 || k == 2) ? cw - kIn : kIn), org.y + ((k & 1) ? ch - kIn : kIn));
+        Sleep(200);
+        if (!DyeGrab(org.x, org.y, cw, ch, full)) { *err = S_DYE_E_CAP; return false; }
+        found = DyeFindWheel(full, &wx, &wy);
+    }
+    if (!found) { *err = S_DYE_E_NOWHEEL; return false; }
+    out->left = org.x + wx;
+    out->top = org.y + wy;
+    out->right = out->left + kDyeWheel;
+    out->bottom = out->top + kDyeWheel;
+    return true;
+}
+
+static bool DyeEdIntersect(const DyeEdRect& a, const DyeEdRect& b) {
+    return a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+}
+
+// 目前哪些框互相重疊 (bit0 = 藍框 1 與綠框，bit1 = 藍框 2 與綠框，bit2 = 兩個藍框)
+static int DyeEdOverlapMask(const DyeEdRect* b) {
+    const DyeEdRect g = { 0, 0, kDyeWheel, kDyeWheel };
+    int m = 0;
+    if (DyeEdIntersect(b[0], g)) m |= 1;
+    if (DyeEdIntersect(b[1], g)) m |= 2;
+    if (DyeEdIntersect(b[0], b[1])) m |= 4;
+    return m;
+}
+
+// 依座標推算藍框 (實際按鈕範圍外擴 15px，右側不壓到色盤)：框永遠跟著線走，線往外推框就撐開、縮回框就縮小，格子大小一致
+static void DyeEdBoxesFor(const int* v, DyeEdRect* out) {
+    int xl = std::min(v[0], v[1]), xr = std::max(v[0], v[1]);
+    out[0].l = xl - 40;
+    out[0].r = xr + 33;
+    out[0].t = v[2] - 29;
+    out[0].b = v[2] + 2 * v[3] + 31;
+    out[1].l = v[4] - 49;
+    out[1].r = v[4] + 49;
+    out[1].t = v[5] - 31;
+    out[1].b = v[5] + 32;
+}
+
+static void DyeEdMakeBoxes() {
+    DyeEdBoxesFor(g_dyeEdV, g_dyeEdBox);
+}
+
+static bool DyeEdValuesOk(const int* nv) {   // 範圍、框不會新碰到其他框
+    for (int i = 0; i < 6; ++i) {
+        if (nv[i] < kDyeGeoLo[i] || nv[i] > kDyeGeoHi[i]) return false;
+    }
+    DyeEdRect nb[2];
+    DyeEdBoxesFor(nv, nb);
+    return (DyeEdOverlapMask(nb) & ~DyeEdOverlapMask(g_dyeEdBox)) == 0;
+}
+
+static bool DyeEdParamOk(int p, int val) {   // 檢查把座標 p 改成 val 是否可行
+    int nv[6];
+    for (int i = 0; i < 6; ++i) nv[i] = g_dyeEdV[i];
+    nv[p] = val;
+    return DyeEdValuesOk(nv);
+}
+
+static void DyeEdParamSet(int p, int val) {
+    g_dyeEdV[p] = val;
+    DyeEdMakeBoxes();
+    g_dyeEdDirty = true;
+}
+
+// 把座標 p 往 desired 移動，碰到其他框 / 範圍上限就停在最遠能到的位置
+static void DyeEdParamToward(int p, int desired) {
+    int cur = g_dyeEdV[p];
+    if (desired == cur) return;
+    if (DyeEdParamOk(p, desired)) {
+        DyeEdParamSet(p, desired);
+        return;
+    }
+    int n = std::abs(desired - cur), sg = desired > cur ? 1 : -1;
+    int lo = 0, hi = n - 1;
+    while (lo < hi) {
+        int mid = (lo + hi + 1) / 2;
+        if (DyeEdParamOk(p, cur + sg * mid)) lo = mid;
+        else hi = mid - 1;
+    }
+    if (lo > 0) DyeEdParamSet(p, cur + sg * lo);
+}
+
+// 藍框整個平移 (框內所有座標一起變)
+static bool DyeEdShiftOk(int k, int dx, int dy) {
+    int nv[6];
+    for (int i = 0; i < 6; ++i) nv[i] = g_dyeEdV[i];
+    if (k == 0) { nv[0] += dx; nv[1] += dx; nv[2] += dy; }
+    else { nv[4] += dx; nv[5] += dy; }
+    return DyeEdValuesOk(nv);
+}
+
+static void DyeEdShiftApply(int k, int dx, int dy) {
+    if (k == 0) { g_dyeEdV[0] += dx; g_dyeEdV[1] += dx; g_dyeEdV[2] += dy; }
+    else { g_dyeEdV[4] += dx; g_dyeEdV[5] += dy; }
+    DyeEdMakeBoxes();
+    g_dyeEdDirty = true;
+}
+
+static void DyeEdBlueToward(int k, int wantDx, int wantDy) {   // wantDx / wantDy = 相對目前位置想移動的量
+    for (int axis = 0; axis < 2; ++axis) {
+        int want = axis == 0 ? wantDx : wantDy;
+        if (!want) continue;
+        int sg = want > 0 ? 1 : -1, n = std::abs(want);
+        int lo = 0, hi = n;
+        auto ok = [&](int t) { return axis == 0 ? DyeEdShiftOk(k, sg * t, 0) : DyeEdShiftOk(k, 0, sg * t); };
+        if (ok(n)) lo = n;
+        else {
+            hi = n - 1;
+            while (lo < hi) {
+                int mid = (lo + hi + 1) / 2;
+                if (ok(mid)) lo = mid;
+                else hi = mid - 1;
+            }
+        }
+        if (lo > 0) {
+            if (axis == 0) DyeEdShiftApply(k, sg * lo, 0);
+            else DyeEdShiftApply(k, 0, sg * lo);
+        }
+    }
+}
+
+static void DyeEdGreenTo(int gx, int gy) {   // 綠框整個色盤留在螢幕內；藍框相對位置不變，所以跟著走
+    gx = std::max(g_dyeEdVX, std::min(gx, g_dyeEdVX + g_dyeEdVW - kDyeWheel));
+    gy = std::max(g_dyeEdVY, std::min(gy, g_dyeEdVY + g_dyeEdVH - kDyeWheel));
+    if (gx == g_dyeEdGX && gy == g_dyeEdGY) return;
+    g_dyeEdGX = gx;
+    g_dyeEdGY = gy;
+    g_dyeEdDirty = true;
+}
+
+// ---- 點選判定 ----
+static bool DyeEdNearFrame(const DyeEdRect& b, int x, int y) {   // 框線 (範圍邊緣) 左右各 kDyeEdTol 內
+    bool outer = x >= b.l - kDyeEdTol && x < b.r + kDyeEdTol && y >= b.t - kDyeEdTol && y < b.b + kDyeEdTol;
+    bool inner = x >= b.l + kDyeEdTol && x < b.r - kDyeEdTol && y >= b.t + kDyeEdTol && y < b.b - kDyeEdTol;
+    return outer && !inner;
+}
+
+static bool DyeEdInside(const DyeEdRect& b, int x, int y) {
+    return x >= b.l && x < b.r && y >= b.t && y < b.b;
+}
+
+// 螢幕座標 (sx, sy) 點到什麼：1 綠框，2 / 3 藍框，10 + k 線，0 = 空白
+static int DyeEdHit(int sx, int sy) {
+    int x = sx - g_dyeEdGX, y = sy - g_dyeEdGY;
+    const DyeEdRect g = { 0, 0, kDyeWheel, kDyeWheel };
+    // 1. 先看有沒有點中框線 (綠框優先)
+    if (DyeEdNearFrame(g, x, y)) return 1;
+    if (DyeEdNearFrame(g_dyeEdBox[0], x, y)) return 2;
+    if (DyeEdNearFrame(g_dyeEdBox[1], x, y)) return 3;
+    // 2. 框內：找線 (離得最近的)
+    int best = 0, bestD = kDyeEdTol + 1;
+    if (DyeEdInside(g_dyeEdBox[0], x, y)) {
+        for (int k = 0; k < 2; ++k) {
+            int d = std::abs(x - g_dyeEdV[k]);
+            if (d < bestD) { bestD = d; best = 10 + k; }
+        }
+        for (int i = 0; i < 3; ++i) {
+            int d = std::abs(y - (g_dyeEdV[2] + i * g_dyeEdV[3]));
+            if (d < bestD) { bestD = d; best = 12 + i; }
+        }
+        if (best) return best;
+        return 2;   // 3. 框內沒有命中線：選取整框
+    }
+    if (DyeEdInside(g_dyeEdBox[1], x, y)) {
+        int d = std::abs(x - g_dyeEdV[4]);
+        if (d < bestD) { bestD = d; best = 15; }
+        d = std::abs(y - g_dyeEdV[5]);
+        if (d < bestD) { bestD = d; best = 16; }
+        return best ? best : 3;
+    }
+    if (DyeEdInside(g, x, y)) return 1;
+    return 0;
+}
+
+// ---- 橫幅 ----
+static RECT DyeEdBtnRect(int idx) {   // 橫幅內的按鈕 (螢幕座標)：右側由上而下
+    int s = OverlayDpi();
+    int bw = MulDiv(104, s, 96), bh = MulDiv(26, s, 96), pad = MulDiv(14, s, 96), top = MulDiv(12, s, 96), gap = MulDiv(8, s, 96);
+    RECT r;
+    r.right = g_dyeEdPanel.right - pad;
+    r.left = r.right - bw;
+    r.top = g_dyeEdPanel.top + top + (idx - 1) * (bh + gap);
+    r.bottom = r.top + bh;
+    return r;
+}
+
+static int DyeEdBtnHit(int sx, int sy) {
+    POINT p = { sx, sy };
+    for (int i = 1; i <= 3; ++i) {
+        RECT r = DyeEdBtnRect(i);
+        if (PtInRect(&r, p)) return i;
+    }
+    return 0;
+}
+
+static bool DyeEdChanged() {   // 藍框座標有沒有變動 (綠框移動不算)
+    for (int i = 0; i < 6; ++i) {
+        if (g_dyeEdV[i] != g_dyeEdV0[i]) return true;
+    }
+    return false;
+}
+
+// ---- 繪製 ----
+static void DyeEdDrawLabel(Gdiplus::Graphics& gfx, const std::wstring& text, const RECT& box, Gdiplus::Color ring, int s, bool above = false) {
+    // 預設放在框下方 (放不下改放上方)；above = true 時優先放在上方 (綠框用，才不會被藍框的標籤蓋住)，限制在螢幕內
+    Gdiplus::Font f(Gdiplus::FontFamily::GenericSansSerif(), (Gdiplus::REAL)MulDiv(12, s, 96), Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
+    Gdiplus::RectF tb;
+    const Gdiplus::StringFormat* tf = Gdiplus::StringFormat::GenericTypographic();
+    gfx.MeasureString(text.c_str(), -1, &f, Gdiplus::PointF(0.0f, 0.0f), tf, &tb);
+    int padX = MulDiv(8, s, 96), padY = MulDiv(3, s, 96);
+    int w = (int)tb.Width + 2 * padX, h = (int)tb.Height + 2 * padY;
+    int x = box.left - g_dyeEdVX, y = box.bottom + kDyeEdRing + MulDiv(4, s, 96) - g_dyeEdVY;
+    const int yAbove = box.top - kDyeEdRing - MulDiv(4, s, 96) - h - g_dyeEdVY;
+    if (above) {
+        if (yAbove >= 0) y = yAbove;
+    } else if (y + h > g_dyeEdVH) {
+        y = yAbove;
+    }
+    x = std::max(0, std::min(x, g_dyeEdVW - w));
+    y = std::max(0, std::min(y, g_dyeEdVH - h));
+    Gdiplus::SolidBrush bg(Gdiplus::Color(235, 22, 24, 34));
+    Gdiplus::Pen bp(ring, 1.0f);
+    gfx.FillRectangle(&bg, x, y, w, h);
+    gfx.DrawRectangle(&bp, x, y, w - 1, h - 1);
+    Gdiplus::SolidBrush white(Gdiplus::Color(255, 255, 255, 255));
+    gfx.DrawString(text.c_str(), -1, &f, Gdiplus::PointF((Gdiplus::REAL)(x + padX), (Gdiplus::REAL)(y + padY)), tf, &white);
+}
+
+static void DyeEdDrawRing(Gdiplus::Graphics& gfx, const RECT& r, Gdiplus::Color c) {   // 框線畫在範圍外側
+    int x = r.left - g_dyeEdVX, y = r.top - g_dyeEdVY, w = r.right - r.left, h = r.bottom - r.top, t = kDyeEdRing;
+    Gdiplus::SolidBrush b(c);
+    gfx.FillRectangle(&b, x - t, y - t, w + 2 * t, t);
+    gfx.FillRectangle(&b, x - t, y + h, w + 2 * t, t);
+    gfx.FillRectangle(&b, x - t, y, t, h);
+    gfx.FillRectangle(&b, x + w, y, t, h);
+}
+
+static void DyeEdRender() {
+    if (!g_dyeEdWnd || !g_dyeEdBits) return;
+    const int vw = g_dyeEdVW, vh = g_dyeEdVH;
+    const int s = OverlayDpi();
+    unsigned* p = (unsigned*)g_dyeEdBits;
+    std::fill(p, p + (size_t)vw * (size_t)vh, (120u << 24) | (5u << 16) | (7u << 8) | 11u);   // 深色背景 (10, 14, 24)，Alpha 120 (預乘後的值)
+    {
+        Gdiplus::Bitmap target(vw, vh, vw * 4, PixelFormat32bppPARGB, (BYTE*)g_dyeEdBits);
+        Gdiplus::Graphics gfx(&target);
+        gfx.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAlias);
+        // 螢幕座標的三個框範圍
+        RECT rg = { g_dyeEdGX, g_dyeEdGY, g_dyeEdGX + kDyeWheel, g_dyeEdGY + kDyeWheel }, rb[2];
+        for (int k = 0; k < 2; ++k) {
+            rb[k].left = g_dyeEdGX + g_dyeEdBox[k].l;
+            rb[k].top = g_dyeEdGY + g_dyeEdBox[k].t;
+            rb[k].right = g_dyeEdGX + g_dyeEdBox[k].r;
+            rb[k].bottom = g_dyeEdGY + g_dyeEdBox[k].b;
+        }
+        // 框內挖洞：Alpha 1 (看起來全透明，但仍然可以點選，點擊不會穿到遊戲)
+        gfx.SetCompositingMode(Gdiplus::CompositingModeSourceCopy);
+        Gdiplus::SolidBrush hole(Gdiplus::Color(1, 0, 0, 0));
+        const RECT* rs[3] = { &rg, &rb[0], &rb[1] };
+        for (int i = 0; i < 3; ++i) gfx.FillRectangle(&hole, (int)rs[i]->left - g_dyeEdVX, (int)rs[i]->top - g_dyeEdVY, (int)(rs[i]->right - rs[i]->left), (int)(rs[i]->bottom - rs[i]->top));
+        gfx.SetCompositingMode(Gdiplus::CompositingModeSourceOver);
+        const Gdiplus::Color green(255, 60, 200, 90), blue(255, 70, 130, 255), yellow(255, 255, 230, 90), lineBlue(255, 130, 190, 255);
+        const int sel = g_dyeEdSel;
+        // 藍框內的線 (選取整框時全部變黃；選取某一條線時只有那條變黃)
+        for (int k = 0; k < 2; ++k) {
+            bool boxSel = (sel == 2 + k);
+            Gdiplus::Pen normal(lineBlue, 1.0f), hi(yellow, 1.0f);
+            int bl = rb[k].left - g_dyeEdVX, bt = rb[k].top - g_dyeEdVY, br = rb[k].right - g_dyeEdVX - 1, bb = rb[k].bottom - g_dyeEdVY - 1;
+            auto vline = [&](int rx, bool on) { int x = g_dyeEdGX + rx - g_dyeEdVX; gfx.DrawLine(on ? &hi : &normal, x, bt, x, bb); };
+            auto hline = [&](int ry, bool on) { int y = g_dyeEdGY + ry - g_dyeEdVY; gfx.DrawLine(on ? &hi : &normal, bl, y, br, y); };
+            if (k == 0) {
+                vline(g_dyeEdV[0], boxSel || sel == 10);
+                vline(g_dyeEdV[1], boxSel || sel == 11);
+                for (int i = 0; i < 3; ++i) hline(g_dyeEdV[2] + i * g_dyeEdV[3], boxSel || sel == 12 + i);
+            } else {
+                vline(g_dyeEdV[4], boxSel || sel == 15);
+                hline(g_dyeEdV[5], boxSel || sel == 16);
+            }
+        }
+        // 框線
+        DyeEdDrawRing(gfx, rg, sel == 1 ? yellow : green);
+        DyeEdDrawRing(gfx, rb[0], sel == 2 ? yellow : blue);
+        DyeEdDrawRing(gfx, rb[1], sel == 3 ? yellow : blue);
+        // 部位 A ~ F：放在交會點左上角，文字有深色底與外框
+        {
+            Gdiplus::Font lf(Gdiplus::FontFamily::GenericSansSerif(), (Gdiplus::REAL)MulDiv(12, s, 96), Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
+            Gdiplus::SolidBrush lbg(Gdiplus::Color(225, 20, 24, 34)), lw(Gdiplus::Color(255, 255, 255, 255));
+            Gdiplus::Pen lp(Gdiplus::Color(255, 110, 170, 255), 1.0f);
+            Gdiplus::StringFormat sfc;
+            sfc.SetAlignment(Gdiplus::StringAlignmentCenter);
+            sfc.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+            int sz = MulDiv(18, s, 96);
+            for (int i = 0; i < 6; ++i) {
+                int col = i / 3, row = i % 3;
+                int px = g_dyeEdGX + g_dyeEdV[col] - g_dyeEdVX, py = g_dyeEdGY + g_dyeEdV[2] + row * g_dyeEdV[3] - g_dyeEdVY;
+                int x = px - 1 - sz, y = py - 1 - sz;
+                gfx.FillRectangle(&lbg, x, y, sz, sz);
+                gfx.DrawRectangle(&lp, x, y, sz - 1, sz - 1);
+                wchar_t ch[2] = { (wchar_t)(L'A' + i), 0 };
+                gfx.DrawString(ch, -1, &lf, Gdiplus::RectF((Gdiplus::REAL)x, (Gdiplus::REAL)y, (Gdiplus::REAL)sz, (Gdiplus::REAL)sz), &sfc, &lw);
+            }
+        }
+        // 框的標籤
+        {
+            wchar_t t[160];
+            wsprintfW(t, T(S_DYEED_LBLPAL), g_dyeEdGX, g_dyeEdGY);
+            DyeEdDrawLabel(gfx, t, rg, sel == 1 ? yellow : green, s, true);
+            wsprintfW(t, T(S_DYEED_LBLPART), g_dyeEdV[0], g_dyeEdV[1], g_dyeEdV[2], g_dyeEdV[3]);
+            DyeEdDrawLabel(gfx, t, rb[0], sel == 2 ? yellow : blue, s);
+            wsprintfW(t, T(S_DYEED_LBLSEL), g_dyeEdV[4], g_dyeEdV[5]);
+            DyeEdDrawLabel(gfx, t, rb[1], sel == 3 ? yellow : blue, s);
+        }
+        // 橫幅
+        {
+            const int px = g_dyeEdPanel.left - g_dyeEdVX, py = g_dyeEdPanel.top - g_dyeEdVY;
+            const int pw = g_dyeEdPanel.right - g_dyeEdPanel.left, ph = g_dyeEdPanel.bottom - g_dyeEdPanel.top;
+            Gdiplus::SolidBrush back(Gdiplus::Color(255, 32, 34, 46));
+            Gdiplus::Pen border(Gdiplus::Color(255, 110, 116, 150), 1.0f);
+            gfx.FillRectangle(&back, px, py, pw, ph);
+            gfx.DrawRectangle(&border, px, py, pw - 1, ph - 1);
+            int pad = MulDiv(14, s, 96), btnW = MulDiv(104, s, 96);
+            Gdiplus::Font ftitle(Gdiplus::FontFamily::GenericSansSerif(), (Gdiplus::REAL)MulDiv(10, s, 72), Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
+            Gdiplus::Font fbody(Gdiplus::FontFamily::GenericSansSerif(), (Gdiplus::REAL)MulDiv(9, s, 72), Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
+            Gdiplus::SolidBrush white(Gdiplus::Color(255, 255, 255, 255)), grey(Gdiplus::Color(255, 190, 195, 215)), warn(Gdiplus::Color(255, 255, 120, 110));
+            float textW = (float)std::max(40, pw - btnW - pad * 3);
+            {
+                Gdiplus::StringFormat sf;
+                sf.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
+                sf.SetTrimming(Gdiplus::StringTrimmingEllipsisCharacter);
+                gfx.DrawString(T(S_DYEED_TITLE), -1, &ftitle, Gdiplus::RectF((float)(px + pad), (float)(py + MulDiv(10, s, 96)), textW, (float)MulDiv(22, s, 96)), &sf, &white);
+            }
+            {
+                Gdiplus::StringFormat sf;
+                sf.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
+                sf.SetTrimming(Gdiplus::StringTrimmingEllipsisCharacter);
+                std::wstring hint = T(S_DYEED_HINT);
+                size_t from = 0;
+                int line = 0;
+                while (from <= hint.size()) {   // 一行一行畫 (每行不換行，太長時以刪節號收尾)
+                    size_t nl = hint.find(L'\n', from);
+                    std::wstring ln = hint.substr(from, nl == std::wstring::npos ? std::wstring::npos : nl - from);
+                    gfx.DrawString(ln.c_str(), -1, &fbody, Gdiplus::RectF((float)(px + pad), (float)(py + MulDiv(34 + line * 17, s, 96)), textW, (float)MulDiv(18, s, 96)), &sf, &grey);
+                    ++line;
+                    if (nl == std::wstring::npos) break;
+                    from = nl + 1;
+                }
+                if (!g_dyeEdMsg.empty()) gfx.DrawString(g_dyeEdMsg.c_str(), -1, &fbody, Gdiplus::RectF((float)(px + pad), (float)(py + MulDiv(34 + line * 17 + 2, s, 96)), textW, (float)MulDiv(18, s, 96)), &sf, &warn);
+            }
+            for (int i = 1; i <= 3; ++i) {   // 按鈕：一般 / 滑鼠移上 / 按下
+                RECT r = DyeEdBtnRect(i);
+                bool hot = (g_dyeEdBarHot == i), down = (g_dyeEdBarDown == i && hot);
+                Gdiplus::SolidBrush bb(down ? Gdiplus::Color(255, 55, 58, 80) : hot ? Gdiplus::Color(255, 96, 102, 138) : Gdiplus::Color(255, 70, 74, 96));
+                Gdiplus::Pen bp(Gdiplus::Color(255, 140, 146, 176), 1.0f);
+                int bx = r.left - g_dyeEdVX, by = r.top - g_dyeEdVY, bw = r.right - r.left, bh = r.bottom - r.top;
+                gfx.FillRectangle(&bb, bx, by, bw, bh);
+                gfx.DrawRectangle(&bp, bx, by, bw - 1, bh - 1);
+                Gdiplus::StringFormat sfc;
+                sfc.SetAlignment(Gdiplus::StringAlignmentCenter);
+                sfc.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+                gfx.DrawString(i == 1 ? T(S_MIR_EDIT_SAVE) : i == 2 ? T(S_DLG_CANCEL) : T(S_DYEED_FIND), -1, &fbody, Gdiplus::RectF((float)bx, (float)by, (float)bw, (float)bh), &sfc, &white);
+            }
+        }
+        gfx.Flush(Gdiplus::FlushIntentionSync);
+    }
+    HDC sdc = GetDC(NULL);
+    POINT pos = { g_dyeEdVX, g_dyeEdVY };
+    SIZE size = { vw, vh };
+    POINT src = { 0, 0 };
+    BLENDFUNCTION bf;
+    bf.BlendOp = AC_SRC_OVER;
+    bf.BlendFlags = 0;
+    bf.SourceConstantAlpha = 255;
+    bf.AlphaFormat = AC_SRC_ALPHA;
+    UpdateLayeredWindow(g_dyeEdWnd, sdc, &pos, &size, g_dyeEdDc, &src, 0, &bf, ULW_ALPHA);
+    ReleaseDC(NULL, sdc);
+}
+
+static void DyeEdDestroy() {
+    HWND w = g_dyeEdWnd;
+    g_dyeEdWnd = NULL;
+    if (w) {
+        KillTimer(w, 1);
+        DestroyWindow(w);
+    }
+    if (g_dyeEdDc) {
+        if (g_dyeEdDib) SelectObject(g_dyeEdDc, g_dyeEdOldBmp);
+        DeleteDC(g_dyeEdDc);
+    }
+    if (g_dyeEdDib) DeleteObject(g_dyeEdDib);
+    g_dyeEdDc = NULL;
+    g_dyeEdDib = NULL;
+    g_dyeEdBits = NULL;
+}
+
+// 結束編輯 (save = true：記錄座標)，並通知設定視窗
+static void DyeEditFinish(bool save) {
+    if (!g_dyeEditing) return;
+    if (save) {
+        for (int i = 0; i < 6; ++i) g_dyeEdResult[i] = g_dyeEdV[i];
+    }
+    if (GetCapture() == g_dyeEdWnd) ReleaseCapture();
+    DyeEdDestroy();
+    g_dyeEditing = false;
+    if (g_setDlg) PostMessageW(g_setDlg, WM_SD_DYEEDIT, save ? 1 : 0, 0);
+}
+
+// 取消 / Esc：有變動 (只計藍框座標，綠框移動不算) 時先確認是否放棄
+static void DyeEdRequestCancel() {
+    if (DyeEdChanged()) {
+        if (MessageBoxW(g_dyeEdWnd, T(S_DYEED_CONFIRM), T(S_DYEED_TITLE), MB_YESNO | MB_ICONQUESTION | MB_TOPMOST) != IDYES) return;
+    }
+    DyeEditFinish(false);
+}
+
+static void DyeEdFindPalette() {
+    // 編輯視窗不會被擷取 (已排除在擷取之外)，但它蓋在遊戲上時遊戲收不到滑鼠移動，
+    // 找不到時要移動游標才能讓遊戲的取樣標記消失：所以偵測的這一小段時間先隱藏，之後再顯示回來
+    ShowWindow(g_dyeEdWnd, SW_HIDE);
+    Sleep(80);
+    RECT r;
+    int err = 0;
+    bool ok = DyeLocateWheel(&r, &err, true);
+    ShowWindow(g_dyeEdWnd, SW_SHOWNA);
+    SetWindowPos(g_dyeEdWnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+    SetForegroundWindow(g_dyeEdWnd);
+    SetFocus(g_dyeEdWnd);
+    if (ok) {
+        g_dyeEdMsg.clear();
+        DyeEdGreenTo(r.left, r.top);   // 藍框跟著移動
+    } else {
+        g_dyeEdMsg = T(err);   // 失敗：綠框維持原位
+    }
+    g_dyeEdDirty = true;
+}
+
+// 方向鍵微調選取的物件 (Shift = 10 像素)；線只回應它能動的方向
+static void DyeEdNudge(int dx, int dy, bool shift) {
+    int sel = g_dyeEdSel;
+    if (sel == 1) {
+        DyeEdGreenTo(g_dyeEdGX + dx, g_dyeEdGY + dy);
+    } else if (sel == 2 || sel == 3) {
+        DyeEdBlueToward(sel - 2, dx, dy);
+    } else if (sel >= 10) {
+        int step = shift ? 10 : 1;
+        if (sel == 10 || sel == 11 || sel == 15) {   // 直線：只有左右
+            if (!dx) return;
+            int p = sel == 10 ? 0 : sel == 11 ? 1 : 4;
+            DyeEdParamToward(p, g_dyeEdV[p] + (dx > 0 ? step : -step));
+        } else {   // 橫線：只有上下
+            if (!dy) return;
+            int sg = dy > 0 ? 1 : -1;
+            if (sel == 12) DyeEdParamToward(2, g_dyeEdV[2] + sg * step);                  // 第 1 條：Y0 (2、3 條一起平移)
+            else if (sel == 13 || sel == 14) DyeEdParamToward(3, g_dyeEdV[3] + sg * step);   // 第 2 / 3 條：列距 DY (第 3 條 2px = DY 1)
+            else DyeEdParamToward(5, g_dyeEdV[5] + sg * step);                            // SelY
+        }
+    }
+}
+
+static void DyeEdKey(WPARAM wp) {
+    bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+    int step = shift ? 10 : 1;
+    if (wp == VK_ESCAPE) PostMessageW(g_dyeEdWnd, WM_DYEED_END, 0, 0);
+    else if (wp == VK_LEFT) DyeEdNudge(-step, 0, shift);
+    else if (wp == VK_RIGHT) DyeEdNudge(step, 0, shift);
+    else if (wp == VK_UP) DyeEdNudge(0, -step, shift);
+    else if (wp == VK_DOWN) DyeEdNudge(0, step, shift);
+}
+
+static void DyeEdDragMove(int sx, int sy) {
+    int dx = sx - g_dyeEdAnchor.x, dy = sy - g_dyeEdAnchor.y;
+    if (g_dyeEdDrag == 3) {   // 拖曳橫幅
+        int w = g_dyeEdPanel.right - g_dyeEdPanel.left, h = g_dyeEdPanel.bottom - g_dyeEdPanel.top;
+        int x = std::max(g_dyeEdVX, std::min((int)g_dyeEdPanelOrig.x + dx, g_dyeEdVX + g_dyeEdVW - w));
+        int y = std::max(g_dyeEdVY, std::min((int)g_dyeEdPanelOrig.y + dy, g_dyeEdVY + g_dyeEdVH - h));
+        g_dyeEdPanel.left = x;
+        g_dyeEdPanel.top = y;
+        g_dyeEdPanel.right = x + w;
+        g_dyeEdPanel.bottom = y + h;
+        g_dyeEdDirty = true;
+    } else if (g_dyeEdDrag == 1) {
+        if (g_dyeEdSel == 1) {
+            DyeEdGreenTo(g_dyeEdOrigG[0] + dx, g_dyeEdOrigG[1] + dy);
+        } else if (g_dyeEdSel == 2 || g_dyeEdSel == 3) {
+            int k = g_dyeEdSel - 2, xi = k == 0 ? 0 : 4, yi = k == 0 ? 2 : 5;
+            DyeEdBlueToward(k, g_dyeEdOrigV[xi] + dx - g_dyeEdV[xi], g_dyeEdOrigV[yi] + dy - g_dyeEdV[yi]);
+        }
+    } else if (g_dyeEdDrag == 2) {
+        int sel = g_dyeEdSel;
+        if (sel == 10) DyeEdParamToward(0, g_dyeEdOrigV[0] + dx);
+        else if (sel == 11) DyeEdParamToward(1, g_dyeEdOrigV[1] + dx);
+        else if (sel == 15) DyeEdParamToward(4, g_dyeEdOrigV[4] + dx);
+        else if (sel == 16) DyeEdParamToward(5, g_dyeEdOrigV[5] + dy);
+        else if (sel == 12) DyeEdParamToward(2, g_dyeEdOrigV[2] + dy);   // 第 1 條：Y0，第 2、3 條一起平移
+        else if (sel == 13) {   // 第 2 條：DY = 拖曳位置 - Y0，第 3 條跟著動 (位移 2 倍)
+            DyeEdParamToward(3, g_dyeEdOrigV[2] + g_dyeEdOrigV[3] + dy - g_dyeEdV[2]);
+        } else if (sel == 14) {   // 第 3 條：DY = 四捨五入((拖曳位置 - Y0) / 2)，線以 2px 為一格
+            int n = g_dyeEdOrigV[2] + 2 * g_dyeEdOrigV[3] + dy - g_dyeEdV[2];
+            DyeEdParamToward(3, n >= 0 ? (n + 1) / 2 : -((-n + 1) / 2));
+        }
+    }
+}
+
+static LRESULT CALLBACK DyeEdProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+    case WM_ACTIVATE:   // 取得焦點時保持最上層 (遊戲也是最上層視窗時才不會被蓋住)
+        if (LOWORD(wp) != WA_INACTIVE) SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        return 0;
+    case WM_TIMER:   // 重畫合併：最多每 16 毫秒畫一次
+        if (wp == 1 && g_dyeEdDirty) {
+            g_dyeEdDirty = false;
+            DyeEdRender();
+        }
+        return 0;
+    case WM_KEYDOWN:
+        DyeEdKey(wp);
+        return 0;
+    case WM_SETCURSOR: {
+        if (LOWORD(lp) != HTCLIENT) break;
+        POINT p;
+        GetCursorPos(&p);
+        LPCWSTR cur = MAKEINTRESOURCEW(32512);   // 箭頭
+        if (g_dyeEdDrag == 3 || (!g_dyeEdDrag && PtInRect(&g_dyeEdPanel, p))) cur = DyeEdBtnHit(p.x, p.y) ? MAKEINTRESOURCEW(32649) : MAKEINTRESOURCEW(32646);
+        else {
+            int hit = g_dyeEdDrag == 2 || g_dyeEdDrag == 1 ? g_dyeEdSel : DyeEdHit(p.x, p.y);
+            if (hit == 10 || hit == 11 || hit == 15) cur = MAKEINTRESOURCEW(32644);   // 直線：左右
+            else if (hit >= 12) cur = MAKEINTRESOURCEW(32645);                       // 橫線：上下
+            else if (hit >= 1) cur = MAKEINTRESOURCEW(32646);                        // 框：移動
+        }
+        SetCursor(LoadCursorW(NULL, cur));
+        return TRUE;
+    }
+    case WM_LBUTTONDOWN: {
+        int sx = g_dyeEdVX + (int)(short)LOWORD(lp), sy = g_dyeEdVY + (int)(short)HIWORD(lp);
+        POINT pt = { sx, sy };
+        int b = DyeEdBtnHit(sx, sy);
+        if (b) {
+            g_dyeEdBarDown = b;
+            g_dyeEdBarHot = b;
+            SetCapture(h);
+            g_dyeEdDirty = true;
+            return 0;
+        }
+        g_dyeEdAnchor = pt;
+        if (PtInRect(&g_dyeEdPanel, pt)) {   // 橫幅的其他地方：拖曳移動橫幅
+            g_dyeEdDrag = 3;
+            g_dyeEdPanelOrig.x = g_dyeEdPanel.left;
+            g_dyeEdPanelOrig.y = g_dyeEdPanel.top;
+            SetCapture(h);
+            return 0;
+        }
+        int hit = DyeEdHit(sx, sy);
+        if (g_dyeEdSel != hit) {
+            g_dyeEdSel = hit;   // 點到空白處：取消選取
+            g_dyeEdDirty = true;
+        }
+        if (hit) {
+            g_dyeEdDrag = hit >= 10 ? 2 : 1;
+            g_dyeEdOrigG[0] = g_dyeEdGX;
+            g_dyeEdOrigG[1] = g_dyeEdGY;
+            for (int i = 0; i < 6; ++i) g_dyeEdOrigV[i] = g_dyeEdV[i];
+            SetCapture(h);
+        }
+        return 0;
+    }
+    case WM_MOUSEMOVE: {
+        int sx = g_dyeEdVX + (int)(short)LOWORD(lp), sy = g_dyeEdVY + (int)(short)HIWORD(lp);
+        if (g_dyeEdDrag) {
+            DyeEdDragMove(sx, sy);
+        } else {
+            int hot = g_dyeEdBarDown ? g_dyeEdBarHot : DyeEdBtnHit(sx, sy);
+            if (g_dyeEdBarDown) hot = DyeEdBtnHit(sx, sy) == g_dyeEdBarDown ? g_dyeEdBarDown : 0;
+            if (hot != g_dyeEdBarHot) {
+                g_dyeEdBarHot = hot;
+                g_dyeEdDirty = true;
+            }
+        }
+        return 0;
+    }
+    case WM_LBUTTONUP: {
+        int sx = g_dyeEdVX + (int)(short)LOWORD(lp), sy = g_dyeEdVY + (int)(short)HIWORD(lp);
+        if (g_dyeEdBarDown) {
+            int b = g_dyeEdBarDown, over = DyeEdBtnHit(sx, sy);
+            g_dyeEdBarDown = 0;
+            g_dyeEdBarHot = over;
+            g_dyeEdDirty = true;
+            if (GetCapture() == h) ReleaseCapture();
+            if (over == b) {
+                if (b == 3) DyeEdFindPalette();
+                else PostMessageW(h, WM_DYEED_END, b == 1 ? 1 : 0, 0);
+            }
+            return 0;
+        }
+        if (g_dyeEdDrag) {
+            g_dyeEdDrag = 0;
+            if (GetCapture() == h) ReleaseCapture();
+        }
+        return 0;
+    }
+    case WM_RBUTTONDOWN:
+    case WM_MBUTTONDOWN:
+        return 0;
+    case WM_DYEED_END:
+        if (wp != 0) DyeEditFinish(true);
+        else DyeEdRequestCancel();
+        return 0;
+    }
+    return DefWindowProcW(h, msg, wp, lp);
+}
+
+// 開始編輯 (回傳 false = 無法進入)。v = 設定頁目前的 6 個座標：X0, X1, Y0, DY, SelX, SelY
+static bool DyeEditBegin(const int v[6]) {
+    if (g_dyeEditing) return false;
+    if (!ImgEnsureGdip()) return false;
+    if (!g_dyeEdClassReg) {
+        WNDCLASSEXW wc;
+        ZeroMemory(&wc, sizeof(wc));
+        wc.cbSize = sizeof(wc);
+        wc.lpfnWndProc = DyeEdProc;
+        wc.hInstance = g_hInst;
+        wc.hCursor = LoadCursorW(NULL, MAKEINTRESOURCEW(32512));
+        wc.lpszClassName = L"MabinogiClientManagerDyeEdit";
+        RegisterClassExW(&wc);
+        g_dyeEdClassReg = true;
+    }
+    for (int i = 0; i < 6; ++i) g_dyeEdV[i] = g_dyeEdV0[i] = v[i];
+    g_dyeEdVX = GetSystemMetrics(SM_XVIRTUALSCREEN);
+    g_dyeEdVY = GetSystemMetrics(SM_YVIRTUALSCREEN);
+    g_dyeEdVW = GetSystemMetrics(SM_CXVIRTUALSCREEN);
+    g_dyeEdVH = GetSystemMetrics(SM_CYVIRTUALSCREEN);
+    if (g_dyeEdVW < 1 || g_dyeEdVH < 1) return false;
+    g_dyeEdSel = 0;
+    g_dyeEdDrag = 0;
+    g_dyeEdBarHot = 0;
+    g_dyeEdBarDown = 0;
+    g_dyeEdMsg.clear();
+    // 綠框的起始位置：偵測色盤；找不到時放在遊戲畫面上常見的位置 (客戶區 161, 365)，連遊戲都沒有就放螢幕中央
+    RECT wr;
+    int err = 0;
+    int gx, gy;
+    if (DyeLocateWheel(&wr, &err, true)) {
+        gx = wr.left;
+        gy = wr.top;
+    } else {
+        g_dyeEdMsg = T(err);
+        POINT org;
+        int cw = 0, ch = 0;
+        HWND gh = MirGameWindow();
+        if (gh && !IsIconic(gh) && MirClient(gh, &org, &cw, &ch)) {
+            gx = org.x + 161;
+            gy = org.y + 365;
+        } else {
+            gx = g_dyeEdVX + (g_dyeEdVW - kDyeWheel) / 2;
+            gy = g_dyeEdVY + (g_dyeEdVH - kDyeWheel) / 2;
+        }
+    }
+    g_dyeEdGX = std::max(g_dyeEdVX, std::min(gx, g_dyeEdVX + g_dyeEdVW - kDyeWheel));
+    g_dyeEdGY = std::max(g_dyeEdVY, std::min(gy, g_dyeEdVY + g_dyeEdVH - kDyeWheel));
+    DyeEdMakeBoxes();
+    // 橫幅：色盤所在螢幕的上方中央
+    int s = OverlayDpi();
+    int bw = MulDiv(720, s, 96), bh = MulDiv(136, s, 96);
+    MONITORINFO mi;
+    ZeroMemory(&mi, sizeof(mi));
+    mi.cbSize = sizeof(mi);
+    POINT gp = { g_dyeEdGX, g_dyeEdGY };
+    RECT mr = { g_dyeEdVX, g_dyeEdVY, g_dyeEdVX + g_dyeEdVW, g_dyeEdVY + g_dyeEdVH };
+    if (GetMonitorInfoW(MonitorFromPoint(gp, MONITOR_DEFAULTTONEAREST), &mi)) mr = mi.rcWork;
+    bw = std::min(bw, (int)(mr.right - mr.left) - 20);
+    g_dyeEdPanel.left = mr.left + ((mr.right - mr.left) - bw) / 2;
+    g_dyeEdPanel.top = mr.top + MulDiv(12, s, 96);
+    g_dyeEdPanel.right = g_dyeEdPanel.left + bw;
+    g_dyeEdPanel.bottom = g_dyeEdPanel.top + bh;
+    // 視窗 + 繪圖用的 32 位元影像
+    HDC sdc = GetDC(NULL);
+    g_dyeEdDc = CreateCompatibleDC(sdc);
+    g_dyeEdDib = g_dyeEdDc ? CreateDib32(g_dyeEdDc, g_dyeEdVW, g_dyeEdVH, &g_dyeEdBits) : NULL;
+    ReleaseDC(NULL, sdc);
+    if (!g_dyeEdDib || !g_dyeEdBits) {
+        DyeEdDestroy();
+        return false;
+    }
+    g_dyeEdOldBmp = SelectObject(g_dyeEdDc, g_dyeEdDib);
+    g_dyeEdWnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW, L"MabinogiClientManagerDyeEdit", L"", WS_POPUP,
+                                 g_dyeEdVX, g_dyeEdVY, g_dyeEdVW, g_dyeEdVH, NULL, NULL, g_hInst, NULL);
+    if (!g_dyeEdWnd) {
+        DyeEdDestroy();
+        return false;
+    }
+    MagSetAffinity(g_dyeEdWnd);   // 不會被錄影 / 擷取到
+    g_dyeEditing = true;
+    DyeEdRender();
+    SetWindowPos(g_dyeEdWnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+    SetTimer(g_dyeEdWnd, 1, 16, NULL);
+    SetForegroundWindow(g_dyeEdWnd);   // 成為前景視窗：遊戲只有在前景時才處理滑鼠，所以編輯期間點擊不會穿到遊戲
+    SetFocus(g_dyeEdWnd);
+    return true;
+}
+
+static void DyeEditShutdown() {
+    if (g_dyeEditing) DyeEditFinish(false);
+}
+
+struct DyeBox {
+    int bx, by;
+    unsigned cell[3][3];
+    double score;   // 1.0 = 完整符合；< 1.0 = 被別的標記蓋住一部分 (寬鬆偵測)
+};
+
+// (x, y) 是否為一個 24x24 的取樣預覽框左上角
+static bool DyeBoxAt(const DyeImg& im, int x, int y, DyeBox* out) {
+    const unsigned WH = 0xFFFFFFu;
+    if (im.at(x, y) != WH || im.at(x + 23, y) != WH || im.at(x, y + 23) != WH || im.at(x + 23, y + 23) != WH) return false;
+    if (im.at(x + 1, y + 1) != 0 || im.at(x + 22, y + 22) != 0) return false;
+    for (int i = 0; i < 24; ++i) {
+        if (im.at(x + i, y) != WH || im.at(x + i, y + 23) != WH || im.at(x, y + i) != WH || im.at(x + 23, y + i) != WH) return false;
+    }
+    for (int i = 1; i <= 22; ++i) {
+        if (im.at(x + i, y + 1) != 0 || im.at(x + i, y + 22) != 0 || im.at(x + 1, y + i) != 0 || im.at(x + 22, y + i) != 0) return false;
+    }
+    for (int i = 8; i <= 15; ++i) {   // 中心格外圍有一圈白框 (其他格之間沒有分隔線)
+        if (im.at(x + i, y + 8) != WH || im.at(x + i, y + 15) != WH || im.at(x + 8, y + i) != WH || im.at(x + 15, y + i) != WH) return false;
+    }
+    out->bx = x;
+    out->by = y;
+    out->score = 1.0;
+    for (int j = 0; j < 3; ++j)
+        for (int i = 0; i < 3; ++i) out->cell[j][i] = im.at(x + 2 + 7 * i + 3, y + 2 + 7 * j + 3);
+    return true;
+}
+
+static void DyeFindBoxes(const DyeImg& im, std::vector<DyeBox>& out) {
+    out.clear();
+    for (int y = 0; y + kDyeBox <= im.h; ++y) {
+        for (int x = 0; x + kDyeBox <= im.w; ++x) {
+            if (im.at(x, y) != 0xFFFFFFu) continue;
+            DyeBox b;
+            if (DyeBoxAt(im, x, y, &b)) out.push_back(b);
+        }
+    }
+}
+
+// 預覽框的外白框 + 內黑框 (176 個像素) 符合的比例。取樣點靠得很近時，預覽框 / 游標圖示會互相蓋住一部分，
+// 完整的特徵比對會失敗，用這個比例就能找到只被蓋住一部分的預覽框。
+static double DyeBoxScore(const DyeImg& im, int x, int y) {
+    if (x < 0 || y < 0 || x + kDyeBox > im.w || y + kDyeBox > im.h) return 0.0;
+    const unsigned WH = 0xFFFFFFu;
+    int ok = 0;
+    for (int i = 0; i < 24; ++i) {
+        ok += im.at(x + i, y) == WH;
+        ok += im.at(x + i, y + 23) == WH;
+    }
+    for (int i = 1; i <= 22; ++i) {
+        ok += im.at(x, y + i) == WH;
+        ok += im.at(x + 23, y + i) == WH;
+        ok += im.at(x + i, y + 1) == 0u;
+        ok += im.at(x + i, y + 22) == 0u;
+    }
+    for (int i = 2; i <= 21; ++i) {
+        ok += im.at(x + 1, y + i) == 0u;
+        ok += im.at(x + 22, y + i) == 0u;
+    }
+    return ok / 176.0;
+}
+
+// 完整比對找到的數量不夠時，補上寬鬆比對找到的預覽框 (比例由高到低，且不和已找到的重疊)
+static void DyeFindBoxesRelaxed(const DyeImg& im, std::vector<DyeBox>& boxes, int want) {
+    struct Cand { double s; int x, y; };
+    std::vector<Cand> cs;
+    for (int y = 0; y + kDyeBox <= im.h; ++y)
+        for (int x = 0; x + kDyeBox <= im.w; ++x) {
+            double s = DyeBoxScore(im, x, y);
+            if (s >= 0.55) {
+                Cand c = { s, x, y };
+                cs.push_back(c);
+            }
+        }
+    std::sort(cs.begin(), cs.end(), [](const Cand& a, const Cand& b) { return a.s > b.s; });
+    for (size_t i = 0; i < cs.size() && (int)boxes.size() < want; ++i) {
+        bool dup = false;
+        for (size_t j = 0; j < boxes.size(); ++j)
+            if (abs(boxes[j].bx - cs[i].x) <= 10 && abs(boxes[j].by - cs[i].y) <= 10) {
+                dup = true;
+                break;
+            }
+        if (dup) continue;
+        DyeBox b;
+        b.bx = cs[i].x;
+        b.by = cs[i].y;
+        b.score = cs[i].s;
+        for (int j = 0; j < 3; ++j)
+            for (int k = 0; k < 3; ++k) b.cell[j][k] = im.at(b.bx + 2 + 7 * k + 3, b.by + 2 + 7 * j + 3);
+        boxes.push_back(b);
+    }
+}
+
+// 乾淨色盤上，以 (sx, sy) 為中心的 3x3 鄰域與預覽框的 9 格相符的數量
+static int DyePatchScore(const DyeImg& base, int sx, int sy, const DyeBox& b) {
+    if (sx < 1 || sy < 1 || sx + 1 >= base.w || sy + 1 >= base.h) return -1;
+    int n = 0;
+    for (int j = 0; j < 3; ++j)
+        for (int i = 0; i < 3; ++i)
+            if (base.at(sx - 1 + i, sy - 1 + j) == b.cell[j][i]) ++n;
+    return n;
+}
+
+// 五個取樣點排成遊戲下方 1~5 的順序：1 = 最靠中間的點，2~5 = 相對於 1 的左上、右上、左下、右下。
+// 無法這樣分類時保持偵測到的順序。
+static void DyeOrderOffs(std::vector<DyeOff>& offs) {
+    if (offs.size() != 5) return;
+    double cx = 0, cy = 0;
+    for (int i = 0; i < 5; ++i) {
+        cx += offs[i].dx;
+        cy += offs[i].dy;
+    }
+    cx /= 5;
+    cy /= 5;
+    int c = 0;
+    double best = 1e18;
+    for (int i = 0; i < 5; ++i) {
+        double d = (offs[i].dx - cx) * (offs[i].dx - cx) + (offs[i].dy - cy) * (offs[i].dy - cy);
+        if (d < best) {
+            best = d;
+            c = i;
+        }
+    }
+    int quad[4] = { -1, -1, -1, -1 };   // 左上、右上、左下、右下
+    for (int i = 0; i < 5; ++i) {
+        if (i == c) continue;
+        int q = (offs[i].dy >= offs[c].dy ? 2 : 0) + (offs[i].dx >= offs[c].dx ? 1 : 0);
+        if (quad[q] >= 0) return;   // 同一個象限有兩點，放棄排序
+        quad[q] = i;
+    }
+    std::vector<DyeOff> r;
+    r.push_back(offs[c]);
+    for (int q = 0; q < 4; ++q) r.push_back(offs[quad[q]]);
+    offs = r;
+}
+
+// ---- 色差 ----
+struct DyeLab { double L, a, b; };
+
+static double DyeSrgbLin(int v) {
+    double c = v / 255.0;
+    return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4);
+}
+
+// sRGB (D65) -> CIE Lab
+static DyeLab DyeToLab(int rgb) {
+    double r = DyeSrgbLin((rgb >> 16) & 255), g = DyeSrgbLin((rgb >> 8) & 255), b = DyeSrgbLin(rgb & 255);
+    double X = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047;
+    double Y = 0.2126729 * r + 0.7151522 * g + 0.0721750 * b;
+    double Z = (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883;
+    double fx = X > 0.008856 ? cbrt(X) : (7.787 * X + 16.0 / 116.0);
+    double fy = Y > 0.008856 ? cbrt(Y) : (7.787 * Y + 16.0 / 116.0);
+    double fz = Z > 0.008856 ? cbrt(Z) : (7.787 * Z + 16.0 / 116.0);
+    DyeLab l;
+    l.L = 116.0 * fy - 16.0;
+    l.a = 500.0 * (fx - fy);
+    l.b = 200.0 * (fy - fz);
+    return l;
+}
+
+// CIEDE2000 (kL = kC = kH = 1)
+static double DyeDeltaE2000(const DyeLab& p, const DyeLab& q) {
+    const double kPi = 3.14159265358979323846;
+    const double k25_7 = 6103515625.0;   // 25^7
+    double C1 = sqrt(p.a * p.a + p.b * p.b), C2 = sqrt(q.a * q.a + q.b * q.b);
+    double Cb = (C1 + C2) / 2.0, Cb7 = pow(Cb, 7.0);
+    double G = 0.5 * (1.0 - sqrt(Cb7 / (Cb7 + k25_7)));
+    double a1 = (1.0 + G) * p.a, a2 = (1.0 + G) * q.a;
+    double C1p = sqrt(a1 * a1 + p.b * p.b), C2p = sqrt(a2 * a2 + q.b * q.b);
+    double h1 = atan2(p.b, a1), h2 = atan2(q.b, a2);
+    if (h1 < 0) h1 += 2.0 * kPi;
+    if (h2 < 0) h2 += 2.0 * kPi;
+    double dL = q.L - p.L, dC = C2p - C1p, dh;
+    if (C1p * C2p == 0.0) dh = 0.0;
+    else {
+        dh = h2 - h1;
+        if (dh > kPi) dh -= 2.0 * kPi;
+        else if (dh < -kPi) dh += 2.0 * kPi;
+    }
+    double dH = 2.0 * sqrt(C1p * C2p) * sin(dh / 2.0);
+    double Lb = (p.L + q.L) / 2.0, Cbp = (C1p + C2p) / 2.0, hb;
+    if (C1p * C2p == 0.0) hb = h1 + h2;
+    else if (fabs(h1 - h2) <= kPi) hb = (h1 + h2) / 2.0;
+    else hb = (h1 + h2 < 2.0 * kPi) ? (h1 + h2 + 2.0 * kPi) / 2.0 : (h1 + h2 - 2.0 * kPi) / 2.0;
+    double T = 1.0 - 0.17 * cos(hb - kPi / 6.0) + 0.24 * cos(2.0 * hb) + 0.32 * cos(3.0 * hb + kPi / 30.0) - 0.20 * cos(4.0 * hb - 63.0 * kPi / 180.0);
+    double dTheta = (30.0 * kPi / 180.0) * exp(-pow((hb * 180.0 / kPi - 275.0) / 25.0, 2.0));
+    double Cbp7 = pow(Cbp, 7.0);
+    double Rc = 2.0 * sqrt(Cbp7 / (Cbp7 + k25_7));
+    double Sl = 1.0 + 0.015 * (Lb - 50.0) * (Lb - 50.0) / sqrt(20.0 + (Lb - 50.0) * (Lb - 50.0));
+    double Sc = 1.0 + 0.045 * Cbp, Sh = 1.0 + 0.015 * Cbp * T;
+    double Rt = -sin(2.0 * dTheta) * Rc;
+    double x = dL / Sl, y = dC / Sc, z = dH / Sh;
+    return sqrt(x * x + y * y + z * z + Rt * y * z);
+}
+
+// 兩個顏色的差距：algo 0 = RGB 歐氏距離，1 = redmean，2 = Lab ΔE (CIEDE2000)。labB 是 b 的 Lab (algo 2 時使用)
+static double DyeColorDist(int algo, int a, int b, const DyeLab& labB) {
+    if (algo == 2) return DyeDeltaE2000(DyeToLab(a), labB);
+    int r1 = (a >> 16) & 255, g1 = (a >> 8) & 255, b1 = a & 255;
+    int r2 = (b >> 16) & 255, g2 = (b >> 8) & 255, b2 = b & 255;
+    double dr = r1 - r2, dg = g1 - g2, db = b1 - b2;
+    if (algo == 1) {
+        double rm = (r1 + r2) / 2.0;
+        return sqrt((2.0 + rm / 256.0) * dr * dr + 4.0 * dg * dg + (2.0 + (255.0 - rm) / 256.0) * db * db);
+    }
+    return sqrt(dr * dr + dg * dg + db * db);
+}
+
+// 近似模式目前使用的距離門檻：以歐式距離為準 (自訂接近色用輸入的距離，其他排序方式用固定距離)，再換算成所選公式的尺度。
+// Redmean：門檻 = 距離 x √3 (整數版的平方門檻 3 x 距離² 剛好是整數)；Lab ΔE：門檻 = 距離 / 4.5
+static double DyeNearThreshold(const DyeCfg& c) {
+    double v = c.nearMode == 2 ? (double)c.nearDist : kDyeNearFixedRGB;
+    if (c.nearAlgo == 1) return v * sqrt(3.0);
+    if (c.nearAlgo == 2) return v / 4.5;
+    return v;
+}
+
+// ---- 搜尋 ----
+// 一般：取樣色要和目標色完全相同。近似：nearKind 0 = 依最接近的取樣色排序，1 / 2 = 依「差距在 th 以內」的取樣點數排序；
+// 差距的算法由 algo 決定 (見 DyeColorDist)，th 是該算法尺度下的門檻 (見 DyeNearThreshold)。
+static void DyeSearch(const DyeImg& base, const std::vector<DyeOff>& offs, int target, int mode, int nearKind, double th, int minAcc, int algo, std::vector<DyeHit>& hits) {
+    hits.clear();
+    const int n = (int)offs.size();
+    if (n == 0) return;
+    const int tr = (target >> 16) & 255, tg = (target >> 8) & 255, tb = target & 255;
+    const bool near_ = mode == DYE_MODE_NEAR;
+    std::vector<float> dm;   // 近似模式：色盤上每個像素與目標色的差距 (每個像素只算一次)
+    if (near_) {
+        dm.resize((size_t)kDyeWheel * kDyeWheel);
+        DyeLab labT = DyeToLab(target);
+        for (int y = 0; y < kDyeWheel; ++y)
+            for (int x = 0; x < kDyeWheel; ++x) dm[(size_t)y * kDyeWheel + x] = (float)DyeColorDist(algo, (int)base.at(x, y), target, labT);
+    }
+    for (int y = 0; y < kDyeWheel; ++y) {
+        for (int x = 0; x < kDyeWheel; ++x) {
+            bool ok = true;
+            int acc = 0;
+            long long totI = 0;
+            double best = 1e18;
+            for (int k = 0; k < n; ++k) {
+                int sx = x + offs[k].dx, sy = y + offs[k].dy;
+                if (sx < 0 || sy < 0 || sx >= kDyeWheel || sy >= kDyeWheel) {
+                    ok = false;
+                    break;
+                }
+                if (near_) {
+                    double d = dm[(size_t)sy * kDyeWheel + sx];
+                    if (d <= th) ++acc;
+                    if (d < best) best = d;
+                } else {
+                    unsigned p = base.at(sx, sy);
+                    int dr = (int)((p >> 16) & 255) - tr, dg = (int)((p >> 8) & 255) - tg, db = (int)(p & 255) - tb;
+                    long long d2 = (long long)dr * dr + (long long)dg * dg + (long long)db * db;
+                    if (d2 == 0) ++acc;
+                    totI += d2;
+                }
+            }
+            if (!ok) continue;
+            if (acc < std::max(1, minAcc) && !(near_ && nearKind == 0)) continue;
+            DyeHit h;
+            h.x = (short)x;
+            h.y = (short)y;
+            h.accord = (unsigned char)acc;
+            h.score = near_ ? (int)std::min(best * 100.0, 2000000000.0) : (int)std::min<long long>(totI, 2000000000LL);
+            hits.push_back(h);
+        }
+    }
+    const bool byScoreOnly = near_ && nearKind == 0;
+    std::sort(hits.begin(), hits.end(), [byScoreOnly](const DyeHit& a, const DyeHit& b) {
+        if (!byScoreOnly && a.accord != b.accord) return a.accord > b.accord;
+        if (a.score != b.score) return a.score < b.score;
+        if (a.y != b.y) return a.y < b.y;
+        return a.x < b.x;
+    });
+    if ((int)hits.size() > kDyeMaxHits) {
+        hits.resize(kDyeMaxHits);
+        hits.shrink_to_fit();
+    }
+}
+
+// ---- 取得色盤與取樣偏移 ----
+// 回傳 0 = 成功，否則為錯誤訊息的字串編號 (-1 = 被停止，-2 = 已顯示訊息)
+static int DyeAcquire(const DyeCfg& c) {
+    HWND gh = MirGameWindow();
+    if (!gh) return S_DYE_E_NOGAME;
+    if (IsIconic(gh)) return S_DYE_E_MIN;
+    if (MirIsExclusive(gh)) return S_DYE_E_EXCL;
+    if (GetForegroundWindow() != gh) {
+        DyeFocusWindow(gh);
+        if (!DyeSleep(200)) return -1;
+    }
+    POINT org;
+    int cw, ch;
+    if (!MirClient(gh, &org, &cw, &ch)) return S_DYE_E_NOGAME;
+    DyeImg full;
+    if (!DyeGrab(org.x, org.y, cw, ch, full)) return S_DYE_E_CAP;
+    int wx = 0, wy = 0;
+    bool wheel = DyeFindWheel(full, &wx, &wy);
+    // 遊戲在背景時收不到滑鼠移動，仍認為游標停在色盤上，畫出的取樣標記 / 游標圖示可能蓋住黑框：
+    // 把游標移到客戶區角落 (避開小幫手視窗) 讓標記消失後再找一次
+    for (int k = 0; !wheel && k < 4; ++k) {
+        const int kIn = 24;   // 離邊緣的距離 (大於限制滑鼠移動範圍的預設值)
+        POINT p = { org.x + ((k == 1 || k == 2) ? cw - kIn : kIn), org.y + ((k & 1) ? ch - kIn : kIn) };
+        RECT wr;
+        if (g_dyeWnd && GetWindowRect(g_dyeWnd, &wr) && PtInRect(&wr, p)) continue;
+        DyeMove(p.x, p.y);
+        if (!DyeSleep(200)) return -1;
+        if (!DyeGrab(org.x, org.y, cw, ch, full)) return S_DYE_E_CAP;
+        wheel = DyeFindWheel(full, &wx, &wy);
+    }
+    if (!wheel) return S_DYE_E_NOWHEEL;
+    RECT wheelRect = { org.x + wx, org.y + wy, org.x + wx + kDyeWheel, org.y + wy + kDyeWheel };
+    if (DyeWindowCovers(wheelRect)) return S_DYE_E_COVER;
+
+    // 乾淨的色盤：游標移到色盤外 (取樣標記只在游標位於色盤上時才會出現)
+    int offX = org.x + std::max(4, wx - 100), offY = org.y + wy + 10;
+    DyeMove(offX, offY);
+    DyeImg base;
+    if (!DyeGrabStable(org.x + wx, org.y + wy, kDyeWheel, kDyeWheel, base, 120, 1500)) return -1;
+
+    // 游標移到色盤中心：量測各取樣點
+    int cx = org.x + wx + kDyeWheel / 2, cy = org.y + wy + kDyeWheel / 2;
+    DyeMove(cx, cy);
+    DyeImg mk;
+    if (!DyeGrabStable(org.x + wx, org.y + wy, kDyeWheel, kDyeWheel, mk, 150, 1500)) return -1;
+    POINT cp;
+    GetCursorPos(&cp);
+    int mx = cp.x - (org.x + wx), my = cp.y - (org.y + wy);   // 游標在色盤內的實際位置
+
+    std::vector<DyeBox> boxes;
+    DyeFindBoxes(mk, boxes);
+    if ((int)boxes.size() < c.count) DyeFindBoxesRelaxed(mk, boxes, c.count);   // 取樣點靠得很近：補上被蓋住一部分的預覽框
+    std::vector<DyeOff> offs;
+    for (size_t i = 0; i < boxes.size(); ++i) {
+        const DyeBox& b = boxes[i];
+        int sx = b.bx - 6, sy = b.by + 29;
+        if (b.score < 1.0) {   // 被蓋住一部分的預覽框：中心格的顏色要等於色盤上該取樣點的顏色 (中心格也被蓋住時，要求框線符合度夠高)
+            if (sx < 0 || sy < 0 || sx >= kDyeWheel || sy >= kDyeWheel) continue;
+            int same = 0;
+            for (int yy = 9; yy <= 14; ++yy)
+                for (int xx = 9; xx <= 14; ++xx)
+                    if (mk.at(b.bx + xx, b.by + yy) == base.at(sx, sy)) ++same;
+            if (same < 24 && b.score < 0.7) continue;
+        }
+        int sc = b.score < 1.0 ? 9 : DyePatchScore(base, sx, sy, b);
+        if (sc < 9) {   // 預期位置不符：附近找 3x3 完全相符的位置
+            int bestSc = -1, bx2 = sx, by2 = sy;
+            for (int yy = sy - 10; yy <= sy + 10; ++yy)
+                for (int xx = sx - 10; xx <= sx + 10; ++xx) {
+                    int s2 = DyePatchScore(base, xx, yy, b);
+                    if (s2 > bestSc) {
+                        bestSc = s2;
+                        bx2 = xx;
+                        by2 = yy;
+                    }
+                }
+            if (bestSc < 9) continue;
+            sx = bx2;
+            sy = by2;
+        }
+        DyeOff o;
+        o.dx = sx - mx;
+        o.dy = sy - my;
+        offs.push_back(o);
+        if ((int)offs.size() >= c.count) break;
+    }
+    if (offs.empty()) return S_DYE_E_NOMARK;
+    if ((int)offs.size() < c.count) {
+        g_dyeSt.hits.clear();
+        DyeStatus(S_DYE_E_FEWMARK, (int)offs.size(), c.count);
+        return -2;   // 已顯示訊息
+    }
+    DyeOrderOffs(offs);
+    g_dyeSt.valid = true;
+    g_dyeSt.wx = wx;
+    g_dyeSt.wy = wy;
+    g_dyeSt.base = base;
+    g_dyeSt.offs = offs;
+    g_dyeSt.hits.clear();
+    g_dyeSt.idx = 0;
+    g_dyeSt.curN = 0;
+    return 0;
+}
+
+// 游標移到結果位置後，用遊戲畫出的取樣標記做「閉環修正」，再驗證顏色。
+// 遊戲畫標記用的是它自己的游標位置，和 Windows 的游標位置可能差 1~2 px (例如游標被 SetCursorPos 修正過)，
+// 所以讀回預覽框的實際位置，和預期位置比對，差多少就把游標移回多少 (最多 4 次)。
+// 驗證：每個預覽框中心格的實際顏色，要和預測的取樣色 (g_dyeSt.cur) 相同，與目標顏色是否接近無關。
+// 回傳：0 = 一致，1 = 有取樣點的實際顏色和預測不同，-1 = 讀不到畫面，-2 = 沒有取樣標記，-3 = 預覽框看不到 (無法驗證)
+static int DyeSettle(const DyeCfg& c, const POINT& org, int cw, int ch, const DyeHit& h, int tx, int ty) {
+    const int kMargin = 30;
+    const int n = (int)std::min<size_t>(5, g_dyeSt.offs.size());
+    int fx[5] = { 0, 0, 0, 0, 0 }, fy[5] = { 0, 0, 0, 0, 0 };   // 各取樣點預覽框的位置 (擷取影像座標)
+    bool has[5] = { false, false, false, false, false };
+    DyeImg mk;
+    const RECT inner = { 0, kMargin, kDyeWheel, kDyeWheel + kMargin };   // 擷取影像中的色盤內部
+    for (int iter = 0; iter < 4; ++iter) {
+        // 預覽框在取樣點的右上方 (+6, -29)，取樣點靠近色盤上緣 / 右緣時會超出色盤，所以多擷取上方 30 px、右方 30 px
+        if (!DyeGrabStable(org.x + g_dyeSt.wx, org.y + g_dyeSt.wy - kMargin, kDyeWheel + kMargin, kDyeWheel + kMargin, mk, iter ? 100 : 150, 1000, &inner)) return -1;
+        long long sx = 0, sy = 0;
+        int found = 0;
+        for (int k = 0; k < n; ++k) {   // 每個取樣點：在預期的預覽框位置 ±8 px 內找框線最符合的位置 (被蓋住一部分也找得到)
+            int ebx = h.x + g_dyeSt.offs[k].dx + 6, eby = h.y + g_dyeSt.offs[k].dy - 29 + kMargin;
+            double best = 0.0;
+            int bdx = 0, bdy = 0;
+            for (int dy = -8; dy <= 8; ++dy)
+                for (int dx = -8; dx <= 8; ++dx) {
+                    double s = DyeBoxScore(mk, ebx + dx, eby + dy);
+                    if (s > best) {
+                        best = s;
+                        bdx = dx;
+                        bdy = dy;
+                    }
+                }
+            has[k] = best >= 0.5;
+            if (has[k]) {
+                fx[k] = ebx + bdx;
+                fy[k] = eby + bdy;
+                sx += bdx;
+                sy += bdy;
+                ++found;
+            }
+        }
+        if (found == 0) {
+            // 預期的預覽框如果超出遊戲畫面，就是被切掉了，無法驗證 (-3)；
+            // 否則就是取樣標記消失了：游標移到色盤上卻沒有標記，可能已超過選擇顏色的時間 (-2)
+            for (int k = 0; k < n; ++k) {
+                int bx = g_dyeSt.wx + h.x + g_dyeSt.offs[k].dx + 6, by = g_dyeSt.wy + h.y + g_dyeSt.offs[k].dy - 29;
+                if (bx < 0 || by < 0 || bx + kDyeBox > cw || by + kDyeBox > ch) return -3;
+            }
+            return -2;
+        }
+        int ddx = (int)floor((double)sx / found + 0.5), ddy = (int)floor((double)sy / found + 0.5);
+        if ((ddx == 0 && ddy == 0) || iter == 3) break;
+        tx -= ddx;
+        ty -= ddy;
+        DyeMove(tx, ty);
+    }
+    int match = 0, mism = 0;
+    for (int k = 0; k < n; ++k) {
+        if (!has[k]) continue;
+        unsigned first = mk.at(fx[k] + 9, fy[k] + 9);
+        int eqPred = 0, eqFirst = 0;
+        for (int yy = 9; yy <= 14; ++yy)
+            for (int xx = 9; xx <= 14; ++xx) {
+                unsigned p = mk.at(fx[k] + xx, fy[k] + yy);
+                if (p == g_dyeSt.cur[k]) ++eqPred;
+                if (p == first) ++eqFirst;
+            }
+        if (eqPred >= 29) ++match;        // 中心格 (6x6) 幾乎都是預測的顏色
+        else if (eqFirst >= 32) ++mism;   // 中心格是單一顏色，但不是預測的顏色
+        // 其他：中心格被蓋住，無法判斷
+    }
+    if (match == 0 && mism == 0) return -3;
+    return mism == 0 ? 0 : 1;
+}
+
+static bool DyeGoto(const DyeCfg& c, int idx, bool verify, bool clickAfter = false) {
+    if (!g_dyeSt.valid || g_dyeSt.hits.empty()) {
+        DyeStatus(S_DYE_E_NOSTATE);
+        return false;
+    }
+    int cnt = (int)g_dyeSt.hits.size();
+    idx = std::max(0, std::min(cnt - 1, idx));
+    g_dyeSt.idx = idx;
+    HWND gh = MirGameWindow();
+    POINT org;
+    int cw, ch;
+    if (!gh || !MirClient(gh, &org, &cw, &ch)) {
+        DyeStatus(S_DYE_E_NOGAME);
+        return false;
+    }
+    if (GetForegroundWindow() != gh) {   // 從小幫手視窗按「上一個 / 下一個」時，先把遊戲帶回前景
+        DyeFocusWindow(gh);
+        DyeSleep(150);
+    }
+    const DyeHit h = g_dyeSt.hits[idx];
+    DyeMove(org.x + g_dyeSt.wx + h.x, org.y + g_dyeSt.wy + h.y);
+    // 目前位置各取樣點的顏色 (對應遊戲下方的 1~5)
+    g_dyeSt.curN = (int)std::min<size_t>(5, g_dyeSt.offs.size());
+    for (int k = 0; k < g_dyeSt.curN; ++k) {
+        int sx = h.x + g_dyeSt.offs[k].dx, sy = h.y + g_dyeSt.offs[k].dy;
+        g_dyeSt.cur[k] = (sx >= 0 && sy >= 0 && sx < kDyeWheel && sy < kDyeWheel) ? g_dyeSt.base.at(sx, sy) : 0;
+    }
+    std::vector<DyeMsg> msg;
+    if (c.mode == DYE_MODE_NEAR && c.nearMode == 0)   // 最近似結果：沒有門檻，顯示最接近的取樣點的距離
+    {
+        DyeMsg m = { S_DYE_FOUND_DIST, idx + 1, cnt, h.score / 100, h.score % 100 };
+        msg.push_back(m);
+    }
+    else
+    {
+        DyeMsg m = { S_DYE_FOUND, idx + 1, cnt, (int)h.accord, (int)g_dyeSt.offs.size() };
+        msg.push_back(m);
+    }
+    DyeStatusSet(msg);   // 游標一到位就先顯示結果與取樣色，不等驗證完成
+    if (verify) {
+        int v = DyeSettle(c, org, cw, ch, h, org.x + g_dyeSt.wx + h.x, org.y + g_dyeSt.wy + h.y);
+        if (v == -2) {   // 游標移到色盤上卻沒有取樣標記：可能超過選擇顏色的時間 (約 60 秒)，已回到尚未選擇顏色的狀態
+            g_dyeSt.valid = false;
+            g_dyeSt.hits.clear();
+            g_dyeSt.curN = 0;
+            g_dyeSt.idx = 0;
+            DyeStatus(S_DYE_E_EXPIRED);
+            return false;
+        }
+        if (v == 0) msg.push_back(DyeMsg{ S_DYE_VERIFY_OK, 0, 0, 0, 0 });
+        else if (v == 1) msg.push_back(DyeMsg{ S_DYE_VERIFY_BAD, 0, 0, 0, 0 });
+        else if (v == -3) msg.push_back(DyeMsg{ S_DYE_VERIFY_NA, 0, 0, 0, 0 });
+    }
+    if (clickAfter) {   // 符合之後選取顏色
+        DyeSleep(150);
+        DyeClickHere();
+        g_dyeClicked = true;
+        msg.push_back(DyeMsg{ S_DYE_CLICKED, 0, 0, 0, 0 });
+    }
+    g_dyePlaced = true;
+    DyeStatusSet(msg);
+    return true;
+}
+
+// 部位按鈕 / 選擇顏色按鈕的客戶區座標
+static void DyePartPos(const DyeCfg& c, int part, int* x, int* y) {
+    *x = g_dyeSt.wx + (part >= 3 ? c.partX1 : c.partX0);
+    *y = g_dyeSt.wy + c.partY0 + (part % 3) * c.partDY;
+}
+
+// 部位按鈕是否可用 (停用的按鈕文字是暗灰色，可用的是白字)
+static bool DyePartEnabled(const DyeCfg& c, int part, int orgX, int orgY) {
+    int px, py;
+    DyePartPos(c, part, &px, &py);
+    DyeImg im;
+    if (!DyeGrab(orgX + px - 22, orgY + py - 13, 44, 26, im)) return true;
+    int white = 0;
+    for (size_t i = 0; i < im.px.size(); ++i) {
+        unsigned p = im.px[i];
+        if (((p >> 16) & 255) >= 230 && ((p >> 8) & 255) >= 230 && (p & 255) >= 230) ++white;
+    }
+    return white >= 12;
+}
+
+static void DyeRunStart(const DyeCfg& c) {
+    DyePushHistory(c.target);
+    DyeSaveAll();
+    DyeStatus(S_DYE_BUSY);
+
+    if (c.mode != DYE_MODE_AUTO) {
+        int e = DyeAcquire(c);
+        if (e == -1) {
+            DyeStatus(S_DYE_STOPPED);
+            return;
+        }
+        if (e == -2) return;
+        if (e > 0) {
+            DyeStatus(e);
+            return;
+        }
+        DyeSearch(g_dyeSt.base, g_dyeSt.offs, c.target, c.mode, c.nearMode, DyeNearThreshold(c), (c.mode == DYE_MODE_NEAR && c.nearMode == 2 && c.count > 1) ? c.nearNeed : 1, c.nearAlgo, g_dyeSt.hits);
+        if (g_dyeSt.hits.empty()) {
+            DyeStatus(S_DYE_E_NOHIT);
+            return;
+        }
+        DyeGoto(c, 0, true, c.autoClick != 0);
+        return;
+    }
+
+    // 自動挑選：色盤上沒有足夠的符合就換一張新色盤 (點部位 → 點選擇顏色) 重試，直到找到或被停止
+    int need = std::min(c.autoNeed, c.count);
+    for (int tryNo = 1; c.autoMaxTry == 0 || tryNo <= c.autoMaxTry; ++tryNo) {
+        if (g_dyeCancel) {
+            DyeStatus(S_DYE_STOPPED_N, tryNo - 1);
+            return;
+        }
+        int e = DyeAcquire(c);
+        if (e == -1) {
+            DyeStatus(S_DYE_STOPPED_N, tryNo - 1);
+            return;
+        }
+        if (e > 0 && tryNo == 1) {
+            DyeStatus(e);
+            return;
+        }
+        int best = 0;
+        if (e == 0) {
+            DyeSearch(g_dyeSt.base, g_dyeSt.offs, c.target, DYE_MODE_NORMAL, 0, 0.0, 1, 0, g_dyeSt.hits);
+            if (!g_dyeSt.hits.empty()) best = g_dyeSt.hits[0].accord;
+        }
+        if (e == 0 && best >= need) {
+            if (!DyeGoto(c, 0, true)) return;
+            if (c.autoClick) {
+                DyeSleep(150);
+                DyeClickHere();
+                g_dyeClicked = true;
+                DyeStatus(S_DYE_AUTO_DONE, tryNo);
+            } else {
+                DyeStatus(S_DYE_AUTO_FOUND, tryNo);
+            }
+            return;
+        }
+        if (c.autoMaxTry != 0 && tryNo >= c.autoMaxTry) break;
+        DyeStatus(S_DYE_AUTO_TRY, tryNo, best, need);
+        // 換色盤
+        HWND gh = MirGameWindow();
+        POINT org;
+        int cw, ch;
+        if (!gh || !MirClient(gh, &org, &cw, &ch)) {
+            DyeStatus(S_DYE_E_NOGAME);
+            return;
+        }
+        if (!DyePartEnabled(c, c.autoPart, org.x, org.y)) {
+            DyeStatus(S_DYE_E_PART, (int)(L'A' + c.autoPart));
+            return;
+        }
+        int px, py;
+        DyePartPos(c, c.autoPart, &px, &py);
+        DyeClickAt(org.x + px, org.y + py);
+        DyeClickAt(org.x + g_dyeSt.wx + c.selX, org.y + g_dyeSt.wy + c.selY);
+        // 等新的色盤出現
+        bool seen = false;
+        for (int w = 0; w < 25 && !seen; ++w) {
+            if (!DyeSleep(150)) {
+                DyeStatus(S_DYE_STOPPED_N, tryNo);
+                return;
+            }
+            DyeImg f;
+            int fx, fy;
+            if (DyeGrab(org.x, org.y, cw, ch, f) && DyeFindWheel(f, &fx, &fy)) seen = true;
+        }
+        if (!seen) {
+            DyeStatus(S_DYE_E_NOWHEEL);
+            return;
+        }
+        DyeSleep(200);
+    }
+    DyeStatus(S_DYE_E_TRY, c.autoMaxTry);
+}
+
+static DWORD WINAPI DyeWorker(LPVOID) {
+    DyeCfg c = g_dye;
+    int cmd = g_dyeCmd;
+    // 記住動作前的前景視窗 (遊戲或小幫手) 與滑鼠位置，動作結束後還原
+    HWND fg0 = GetForegroundWindow();
+    POINT cp0 = { 0, 0 };
+    GetCursorPos(&cp0);
+    const bool fromHelper = (fg0 != NULL && fg0 == g_dyeWnd);
+    g_dyePlaced = false;
+    g_dyeClicked = false;
+    if (cmd == 1) {
+        DyeRunStart(c);
+    } else if (cmd == 2 || cmd == 3) {
+        if (!g_dyeSt.valid || g_dyeSt.hits.empty()) {
+            DyeStatus(S_DYE_E_NOSTATE);
+        } else {
+            DyeGoto(c, g_dyeSt.idx + (cmd == 2 ? 1 : -1), true);
+        }
+    }
+    // 還原動作前的前景視窗與滑鼠位置。從小幫手視窗操作時一律還原；在遊戲內按快捷鍵時，
+    // 「停止 / 失敗」或「已經自動點擊 (顏色已選好)」才還原，否則游標要留在結果的位置，才能直接點擊
+    bool restore = fromHelper || !g_dyePlaced || g_dyeClicked;
+    if (restore) {
+        if (fg0 && IsWindow(fg0)) DyeFocusWindow(fg0);
+        DyeMove(cp0.x, cp0.y);
+    }
+    g_dyeBusy = false;
+    if (g_dyeWnd) PostMessageW(g_dyeWnd, WM_DYE_STATUS, 0, 0);
+    return 0;
+}
+
+// 上一個 / 下一個是否可用
+static bool DyeNavEnabled(bool next) {
+    if (g_dyeBusy) return false;
+    if (!g_dyeSt.valid || g_dyeSt.hits.empty()) return false;
+    if (g_dye.autoClick) return false;   // 符合後自動點擊：已經選了，切換沒有意義
+    int n = (int)g_dyeSt.hits.size();
+    return next ? (g_dyeSt.idx + 1 < n) : (g_dyeSt.idx > 0);
+}
+
+static void DyeCommand(int cmd) {   // 1 開始 / 2 下一個 / 3 上一個 / 4 停止
+    if (cmd == 4) {
+        g_dyeCancel = true;
+        return;
+    }
+    if ((cmd == 2 || cmd == 3) && !DyeNavEnabled(cmd == 2)) return;   // 上一個 / 下一個不可用時，快捷鍵也不作用
+    if (g_dyeBusy) return;
+    if (g_dyeThread) {
+        CloseHandle(g_dyeThread);
+        g_dyeThread = NULL;
+    }
+    if (cmd == 1) {   // 重新開始：清掉上一次的結果，找色失敗時就不能再切換到舊的結果
+        g_dyeSt.valid = false;
+        g_dyeSt.hits.clear();
+        g_dyeSt.curN = 0;
+        g_dyeSt.idx = 0;
+    }
+    g_dyeCancel = false;
+    g_dyeCmd = cmd;
+    g_dyeBusy = true;
+    g_dyeThread = CreateThread(NULL, 0, DyeWorker, NULL, 0, NULL);
+    if (!g_dyeThread) g_dyeBusy = false;
+    if (g_dyeWnd) InvalidateRect(g_dyeWnd, NULL, FALSE);
+}
+
+// ---- 視窗 ----
+enum {
+    DB_CLOSE = 1, DB_SWATCH, DB_PICK, DB_TYPE1, DB_TYPE5, DB_M0, DB_M1, DB_M2,
+    DB_FAV0, DB_FAV1, DB_FAV2, DB_FAV3, DB_FAV4, DB_FAV5, DB_FAV6, DB_FAV7, DB_FAV8, DB_FAV9, DB_FAV10,
+    DB_HIST0, DB_HIST1, DB_HIST2, DB_HIST3, DB_HIST4, DB_HIST5, DB_HIST6, DB_HIST7, DB_HIST8, DB_HIST9, DB_TRASH,
+    DB_CUR0, DB_CUR1, DB_CUR2, DB_CUR3, DB_CUR4,
+    DB_STARTSTOP, DB_PREV, DB_NEXT,
+    DB_NEAR0, DB_NEAR1, DB_NEAR2, DB_ALGO0, DB_ALGO1, DB_ALGO2,
+    DB_ACLICK, DB_PART0, DB_PART1, DB_PART2, DB_PART3, DB_PART4, DB_PART5,
+    DB_NEED2, DB_NEED3, DB_NEED4, DB_TRY0, DB_TRY1, DB_TRY2, DB_TRY3, DB_SET, DB__COUNT
+};
+static const int kDyeW = 560, kDyeH0 = 350, kDyeTitleH = 30;
+static int DyeRowY(int n) { return 204 + n * 28; }
+// 右側各模式的設定列：一般 = 符合後選取 (第 0 列)；近似 = 排序、公式、距離、最少符合、符合後選取；自動 = 部位 x2、最少符合、重試、符合後選取
+static int DyeRowNeed() { return g_dye.mode == DYE_MODE_AUTO ? 2 : 3; }
+static int DyeRowClick() { return g_dye.mode == DYE_MODE_NORMAL ? 0 : 4; }   // 右側設定區的每一列 (和左側共用同一組列：列高 24、間距 28)
+static const int kDyeTryVal[4] = { 10, 30, 100, 0 };
+
+static int DyeS(int v) { return MulDiv(v, g_dyeDpi, 96); }
+
+static bool DyeBtnActive(int id) {
+    if (id >= DB_NEAR0 && id <= DB_ALGO2) return g_dye.mode == DYE_MODE_NEAR;
+    if (id >= DB_PART0 && id <= DB_PART5) return g_dye.mode == DYE_MODE_AUTO;
+    if (id >= DB_TRY0 && id <= DB_TRY3) return g_dye.mode == DYE_MODE_AUTO;
+    if (id >= DB_NEED2 && id <= DB_NEED4) return g_dye.mode == DYE_MODE_AUTO || g_dye.mode == DYE_MODE_NEAR;
+    if (id >= DB_HIST0 && id <= DB_HIST9) return id - DB_HIST0 < g_dye.histN;
+    if (id == DB_TRASH) return g_dye.histN > 0;
+    return true;   // 「符合之後選取顏色」在每個模式都可以用
+}
+
+static bool DyeBtnEnabled(int id) {
+    if (id == DB_NEXT) return DyeNavEnabled(true);
+    if (id == DB_PREV) return DyeNavEnabled(false);
+    if (id == DB_M2) return g_dye.count != 1;                                     // 單一選色沒有自動挑選
+    if (id >= DB_CUR1 && id <= DB_CUR4) return g_dye.count != 1;                  // 單一選色只有一個取樣點
+    if (id == DB_NEAR1) return g_dye.count != 1;                                  // 單一選色沒有「最多接近色」
+    if (id >= DB_NEED2 && id <= DB_NEED4) {                                       // 單一選色沒有「最少符合」；近似模式只有「自訂接近色」用得到
+        if (g_dye.count == 1) return false;
+        if (g_dye.mode == DYE_MODE_NEAR && g_dye.nearMode != 2) return false;
+        return true;
+    }
+    return true;
+}
+
+static RECT DyeRect(int id) {   // 未縮放的版面 (客戶區座標)
+    RECT r = { 0, 0, 0, 0 };
+    if (id == DB_CLOSE) { r.left = kDyeW - 12 - 22; r.top = 4; r.right = kDyeW - 12; r.bottom = 26; }
+    else if (id == DB_SET) { r.left = kDyeW - 12 - 22 - 26; r.top = 4; r.right = r.left + 22; r.bottom = 26; }
+    else if (id == DB_SWATCH) { r.left = 12; r.top = 64; r.right = 122; r.bottom = 116; }
+    else if (id == DB_PICK) { r.left = 238; r.top = 92; r.right = 316; r.bottom = 116; }
+    else if (id == DB_TYPE1) { r.left = 412; r.top = 36; r.right = 478; r.bottom = 60; }
+    else if (id == DB_TYPE5) { r.left = 482; r.top = 36; r.right = 548; r.bottom = 60; }
+    else if (id >= DB_M0 && id <= DB_M2) { r.left = 340; r.right = 548; r.top = 92 + (id - DB_M0) * 28; r.bottom = r.top + 24; }
+    else if (id >= DB_FAV0 && id <= DB_FAV10) { r.left = 12 + (id - DB_FAV0) * 28; r.right = r.left + 24; r.top = 148; r.bottom = 172; }
+    else if (id >= DB_HIST0 && id <= DB_HIST9) { r.left = 12 + (id - DB_HIST0) * 28; r.right = r.left + 24; r.top = 204; r.bottom = 228; }
+    else if (id == DB_TRASH) { r.left = 12 + g_dye.histN * 28; r.right = r.left + 24; r.top = 204; r.bottom = 228; }
+    else if (id >= DB_CUR0 && id <= DB_CUR4) { r.left = 12 + (id - DB_CUR0) * 62; r.right = r.left + 56; r.top = 260; r.bottom = 296; }
+    else if (id == DB_STARTSTOP) { r.left = 12; r.top = 304; r.right = 152; r.bottom = 340; }
+    else if (id == DB_PREV) { r.left = 158; r.top = 304; r.right = 234; r.bottom = 340; }
+    else if (id == DB_NEXT) { r.left = 240; r.top = 304; r.right = 316; r.bottom = 340; }
+    else if (id >= DB_NEAR0 && id <= DB_NEAR2) { r.left = 340 + (id - DB_NEAR0) * 71; r.right = r.left + 66; r.top = DyeRowY(0); r.bottom = r.top + 24; }
+    else if (id >= DB_ALGO0 && id <= DB_ALGO2) { r.left = 340 + (id - DB_ALGO0) * 71; r.right = r.left + 66; r.top = DyeRowY(1); r.bottom = r.top + 24; }
+    else if (id == DB_ACLICK) { r.left = 506; r.top = DyeRowY(DyeRowClick()) + 1; r.right = 548; r.bottom = r.top + 22; }
+    else if (id >= DB_PART0 && id <= DB_PART5) {
+        int i = id - DB_PART0;
+        r.left = 416 + (i % 3) * 45; r.right = r.left + 41; r.top = DyeRowY(i / 3); r.bottom = r.top + 24;
+    }
+    else if (id >= DB_NEED2 && id <= DB_NEED4) { r.left = 416 + (id - DB_NEED2) * 45; r.right = r.left + 41; r.top = DyeRowY(DyeRowNeed()); r.bottom = r.top + 24; }
+    else if (id >= DB_TRY0 && id <= DB_TRY3) { r.left = 416 + (id - DB_TRY0) * 34; r.right = r.left + 30; r.top = DyeRowY(3); r.bottom = r.top + 24; }
+    return r;
+}
+
+static RECT DyeRectS(int id) {
+    RECT r = DyeRect(id);
+    r.left = DyeS(r.left);
+    r.top = DyeS(r.top);
+    r.right = DyeS(r.right);
+    r.bottom = DyeS(r.bottom);
+    return r;
+}
+
+static int DyeHitTest(int x, int y) {
+    for (int id = 1; id < DB__COUNT; ++id) {
+        if (!DyeBtnActive(id)) continue;
+        RECT r = DyeRectS(id);
+        if (x >= r.left && x < r.right && y >= r.top && y < r.bottom) return id;
+    }
+    return 0;
+}
+
+// 「接近距離」輸入框顯示目前的距離 (整數，三種公式共用)
+static void DyeSyncDistEdit() {
+    if (!g_dyeEdit2) return;
+    wchar_t b[16];
+    wsprintfW(b, L"%d", g_dye.nearDist);
+    g_dyeSetEdit = true;
+    SetWindowTextW(g_dyeEdit2, b);
+    g_dyeSetEdit = false;
+}
+
+static void DyeLayoutEdits() {
+    if (g_dyeEdit) SetWindowPos(g_dyeEdit, NULL, DyeS(132), DyeS(92), DyeS(100), DyeS(24), SWP_NOZORDER | SWP_NOACTIVATE);
+    if (g_dyeEdit2) {
+        SetWindowPos(g_dyeEdit2, NULL, DyeS(416), DyeS(DyeRowY(2)), DyeS(60), DyeS(24), SWP_NOZORDER | SWP_NOACTIVATE);
+        ShowWindow(g_dyeEdit2, g_dye.mode == DYE_MODE_NEAR ? SW_SHOWNA : SW_HIDE);       // 近似模式一律顯示，只有「自訂接近色」可以輸入
+        EnableWindow(g_dyeEdit2, g_dye.nearMode == 2);
+    }
+}
+
+static void DyeSetTarget(int rgb, bool updateEdit) {
+    g_dye.target = rgb & 0xFFFFFF;
+    DyeSaveAll();
+    if (updateEdit && g_dyeEdit) {
+        wchar_t b[16];
+        DyeHex(g_dye.target, b);
+        g_dyeSetEdit = true;
+        SetWindowTextW(g_dyeEdit, b);
+        g_dyeSetEdit = false;
+    }
+    if (g_dyeWnd) InvalidateRect(g_dyeWnd, NULL, FALSE);
+}
+
+static void DyeMakeFonts() {
+    if (g_dyeFont) DeleteObject(g_dyeFont);
+    if (g_dyeFontS) DeleteObject(g_dyeFontS);
+    g_dyeFont = CreateFontW(-DyeS(12), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Microsoft JhengHei UI");
+    g_dyeFontS = CreateFontW(-DyeS(11), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Microsoft JhengHei UI");
+    if (g_dyeEdit) SendMessageW(g_dyeEdit, WM_SETFONT, (WPARAM)g_dyeFont, TRUE);
+    if (g_dyeEdit2) SendMessageW(g_dyeEdit2, WM_SETFONT, (WPARAM)g_dyeFont, TRUE);
+}
+
+static COLORREF DyeTextOn(int rgb) {
+    int r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255;
+    return (r * 299 + g * 587 + b * 114) / 1000 > 140 ? RGB(0, 0, 0) : RGB(255, 255, 255);
+}
+
+static COLORREF DyeRgb(int c) { return RGB((c >> 16) & 255, (c >> 8) & 255, c & 255); }
+
+static void DyeFill(HDC dc, const RECT& rc, COLORREF col) {
+    HBRUSH b = CreateSolidBrush(col);
+    FillRect(dc, &rc, b);
+    DeleteObject(b);
+}
+
+static void DyeText(HDC dc, const wchar_t* s, RECT rc, UINT fmt, COLORREF col, HFONT font) {
+    HGDIOBJ of = SelectObject(dc, font);
+    SetTextColor(dc, col);
+    SetBkMode(dc, TRANSPARENT);
+    DrawTextW(dc, s, -1, &rc, fmt);
+    SelectObject(dc, of);
+}
+
+static void DyeDrawBtn(HDC dc, const RECT& rc, COLORREF fill, COLORREF border, const wchar_t* text, COLORREF txt, HFONT font, bool allowHot = true) {
+    if (allowHot && fill == RGB(253, 253, 253) && g_dyeTipId > 0 && g_dyeTipId < DB__COUNT) {   // 白色按鈕：滑鼠移上去時變淡藍色底與藍色外框
+        const RECT hot = DyeRectS(g_dyeTipId);
+        if (EqualRect(&hot, &rc)) {
+            fill = RGB(229, 239, 251);
+            border = RGB(120, 170, 230);
+        }
+    }
+    DyeFill(dc, rc, border);
+    RECT in = rc;
+    InflateRect(&in, -1, -1);
+    DyeFill(dc, in, fill);
+    if (text && *text) {
+        RECT t = rc;
+        InflateRect(&t, -DyeS(3), 0);
+        DyeText(dc, text, t, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, txt, font);
+    }
+}
+
+// 正方形顏色方塊：灰色外框、裡面一層白色、再來才是顏色；顏色等於目標色時外框變淡藍色 (往外擴一圈，不影響白框與色塊的大小)
+static void DyeDrawSquare(HDC dc, const RECT& rc, int rgb, bool selected) {
+    const COLORREF blue = RGB(110, 185, 255);
+    if (selected) {
+        RECT o = rc;
+        InflateRect(&o, DyeS(1), DyeS(1));
+        DyeFill(dc, o, blue);
+    }
+    DyeFill(dc, rc, selected ? blue : RGB(150, 150, 150));
+    RECT in = rc;
+    InflateRect(&in, -DyeS(1), -DyeS(1));
+    DyeFill(dc, in, RGB(255, 255, 255));
+    InflateRect(&in, -DyeS(2), -DyeS(2));
+    DyeFill(dc, in, DyeRgb(rgb));
+}
+
+// 以 (cx, cy) 這個「像素邊界」為中心畫一個左右、上下完全對稱的粗 X (每個象限用同一組方塊，鏡射過去)
+static void DyeDrawBoldX(HDC dc, int cx, int cy, int d, COLORREF col, int u, bool thick = true) {
+    HBRUSH br = CreateSolidBrush(col);
+    for (int k = 0; k < d; ++k) {
+        const int ks[3][2] = { { k, k }, { k + 1, k }, { k, k + 1 } };
+        for (int s = 0; s < (thick ? 3 : 1); ++s) {
+            for (int q = 0; q < 4; ++q) {
+                int sx = (q & 1) ? 1 : -1, sy = (q & 2) ? 1 : -1;
+                int a0 = ks[s][0] * u, b0 = ks[s][1] * u;
+                RECT r;
+                r.left = sx > 0 ? cx + a0 : cx - a0 - u;
+                r.right = r.left + u;
+                r.top = sy > 0 ? cy + b0 : cy - b0 - u;
+                r.bottom = r.top + u;
+                FillRect(dc, &r, br);
+            }
+        }
+    }
+    DeleteObject(br);
+}
+
+// 清除全部歷史：灰框白底的方塊裡一個紅色的 X
+static void DyeDrawTrash(HDC dc, const RECT& rc) {
+    DyeFill(dc, rc, RGB(150, 150, 150));
+    RECT in = rc;
+    InflateRect(&in, -1, -1);
+    DyeFill(dc, in, RGB(255, 255, 255));
+    DyeDrawBoldX(dc, (rc.left + rc.right) / 2, (rc.top + rc.bottom) / 2, 4, RGB(220, 40, 40), std::max(1, DyeS(1)));
+}
+
+static void DyeDrawSwitch(HDC dc, const RECT& rc, bool on) {
+    if (!ImgEnsureGdip()) return;
+    Gdiplus::Graphics g(dc);
+    g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+    float x = (float)rc.left, y = (float)rc.top, w = (float)(rc.right - rc.left), h = (float)(rc.bottom - rc.top);
+    Gdiplus::GraphicsPath path;
+    path.AddArc(x, y, h, h, 90.0f, 180.0f);
+    path.AddArc(x + w - h, y, h, h, 270.0f, 180.0f);
+    path.CloseFigure();
+    Gdiplus::SolidBrush bg(on ? Gdiplus::Color(255, 64, 64, 255) : Gdiplus::Color(255, 150, 150, 150));
+    g.FillPath(&bg, &path);
+    float pad = (float)DyeS(3), d = h - 2.0f * pad;
+    float kx = on ? x + w - d - pad : x + pad;
+    Gdiplus::SolidBrush knob(Gdiplus::Color(255, 255, 255, 255));
+    g.FillEllipse(&knob, kx, y + pad, d, d);
+}
+
+// 依狀態文字長度決定視窗高度：「狀態」分類框永遠顯示，內容有幾行就長多高
+static void DyeRelayout(HWND h) {
+    const std::wstring st = DyeStatusText();
+    HDC dc = GetDC(h);
+    HGDIOBJ of = SelectObject(dc, g_dyeFont);
+    RECT r2 = { 0, 0, DyeS(kDyeW - 24 - 20), 0 };
+    DrawTextW(dc, st.c_str(), -1, &r2, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+    g_dyeStatH = r2.bottom + DyeS(50);   // 分類框上下與文字的距離相同 + 框底與視窗邊緣的距離
+    SelectObject(dc, of);
+    ReleaseDC(h, dc);
+    int wantW = DyeS(kDyeW), wantH = DyeS(kDyeH0) + g_dyeStatH;
+    RECT wr;
+    GetWindowRect(h, &wr);
+    if (wr.right - wr.left != wantW || wr.bottom - wr.top != wantH)
+        SetWindowPos(h, NULL, 0, 0, wantW, wantH, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+// 色塊的提示文字：色碼 / 刪除所有歷史記錄 (自己畫的小視窗，滑鼠停在色塊上 0.4 秒後顯示)
+static bool DyeTipText(int id, wchar_t* out, int n) {
+    int rgb = -1;
+    out[0] = 0;
+    if (id == DB_SWATCH) { lstrcpynW(out, T(S_DYE_TIP_SWATCH), n); return true; }
+    if (id == DB_SET) { lstrcpynW(out, T(S_DYE_SETTIP), n); return true; }
+    if (id >= DB_M0 && id <= DB_M2) { lstrcpynW(out, T(S_DYE_TIP_MODE0 + (id - DB_M0)), n); return true; }
+    if (id >= DB_ALGO0 && id <= DB_ALGO2) { lstrcpynW(out, T(S_DYE_TIP_ALGO0 + (id - DB_ALGO0)), n); return true; }
+    if (id >= DB_NEAR0 && id <= DB_NEAR2) { lstrcpynW(out, T(S_DYE_TIP_NEAR0 + (id - DB_NEAR0)), n); return true; }
+    if (id >= DB_FAV0 && id <= DB_FAV10) rgb = g_dye.fav[id - DB_FAV0];
+    else if (id >= DB_HIST0 && id <= DB_HIST9) {
+        if (id - DB_HIST0 < g_dye.histN) rgb = g_dye.hist[id - DB_HIST0];
+    } else if (id >= DB_CUR0 && id <= DB_CUR4) {
+        if (id - DB_CUR0 < g_dyeSt.curN) rgb = (int)g_dyeSt.cur[id - DB_CUR0];
+    } else if (id == DB_TRASH && g_dye.histN > 0) {
+        lstrcpynW(out, T(S_DYE_TRASHTIP), n);
+        return true;
+    }
+    if (rgb < 0) return false;
+    DyeHex(rgb, out);
+    return true;
+}
+
+static LRESULT CALLBACK DyeTipProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+    case WM_NCHITTEST:
+        return HTTRANSPARENT;
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PAINT: {
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(h, &ps);
+        RECT rc;
+        GetClientRect(h, &rc);
+        DyeFill(dc, rc, RGB(255, 255, 225));
+        HBRUSH fb = CreateSolidBrush(RGB(118, 118, 118));
+        FrameRect(dc, &rc, fb);
+        DeleteObject(fb);
+        InflateRect(&rc, -DyeS(6), -DyeS(3));
+        DyeText(dc, g_dyeTipText, rc, DT_LEFT | DT_TOP | DT_WORDBREAK | DT_NOPREFIX, RGB(0, 0, 0), g_dyeFont);
+        EndPaint(h, &ps);
+        return 0;
+    }
+    }
+    return DefWindowProcW(h, msg, wp, lp);
+}
+
+static void DyeHideTip() {
+    if (g_dyeTipWnd && IsWindowVisible(g_dyeTipWnd)) ShowWindow(g_dyeTipWnd, SW_HIDE);
+}
+
+static void DyeShowTip() {
+    if (!g_dyeTipWnd) return;
+    HDC dc = GetDC(g_dyeTipWnd);
+    HGDIOBJ of = SelectObject(dc, g_dyeFont);
+    RECT m = { 0, 0, DyeS(280), 0 };   // 說明文字最寬 280，超過就換行
+    DrawTextW(dc, g_dyeTipText, -1, &m, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+    SelectObject(dc, of);
+    ReleaseDC(g_dyeTipWnd, dc);
+    int w = m.right + DyeS(12), hgt = m.bottom + DyeS(6);
+    POINT cp;
+    GetCursorPos(&cp);
+    int x = cp.x + DyeS(14), y = cp.y + DyeS(22);
+    MONITORINFO mi;
+    ZeroMemory(&mi, sizeof(mi));
+    mi.cbSize = sizeof(mi);
+    if (GetMonitorInfoW(MonitorFromPoint(cp, MONITOR_DEFAULTTONEAREST), &mi)) {
+        if (x + w > mi.rcWork.right) x = mi.rcWork.right - w;
+        if (y + hgt > mi.rcWork.bottom) y = cp.y - hgt - DyeS(8);
+    }
+    SetWindowPos(g_dyeTipWnd, HWND_TOPMOST, x, y, w, hgt, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    InvalidateRect(g_dyeTipWnd, NULL, TRUE);
+}
+
+static void DyeDrawTitleIcon(HDC dc, int x, int y, int sz);   // 定義在工作列圖示的程式碼旁
+
+// 選項按鈕：選中 = 藍底白字，不可用 = 反灰
+static void DyeDrawChoice(HDC dc, int id, const wchar_t* text, bool on) {
+    RECT r = DyeRectS(id);
+    if (!DyeBtnEnabled(id)) DyeDrawBtn(dc, r, RGB(235, 235, 235), RGB(210, 210, 210), text, RGB(160, 160, 160), g_dyeFont);
+    else DyeDrawBtn(dc, r, on ? RGB(64, 64, 255) : RGB(253, 253, 253), on ? RGB(64, 64, 255) : RGB(172, 172, 172), text, on ? RGB(255, 255, 255) : RGB(0, 0, 0), g_dyeFont);
+}
+
+// 標題列按鈕 (設定 / 關閉) 滑鼠移上去時的外框
+static void DyeDrawHot(HDC dc, RECT r) {
+    DyeFill(dc, r, RGB(229, 239, 251));
+    HBRUSH fb = CreateSolidBrush(RGB(120, 170, 230));
+    FrameRect(dc, &r, fb);
+    DeleteObject(fb);
+}
+
+static void DyeDrawGear(HDC dc, int cx, int cy, int rad, COLORREF color, int width) {
+    const int teeth = 8;
+    POINT p[teeth * 4];
+    const double step = 2.0 * 3.14159265358979 / teeth;
+    const double at[4] = { -0.30, -0.17, 0.17, 0.30 };   // 齒根、齒頂、齒頂、齒根 (以一個齒距為 1)
+    for (int i = 0; i < teeth; ++i) {
+        for (int k = 0; k < 4; ++k) {
+            double a = (i + at[k]) * step, r = (k == 1 || k == 2) ? rad : rad * 0.72;
+            p[i * 4 + k].x = cx + (LONG)floor(cos(a) * r + 0.5);
+            p[i * 4 + k].y = cy + (LONG)floor(sin(a) * r + 0.5);
+        }
+    }
+    HPEN pen = CreatePen(PS_SOLID, width, color);
+    HGDIOBJ op = SelectObject(dc, pen), ob = SelectObject(dc, GetStockObject(NULL_BRUSH));
+    Polygon(dc, p, teeth * 4);
+    int in = std::max(2, rad * 3 / 10);
+    Ellipse(dc, cx - in, cy - in, cx + in + 1, cy + in + 1);
+    SelectObject(dc, ob);
+    SelectObject(dc, op);
+    DeleteObject(pen);
+}
+
+static void DyePaint(HWND h) {
+    PAINTSTRUCT ps;
+    HDC wdc = BeginPaint(h, &ps);
+    RECT cr;
+    GetClientRect(h, &cr);
+    HDC dc = CreateCompatibleDC(wdc);
+    HBITMAP bmp = CreateCompatibleBitmap(wdc, cr.right, cr.bottom);
+    HGDIOBJ ob = SelectObject(dc, bmp);
+    const COLORREF kBg = RGB(243, 243, 243), kBtn = RGB(253, 253, 253), kBord = RGB(172, 172, 172), kText = RGB(0, 0, 0), kWhite = RGB(255, 255, 255);
+    const COLORREF kDisFill = RGB(235, 235, 235), kDisBord = RGB(210, 210, 210), kDisText = RGB(160, 160, 160), kGray = RGB(110, 110, 110);
+    DyeFill(dc, cr, kBg);
+
+    // 標題列 (自己畫：不論是否為前景都維持相同顏色，關閉鈕與下面的內容靠右對齊)
+    RECT tb = { 0, 0, cr.right, DyeS(kDyeTitleH) };
+    DyeFill(dc, tb, kWhite);
+    RECT tl = { 0, DyeS(kDyeTitleH) - 1, cr.right, DyeS(kDyeTitleH) };
+    DyeFill(dc, tl, RGB(222, 222, 222));
+    int ic = DyeS(18);
+    DyeDrawTitleIcon(dc, DyeS(12), (DyeS(kDyeTitleH) - ic) / 2, ic);
+    RECT tt = { DyeS(12) + ic + DyeS(6), 0, DyeS(300), DyeS(kDyeTitleH) };
+    DyeText(dc, T(S_DYE_TITLE), tt, DT_LEFT | DT_VCENTER | DT_SINGLELINE, kText, g_dyeFont);
+    if (g_dyeTipId == DB_CLOSE) DyeDrawHot(dc, DyeRectS(DB_CLOSE));
+    if (g_dyeTipId == DB_SET) DyeDrawHot(dc, DyeRectS(DB_SET));
+    {
+        RECT x = DyeRectS(DB_CLOSE);
+        DyeDrawBoldX(dc, (x.left + x.right) / 2, (x.top + x.bottom) / 2, std::max(4, DyeS(5)), RGB(120, 120, 120), std::max(1, DyeS(1)), false);
+    }
+
+    {   // 詳細設定：空心齒輪
+        RECT g = DyeRectS(DB_SET);
+        DyeDrawGear(dc, (g.left + g.right) / 2, (g.top + g.bottom) / 2, std::max(7, DyeS(8)), RGB(120, 120, 120), std::max(1, DyeS(1)));
+    }
+
+    // 左半邊：目標顏色
+    const UINT lf = DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX;
+    const UINT lv = DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX;
+    { RECT r = { DyeS(12), DyeS(36), DyeS(316), DyeS(60) }; DyeText(dc, T(S_DYE_TARGET), r, lv, kText, g_dyeFont); }
+    { RECT r = { DyeS(132), DyeS(64), DyeS(316), DyeS(88) }; DyeText(dc, T(S_DYE_COLORCODE), r, lv, kText, g_dyeFont); }
+    { RECT r = { DyeS(12), DyeS(120), DyeS(330), DyeS(144) }; DyeText(dc, T(S_DYE_FAVTITLE), r, lv, kText, g_dyeFont); }
+    { RECT r = { DyeS(12), DyeS(176), DyeS(330), DyeS(200) }; DyeText(dc, T(S_DYE_HISTTITLE), r, lv, kText, g_dyeFont); }
+    { RECT r = { DyeS(12), DyeS(232), DyeS(330), DyeS(256) }; DyeText(dc, T(S_DYE_CURTITLE), r, lv, kText, g_dyeFont); }
+
+    wchar_t hx[16], t[64];
+    DyeHex(g_dye.target, hx);
+    DyeDrawBtn(dc, DyeRectS(DB_SWATCH), DyeRgb(g_dye.target), kBord, hx, DyeTextOn(g_dye.target), g_dyeFont);
+    DyeDrawBtn(dc, DyeRectS(DB_PICK), kBtn, kBord, T(S_DYE_PICK), kText, g_dyeFont);
+    // 常用色 / 歷史色
+    for (int i = 0; i < kDyeFavN; ++i) DyeDrawSquare(dc, DyeRectS(DB_FAV0 + i), g_dye.fav[i], g_dye.fav[i] == g_dye.target);
+    if (g_dye.histN == 0) {
+        RECT r = { DyeS(12), DyeS(204), DyeS(120), DyeS(228) };
+        DyeText(dc, T(S_DYE_NONE), r, lv, kGray, g_dyeFont);
+    } else {
+        for (int i = 0; i < g_dye.histN; ++i) DyeDrawSquare(dc, DyeRectS(DB_HIST0 + i), g_dye.hist[i], g_dye.hist[i] == g_dye.target);
+        DyeDrawTrash(dc, DyeRectS(DB_TRASH));
+    }
+    // 目前挑選顏色 (遊戲下方 1~5 的取樣色)，還沒有挑選時顯示「無」
+    for (int i = 0; i < 5; ++i) {
+        RECT r = DyeRectS(DB_CUR0 + i);
+        if (i < g_dyeSt.curN) {
+            int c = (int)g_dyeSt.cur[i];
+            DyeHex(c, hx);
+            DyeDrawBtn(dc, r, DyeRgb(c), kBord, hx, DyeTextOn(c), g_dyeFontS);
+        } else if (g_dye.count == 1 && i > 0) {   // 單一選色：第 2~5 個反灰
+            DyeDrawBtn(dc, r, kDisFill, kDisBord, T(S_DYE_NONE), kDisText, g_dyeFont);
+        } else {
+            DyeDrawBtn(dc, r, kBtn, kBord, T(S_DYE_NONE), kGray, g_dyeFont, false);   // 還沒有挑選：點了沒反應，不做 hover 樣式
+        }
+    }
+    // 開始 / 停止、上一個、下一個
+    DyeDrawBtn(dc, DyeRectS(DB_STARTSTOP), kBtn, kBord, T(g_dyeBusy ? S_DYE_STOP : S_DYE_START), kText, g_dyeFont);
+    for (int k = 0; k < 2; ++k) {
+        int id = k ? DB_NEXT : DB_PREV;
+        bool en = DyeBtnEnabled(id);
+        DyeDrawBtn(dc, DyeRectS(id), en ? kBtn : kDisFill, en ? kBord : kDisBord, T(k ? S_DYE_NEXT : S_DYE_PREV), en ? kText : kDisText, g_dyeFont);
+    }
+
+    // 右半邊：染劑類型、選擇模式、各模式的設定
+    { RECT r = { DyeS(340), DyeS(36), DyeS(410), DyeS(60) }; DyeText(dc, T(S_DYE_TYPELBL), r, lv, kText, g_dyeFont); }
+    DyeDrawChoice(dc, DB_TYPE1, T(S_DYE_TYPE1), g_dye.count == 1);
+    DyeDrawChoice(dc, DB_TYPE5, T(S_DYE_TYPE5), g_dye.count != 1);
+    { RECT r = { DyeS(340), DyeS(64), DyeS(548), DyeS(88) }; DyeText(dc, T(S_DYE_SELMODE), r, lv, kText, g_dyeFont); }
+    for (int i = 0; i < 3; ++i) DyeDrawChoice(dc, DB_M0 + i, T(S_DYE_MODE0 + i), g_dye.mode == i);
+    {
+        RECT r = { DyeS(340), DyeS(176), DyeS(548), DyeS(200) };
+        DyeText(dc, T(g_dye.mode == DYE_MODE_NEAR ? S_DYE_NEARSET : (g_dye.mode == DYE_MODE_AUTO ? S_DYE_AUTOSET : S_DYE_NORMALSET)), r, lv, kText, g_dyeFont);
+    }
+    // 符合之後選取顏色：一般模式在第 0 列，近似模式與自動挑選在最後一列
+    {
+        int rc = DyeRowClick();
+        RECT r = { DyeS(340), DyeS(DyeRowY(rc)), DyeS(500), DyeS(DyeRowY(rc) + 24) };
+        DyeText(dc, T(S_DYE_AUTOCLICK), r, lv, kText, g_dyeFont);
+    }
+    DyeDrawSwitch(dc, DyeRectS(DB_ACLICK), g_dye.autoClick != 0);
+    if (g_dye.mode == DYE_MODE_NEAR) {
+        for (int i = 0; i < 3; ++i) DyeDrawChoice(dc, DB_NEAR0 + i, T(S_DYE_NEAR0 + i), g_dye.nearMode == i);
+        for (int i = 0; i < 3; ++i) DyeDrawChoice(dc, DB_ALGO0 + i, T(S_DYE_ALGO0 + i), g_dye.nearAlgo == i);
+        // 接近距離與最少符合一律顯示，只有「自訂接近色」時才能使用，其他時候反灰
+        const bool custom = g_dye.nearMode == 2;
+        RECT l = { DyeS(340), DyeS(DyeRowY(2)), DyeS(414), DyeS(DyeRowY(2) + 24) };
+        DyeText(dc, T(S_DYE_NEARDIST), l, lv, custom ? kText : kDisText, g_dyeFont);
+        lstrcpyW(t, L"(1 ~ 100)");
+        RECT rg = { DyeS(482), DyeS(DyeRowY(2)), DyeS(548), DyeS(DyeRowY(2) + 24) };
+        DyeText(dc, t, rg, lv, custom ? kGray : kDisText, g_dyeFont);
+        RECT l3 = { DyeS(340), DyeS(DyeRowY(3)), DyeS(414), DyeS(DyeRowY(3) + 24) };
+        DyeText(dc, T(S_DYE_NEED), l3, lv, DyeBtnEnabled(DB_NEED2) ? kText : kDisText, g_dyeFont);
+        for (int i = 0; i < 3; ++i) {
+            wsprintfW(t, T(S_DYE_NEEDFMT), i + 2);
+            DyeDrawChoice(dc, DB_NEED2 + i, t, g_dye.nearNeed == i + 2);
+        }
+    } else if (g_dye.mode == DYE_MODE_AUTO) {
+        RECT l2 = { DyeS(340), DyeS(DyeRowY(0)), DyeS(414), DyeS(DyeRowY(0) + 24) };
+        DyeText(dc, T(S_DYE_PARTSEL), l2, lv, kText, g_dyeFont);
+        for (int i = 0; i < 6; ++i) {
+            t[0] = (wchar_t)(L'A' + i);
+            t[1] = 0;
+            DyeDrawChoice(dc, DB_PART0 + i, t, g_dye.autoPart == i);
+        }
+        RECT l3 = { DyeS(340), DyeS(DyeRowY(2)), DyeS(414), DyeS(DyeRowY(2) + 24) };
+        DyeText(dc, T(S_DYE_NEED), l3, lv, kText, g_dyeFont);
+        for (int i = 0; i < 3; ++i) {
+            wsprintfW(t, T(S_DYE_NEEDFMT), i + 2);
+            DyeDrawChoice(dc, DB_NEED2 + i, t, g_dye.autoNeed == i + 2);
+        }
+        RECT l4 = { DyeS(340), DyeS(DyeRowY(3)), DyeS(414), DyeS(DyeRowY(3) + 24) };
+        DyeText(dc, T(S_DYE_TRYSEL), l4, lv, kText, g_dyeFont);
+        for (int i = 0; i < 4; ++i) {
+            if (kDyeTryVal[i] == 0) lstrcpyW(t, T(S_DYE_UNLIM));
+            else wsprintfW(t, L"%d", kDyeTryVal[i]);
+            DyeDrawChoice(dc, DB_TRY0 + i, t, g_dye.autoMaxTry == kDyeTryVal[i]);
+        }
+    }
+
+    // 狀態：分類框永遠顯示，文字上下與框線的距離相同
+    const std::wstring st = DyeStatusText();
+    {
+        const int gap = DyeS(12);
+        RECT box = { DyeS(12), DyeS(kDyeH0) + DyeS(8), DyeS(kDyeW - 12), DyeS(kDyeH0) + g_dyeStatH - DyeS(18) };
+        HPEN pen = CreatePen(PS_SOLID, 1, RGB(190, 190, 190));
+        HGDIOBJ op = SelectObject(dc, pen);
+        HGDIOBJ ob2 = SelectObject(dc, GetStockObject(NULL_BRUSH));
+        Rectangle(dc, box.left, box.top, box.right, box.bottom);
+        SelectObject(dc, ob2);
+        SelectObject(dc, op);
+        DeleteObject(pen);
+        // 標題 (蓋住框線)
+        HGDIOBJ of = SelectObject(dc, g_dyeFont);
+        SIZE sz;
+        GetTextExtentPoint32W(dc, T(S_DYE_STATUSBOX), lstrlenW(T(S_DYE_STATUSBOX)), &sz);
+        SelectObject(dc, of);
+        RECT cap = { box.left + DyeS(8), box.top - sz.cy / 2, box.left + DyeS(8) + sz.cx + DyeS(8), box.top + sz.cy / 2 + 1 };
+        DyeFill(dc, cap, kBg);
+        RECT ct = { cap.left + DyeS(4), cap.top, cap.right, cap.bottom };
+        DyeText(dc, T(S_DYE_STATUSBOX), ct, lv, kText, g_dyeFont);
+        RECT tx = { box.left + DyeS(10), box.top + gap, box.right - DyeS(10), box.bottom - gap };
+        DyeText(dc, st.c_str(), tx, DT_LEFT | DT_VCENTER | DT_WORDBREAK | DT_NOPREFIX, kText, g_dyeFont);
+    }
+
+    // 外框
+    HBRUSH fb = CreateSolidBrush(RGB(140, 140, 140));
+    FrameRect(dc, &cr, fb);
+    DeleteObject(fb);
+
+    BitBlt(wdc, 0, 0, cr.right, cr.bottom, dc, 0, 0, SRCCOPY);
+    SelectObject(dc, ob);
+    DeleteObject(bmp);
+    DeleteDC(dc);
+    EndPaint(h, &ps);
+}
+
+static void DyePickColor() {
+    static COLORREF custom[16];
+    CHOOSECOLORW cc;
+    ZeroMemory(&cc, sizeof(cc));
+    cc.lStructSize = sizeof(cc);
+    cc.hwndOwner = g_dyeWnd;
+    cc.rgbResult = DyeRgb(g_dye.target);
+    cc.lpCustColors = custom;
+    cc.Flags = CC_FULLOPEN | CC_RGBINIT;
+    if (ChooseColorW(&cc)) DyeSetTarget((GetRValue(cc.rgbResult) << 16) | (GetGValue(cc.rgbResult) << 8) | GetBValue(cc.rgbResult), true);
+}
+
+static void DyeOnClick(int id, bool right) {
+    if (id == 0 || !DyeBtnEnabled(id)) return;
+    if (right) {
+        if (id == DB_SWATCH) {   // 在目標顏色上按右鍵：立刻把這個顏色加入歷史色彩
+            DyePushHistory(g_dye.target);
+            DyeSaveAll();
+            InvalidateRect(g_dyeWnd, NULL, FALSE);
+        } else if (id >= DB_FAV0 && id <= DB_FAV10) {
+            // 右鍵：把目前的目標色存入這一格，舊顏色暫存在記憶體；
+            // 再按一次右鍵時，如果這格的顏色就是目標色，就把舊顏色還原 (避免誤存)
+            int k = id - DB_FAV0;
+            if (g_dye.fav[k] != g_dye.target) {
+                g_dyeFavOld[k] = g_dye.fav[k];
+                g_dyeFavOldValid[k] = true;
+                g_dye.fav[k] = g_dye.target;
+            } else if (g_dyeFavOldValid[k]) {
+                g_dye.fav[k] = g_dyeFavOld[k];
+                g_dyeFavOldValid[k] = false;
+            }
+            DyeSaveAll();
+            InvalidateRect(g_dyeWnd, NULL, FALSE);
+        } else if (id >= DB_HIST0 && id <= DB_HIST9) {   // 右鍵：刪除這一筆歷史色
+            int k = id - DB_HIST0;
+            for (int i = k; i + 1 < g_dye.histN; ++i) g_dye.hist[i] = g_dye.hist[i + 1];
+            if (g_dye.histN > 0) g_dye.hist[--g_dye.histN] = -1;
+            DyeSaveAll();
+            InvalidateRect(g_dyeWnd, NULL, FALSE);
+        }
+        return;
+    }
+    if (id == DB_CLOSE) {
+        DestroyWindow(g_dyeWnd);
+        return;
+    }
+    if (id == DB_SET) {
+        g_dyeFromGear = true;   // 這時畫面就在設定視窗上：提示放在設定頁裡
+        ShowSettingsDialog(SP_DYE);
+        g_dyeFromGear = false;
+        return;
+    }
+    if (id == DB_SWATCH) {
+        DyePickColor();
+        return;
+    }
+    if (id == DB_PICK) {   // 隨機：把目標顏色換成隨機的顏色
+        static bool seeded = false;
+        if (!seeded) {
+            srand((unsigned)GetTickCount() ^ (unsigned)(UINT_PTR)g_dyeWnd);
+            seeded = true;
+        }
+        DyeSetTarget(((rand() & 0xFF) << 16) | ((rand() & 0xFF) << 8) | (rand() & 0xFF), true);
+        return;
+    }
+    if (id == DB_TYPE1 || id == DB_TYPE5) {
+        if (g_dye.count != (id == DB_TYPE1 ? 1 : 5)) {   // 取樣點數不同，舊的搜尋結果不能再用
+            g_dyeSt.valid = false;
+            g_dyeSt.hits.clear();
+            g_dyeSt.curN = 0;
+            g_dyeSt.idx = 0;
+            DyeStatus(-1);   // 狀態文字也回到初始訊息
+        }
+        g_dye.count = id == DB_TYPE1 ? 1 : 5;
+        if (g_dye.count == 1) {   // 單一選色：沒有自動挑選，近似模式也沒有「最多接近色」
+            if (g_dye.mode == DYE_MODE_AUTO) g_dye.mode = DYE_MODE_NORMAL;
+            if (g_dye.nearMode == 1) g_dye.nearMode = 0;
+        }
+    }
+    else if (id >= DB_M0 && id <= DB_M2) g_dye.mode = id - DB_M0;
+    else if (id >= DB_FAV0 && id <= DB_FAV10) {
+        DyeSetTarget(g_dye.fav[id - DB_FAV0], true);
+        return;
+    } else if (id >= DB_HIST0 && id <= DB_HIST9) {
+        DyeSetTarget(g_dye.hist[id - DB_HIST0], true);
+        return;
+    } else if (id == DB_TRASH) {
+        g_dye.histN = 0;
+        for (int i = 0; i < kDyeSlots; ++i) g_dye.hist[i] = -1;
+    } else if (id >= DB_CUR0 && id <= DB_CUR4) {
+        if (id - DB_CUR0 < g_dyeSt.curN) DyeSetTarget((int)g_dyeSt.cur[id - DB_CUR0], true);
+        return;
+    } else if (id >= DB_NEAR0 && id <= DB_NEAR2) g_dye.nearMode = id - DB_NEAR0;
+    else if (id >= DB_ALGO0 && id <= DB_ALGO2) {
+        g_dye.nearAlgo = id - DB_ALGO0;
+        DyeSyncDistEdit();
+    }
+    else if (id == DB_ACLICK) g_dye.autoClick = g_dye.autoClick ? 0 : 1;
+    else if (id >= DB_PART0 && id <= DB_PART5) g_dye.autoPart = id - DB_PART0;
+    else if (id >= DB_NEED2 && id <= DB_NEED4) {
+        if (g_dye.mode == DYE_MODE_AUTO) g_dye.autoNeed = id - DB_NEED2 + 2;
+        else g_dye.nearNeed = id - DB_NEED2 + 2;
+    }
+    else if (id >= DB_TRY0 && id <= DB_TRY3) g_dye.autoMaxTry = kDyeTryVal[id - DB_TRY0];
+    else if (id == DB_STARTSTOP) DyeCommand(g_dyeBusy ? 4 : 1);
+    else if (id == DB_PREV) DyeCommand(3);
+    else if (id == DB_NEXT) DyeCommand(2);
+    DyeSaveAll();
+    DyeLayoutEdits();
+    InvalidateRect(g_dyeWnd, NULL, FALSE);
+}
+
+// ---- 工作列圖示：主程式圖示 + 右下角疊上「染色劑」小圖示 (做法同設定視窗的齒輪) ----
+static const int kDyeIconW = 22, kDyeIconH = 21;
+static const unsigned kDyeIconPx[kDyeIconW * kDyeIconH] = {
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0xFFCBFBFB, 0xFFCBFBFB, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0xFFCBFBFB, 0xFF474747, 0xFF474747, 0xFFCBFBFB, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xFFCBFBFB, 0xFF575757, 0xFFA9A9A9,
+    0xFF474747, 0xFFCBFBFB, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xFFCBFBFB,
+    0xFFCBFBFB, 0xFFCBFBFB, 0xFFCBFBFB, 0xFF474747, 0xFF898989, 0xFF676767, 0xFF474747, 0xFFCBFBFB,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xFFCBFBFB, 0xFF575757, 0xFF474747, 0xFF474747,
+    0xFF474747, 0xFF898989, 0xFF676767, 0xFF474747, 0xFFCBFBFB, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0xFFCBFBFB, 0xFF474747, 0xFF898989, 0xFF898989, 0xFF898989, 0xFF898989, 0xFF676767,
+    0xFF474747, 0xFFCBFBFB, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xFFCBFBFB, 0xFF575757,
+    0xFF898989, 0xFFFBFBFB, 0xFFFBFBFB, 0xFFFBFBFB, 0xFF676767, 0xFF474747, 0xFFCBFBFB, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0xFFCBFBFB, 0xFF474747, 0xFF898989, 0xFFFBFBFB, 0xFFFBFBFB,
+    0xFFFBFBFB, 0xFFFBFBFB, 0xFF676767, 0xFF474747, 0xFFCBFBFB, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0xFFCBFBFB, 0xFF575757, 0xFFFBDBA9, 0xFFFBFBFB, 0xFFDB5777, 0xFFDB5777, 0xFFDB5777, 0xFFDB5777,
+    0xFFDB5777, 0xFF474747, 0xFFCBFBFB, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xFFCBFBFB, 0xFF474747, 0xFFFBFB99,
+    0xFFFBFBFB, 0xFFFB9925, 0xFFFB7735, 0xFFFB5735, 0xFFFB4747, 0xFFDB4757, 0xFF474747, 0xFFCBFBFB,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0xFFCBFBFB, 0xFF575757, 0xFFFBFBA9, 0xFFFBFB99, 0xFFFBCB25, 0xFFFBA925,
+    0xFFFB8925, 0xFFEB6735, 0xFFCB4747, 0xFF474747, 0xFFCBFBFB, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xFFCBFBFB,
+    0xFF474747, 0xFFFBFBA9, 0xFFFBFB99, 0xFFEBEB25, 0xFFEBDB25, 0xFFFBB925, 0xFFEB9925, 0xFFB93535,
+    0xFF474747, 0xFFCBFBFB, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xFFCBFBFB, 0xFF474747, 0xFFDBFBA9, 0xFFEBFBA9,
+    0xFFEBEB25, 0xFFEBEB25, 0xFFEBDB25, 0xFFEBCB25, 0xFFB97715, 0xFF474747, 0xFFCBFBFB, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0xFFCBFBFB, 0xFF474747, 0xFFA9FBA9, 0xFFCBFBA9, 0xFF89EB15, 0xFFCBEB25, 0xFFEBEB25,
+    0xFFEBEB25, 0xFFB99915, 0xFF474747, 0xFFCBFBFB, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xFFCBFBFB,
+    0xFF474747, 0xFF99FB99, 0xFF15DB15, 0xFF67EB15, 0xFF99EB15, 0xFFDBEB25, 0xFFB9A915, 0xFF474747,
+    0xFFCBFBFB, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xFFCBFBFB, 0xFF474747, 0xFF67B967,
+    0xFF15CB15, 0xFF25DB15, 0xFF77EB15, 0xFF89A925, 0xFF474747, 0xFFCBFBFB, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0xFFCBFBFB, 0xFF474747, 0xFF678967, 0xFF477735, 0xFFFBFBFB, 0xFF479935,
+    0xFF579935, 0xFF575757, 0xFFCBFBFB, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xFFCBFBFB,
+    0xFF575757, 0xFF898989, 0xFF676767, 0xFF474747, 0xFF474747, 0xFF474747, 0xFF474747, 0xFFCBFBFB,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0xFFCBFBFB, 0xFF474747, 0xFFA9A9A9, 0xFF777777,
+    0xFF474747, 0xFFCBFBFB, 0xFFCBFBFB, 0xFFCBFBFB, 0xFFCBFBFB, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0xFFCBFBFB, 0xFF474747, 0xFF474747, 0xFF474747, 0xFFCBFBFB, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0xFFCBFBFB, 0xFFCBFBFB, 0xFFCBFBFB, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+};
+static HICON g_dyeBadgeIcon = NULL;
+static int g_dyeBadgeTries = 0;
+
+static void DyeDrawTitleIcon(HDC dc, int x, int y, int sz) {
+    if (!ImgEnsureGdip()) return;
+    Gdiplus::Bitmap src(kDyeIconW, kDyeIconH, kDyeIconW * 4, PixelFormat32bppARGB, (BYTE*)kDyeIconPx);
+    Gdiplus::Graphics gfx(dc);
+    gfx.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
+    gfx.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
+    float sc = (float)sz / (float)std::max(kDyeIconW, kDyeIconH);
+    float dw = kDyeIconW * sc, dh = kDyeIconH * sc;
+    gfx.DrawImage(&src, Gdiplus::RectF((float)x + ((float)sz - dw) / 2.0f, (float)y + ((float)sz - dh) / 2.0f, dw, dh), 0.0f, 0.0f, (float)kDyeIconW, (float)kDyeIconH, Gdiplus::UnitPixel);
+}
+
+static HICON MakeDyeIcon(int sz) {
+    if (!ImgEnsureGdip()) return NULL;
+    Gdiplus::Bitmap src(kDyeIconW, kDyeIconH, kDyeIconW * 4, PixelFormat32bppARGB, (BYTE*)kDyeIconPx);
+    Gdiplus::Bitmap bmp(sz, sz, PixelFormat32bppARGB);
+    Gdiplus::Graphics gfx(&bmp);
+    gfx.Clear(Gdiplus::Color(0, 0, 0, 0));
+    gfx.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
+    gfx.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
+    float sc = (float)sz / (float)std::max(kDyeIconW, kDyeIconH);
+    float dw = kDyeIconW * sc, dh = kDyeIconH * sc;
+    gfx.DrawImage(&src, Gdiplus::RectF(((float)sz - dw) / 2.0f, ((float)sz - dh) / 2.0f, dw, dh), 0.0f, 0.0f, (float)kDyeIconW, (float)kDyeIconH, Gdiplus::UnitPixel);
+    HICON h = NULL;
+    bmp.GetHICON(&h);
+    return h;
+}
+
+static void DyeApplyBadge(HWND h) {
+    if (!g_tbl3) {
+        ITaskbarList3* tl = NULL;
+        if (FAILED(CoCreateInstance(__uuidof(TaskbarList), NULL, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&tl))) || !tl) return;
+        if (FAILED(tl->HrInit())) {
+            tl->Release();
+            return;
+        }
+        g_tbl3 = tl;
+    }
+    if (!g_dyeBadgeIcon) g_dyeBadgeIcon = MakeDyeIcon(std::max(16, MulDiv(16, OverlayDpi(), 96)));
+    if (!g_dyeBadgeIcon) return;
+    wchar_t title[64];
+    title[0] = 0;
+    GetWindowTextW(h, title, 64);
+    g_tbl3->SetOverlayIcon(h, g_dyeBadgeIcon, title);
+}
+
+// HEX / 數字輸入框：支援 Ctrl+A 全選；HEX 輸入框取得焦點時自動全選
+static LRESULT CALLBACK DyeEditProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    const bool isHex = (h == g_dyeEdit);
+    switch (msg) {
+    case WM_CHAR:
+        if (wp == 1) {   // Ctrl+A
+            SendMessageW(h, EM_SETSEL, 0, -1);
+            return 0;
+        }
+        break;
+    case WM_SETFOCUS:
+        if (isHex) {
+            LRESULT r = CallWindowProcW(g_dyeEditProc, h, msg, wp, lp);
+            SendMessageW(h, EM_SETSEL, 0, -1);
+            return r;
+        }
+        break;
+    case WM_LBUTTONDOWN:
+        if (isHex && GetFocus() != h) {   // 第一下點擊只取得焦點並全選 (不讓點擊位置取消選取)
+            SetFocus(h);
+            return 0;
+        }
+        break;
+    }
+    return CallWindowProcW(g_dyeEditProc, h, msg, wp, lp);
+}
+
+static LRESULT CALLBACK DyeKbProc(int code, WPARAM wp, LPARAM lp) {
+    if (code == HC_ACTION && lp && g_dyeWnd && IsWindowVisible(g_dyeWnd)) {   // 隱藏時 (設定視窗開啟中) 按鍵不作用
+        const KBDLLHOOKSTRUCT* k = (const KBDLLHOOKSTRUCT*)lp;
+        bool down = (wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN), up = (wp == WM_KEYUP || wp == WM_SYSKEYUP);
+        // 不過濾「注入」的按鍵：透過 Parsec / 遠端桌面操作時，按鍵都是注入的
+        if ((down || up) && k->vkCode < 256) {
+            DWORD vk = k->vkCode;
+            if (up) {
+                g_dyeKeyDown[vk] = false;
+                if (g_dyeKeyEat[vk]) {   // 攔截的按鍵：放開也不傳給遊戲
+                    g_dyeKeyEat[vk] = false;
+                    return 1;
+                }
+            } else {
+                const bool first = !g_dyeKeyDown[vk];
+                g_dyeKeyDown[vk] = true;
+                if ((int)vk == g_dyeKey[0] || (int)vk == g_dyeKey[1] || (int)vk == g_dyeKey[2] || (int)vk == g_dyeKey[3]) {
+                    HWND gh = MirGameWindow(), fg = GetForegroundWindow();
+                    bool ok = gh && fg == gh;
+                    if (!ok && fg == g_dyeWnd) {   // 在小幫手視窗上也可用 (不在輸入框內打字時)
+                        HWND f = GetFocus();
+                        ok = f != g_dyeEdit && f != g_dyeEdit2;
+                    }
+                    if (ok && first) PostMessageW(g_dyeWnd, WM_DYE_KEY, (WPARAM)vk, 0);
+                    if (ok && g_dyeKeyBlock) {   // 攔截 (含長按的重複按鍵)
+                        g_dyeKeyEat[vk] = true;
+                        return 1;
+                    }
+                }
+            }
+        }
+    }
+    return CallNextHookEx(NULL, code, wp, lp);   // 沒有攔截的按鍵一律放行
+}
+
+static UINT DyeGetDpi(HWND h) {
+    static pfnGetDpiForWindow fn = (pfnGetDpiForWindow)GetProcAddress(GetModuleHandleW(L"user32.dll"), "GetDpiForWindow");
+    if (fn && h) {
+        UINT d = fn(h);
+        if (d) return d;
+    }
+    return 96;
+}
+
+static LRESULT CALLBACK DyeWndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    if (g_msgTaskbarBtn && msg == g_msgTaskbarBtn) {   // 工作列按鈕建立好了：疊上染色劑圖示
+        DyeApplyBadge(h);
+        return 0;
+    }
+    switch (msg) {
+    case WM_CREATE: {
+        g_dyeDpi = (int)DyeGetDpi(h);
+        {   // 工作列 / Alt+Tab 使用程式圖示 (同設定視窗)；右下角的染色劑小圖示由 DyeApplyBadge 疊上
+            HICON big = g_iconNormal;
+            HICON smallIcon = (HICON)LoadImageW(g_hInst, MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_SHARED);
+            if (!big) big = (HICON)LoadImageW(g_hInst, MAKEINTRESOURCEW(1), IMAGE_ICON, 32, 32, LR_SHARED);
+            if (!smallIcon) smallIcon = g_iconNormal;
+            if (big) SendMessageW(h, WM_SETICON, ICON_BIG, (LPARAM)big);
+            if (smallIcon) SendMessageW(h, WM_SETICON, ICON_SMALL, (LPARAM)smallIcon);
+            if (g_msgTaskbarBtn) ChangeWindowMessageFilterEx(h, g_msgTaskbarBtn, MSGFLT_ALLOW, NULL);   // 以系統管理員身分執行時，要明確允許這個訊息
+            g_dyeBadgeTries = 0;
+            SetTimer(h, 3, 250, NULL);
+        }
+        g_dyeEdit = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL, 0, 0, 10, 10, h, (HMENU)1001, g_hInst, NULL);
+        SendMessageW(g_dyeEdit, EM_SETLIMITTEXT, 7, 0);
+        g_dyeEdit2 = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"", WS_CHILD | ES_AUTOHSCROLL | ES_NUMBER, 0, 0, 10, 10, h, (HMENU)1002, g_hInst, NULL);
+        SendMessageW(g_dyeEdit2, EM_SETLIMITTEXT, 3, 0);
+        g_dyeEditProc = (WNDPROC)SetWindowLongPtrW(g_dyeEdit, GWLP_WNDPROC, (LONG_PTR)DyeEditProc);
+        SetWindowLongPtrW(g_dyeEdit2, GWLP_WNDPROC, (LONG_PTR)DyeEditProc);
+        {
+            static bool tipReg = false;
+            if (!tipReg) {
+                WNDCLASSW tc;
+                ZeroMemory(&tc, sizeof(tc));
+                tc.lpfnWndProc = DyeTipProc;
+                tc.hInstance = g_hInst;
+                tc.hCursor = LoadCursor(NULL, IDC_ARROW);
+                tc.lpszClassName = L"CMDyeTipWnd";
+                RegisterClassW(&tc);
+                tipReg = true;
+            }
+            g_dyeTipWnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT, L"CMDyeTipWnd", L"", WS_POPUP,
+                                          0, 0, 10, 10, h, NULL, g_hInst, NULL);
+        }
+        DyeMakeFonts();
+        DyeLayoutEdits();
+        wchar_t b[16];
+        DyeHex(g_dye.target, b);
+        g_dyeSetEdit = true;
+        SetWindowTextW(g_dyeEdit, b);
+        g_dyeSetEdit = false;
+        DyeSyncDistEdit();
+        DyeRelayout(h);
+        SetTimer(h, 1, 400, NULL);
+        return 0;
+    }
+    case WM_TIMER:
+        if (wp == 1) {   // 有別的最上層視窗 (例如遊戲) 蓋在上面時，才抬回最上層 (沒有被蓋住就不動，避免閃爍)
+            if (IsWindowVisible(h) && !IsIconic(h) && GetWindow(h, GW_HWNDPREV) != NULL)
+                SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        } else if (wp == 2) {   // 提示：滑鼠停在同一個色塊上夠久了
+            KillTimer(h, 2);
+            POINT cp;
+            GetCursorPos(&cp);
+            ScreenToClient(h, &cp);
+            if (g_dyeTipId && DyeHitTest(cp.x, cp.y) == g_dyeTipId && DyeTipText(g_dyeTipId, g_dyeTipText, 400)) DyeShowTip();
+        } else if (wp == 3) {   // 工作列圖示的小圖示：工作列按鈕建立前設定沒有效果，開啟後前幾秒重試
+            DyeApplyBadge(h);
+            if (++g_dyeBadgeTries >= 12) KillTimer(h, 3);
+        }
+        return 0;
+    case WM_MOUSEMOVE: {
+        if (!g_dyeTrack) {
+            TRACKMOUSEEVENT te;
+            ZeroMemory(&te, sizeof(te));
+            te.cbSize = sizeof(te);
+            te.dwFlags = TME_LEAVE;
+            te.hwndTrack = h;
+            TrackMouseEvent(&te);
+            g_dyeTrack = true;
+        }
+        int id = DyeHitTest((short)LOWORD(lp), (short)HIWORD(lp));
+        if (id != g_dyeTipId) {
+            g_dyeTipId = id;
+            InvalidateRect(h, NULL, FALSE);   // 滑鼠移到不同按鈕：重畫 mouseover 樣式
+            DyeHideTip();
+            KillTimer(h, 2);
+            wchar_t tb[400];
+            if (id && DyeTipText(id, tb, 400)) SetTimer(h, 2, 400, NULL);
+        }
+        return 0;
+    }
+    case WM_MOUSELEAVE:
+        g_dyeTrack = false;
+        if (g_dyeTipId != 0) InvalidateRect(h, NULL, FALSE);
+        g_dyeTipId = 0;
+        KillTimer(h, 2);
+        DyeHideTip();
+        return 0;
+    case WM_DPICHANGED:
+        g_dyeDpi = HIWORD(wp);
+        DyeMakeFonts();
+        DyeLayoutEdits();
+        SetWindowPos(h, NULL, ((const RECT*)lp)->left, ((const RECT*)lp)->top, 0, 0, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOSIZE);
+        DyeRelayout(h);
+        InvalidateRect(h, NULL, FALSE);
+        return 0;
+    case WM_COMMAND:
+        if (HIWORD(wp) == EN_CHANGE && !g_dyeSetEdit) {
+            wchar_t b[16];
+            if (LOWORD(wp) == 1001) {
+                GetWindowTextW(g_dyeEdit, b, 16);
+                int rgb;
+                if (DyeParseHex(b, &rgb)) DyeSetTarget(rgb, false);
+            } else if (LOWORD(wp) == 1002) {   // 接近距離：整數 1 ~ 100
+                GetWindowTextW(g_dyeEdit2, b, 16);
+                int v = _wtoi(b);
+                if (v >= 1 && v <= 100) {
+                    g_dye.nearDist = v;
+                    DyeSaveAll();
+                }
+            }
+        }
+        return 0;
+    case WM_NCHITTEST: {   // 標題列與沒有按鈕的空白處都可以拖曳視窗
+        POINT pt = { (short)LOWORD(lp), (short)HIWORD(lp) };
+        ScreenToClient(h, &pt);
+        RECT cr;
+        GetClientRect(h, &cr);
+        if (pt.x < 0 || pt.y < 0 || pt.x >= cr.right || pt.y >= cr.bottom) return HTCLIENT;
+        return DyeHitTest(pt.x, pt.y) == 0 ? HTCAPTION : HTCLIENT;
+    }
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PAINT:
+        DyePaint(h);
+        return 0;
+    case WM_LBUTTONDOWN:
+        SetFocus(h);
+        KillTimer(h, 2);
+        DyeHideTip();
+        DyeOnClick(DyeHitTest((short)LOWORD(lp), (short)HIWORD(lp)), false);
+        return 0;
+    case WM_RBUTTONDOWN:
+        KillTimer(h, 2);
+        DyeHideTip();
+        DyeOnClick(DyeHitTest((short)LOWORD(lp), (short)HIWORD(lp)), true);
+        return 0;
+    case WM_DYE_STATUS:
+        DyeRelayout(h);
+        InvalidateRect(h, NULL, FALSE);
+        return 0;
+    case WM_DYE_KEY: {
+        int vk = (int)wp;
+        if (vk == g_dyeKey[0]) DyeCommand(g_dyeBusy ? 4 : 1);
+        else if (vk == g_dyeKey[2]) DyeCommand(2);
+        else if (vk == g_dyeKey[1]) DyeCommand(3);
+        else if (vk == g_dyeKey[3]) DyeCommand(4);
+        return 0;
+    }
+    case WM_CLOSE:
+        DestroyWindow(h);
+        return 0;
+    case WM_DESTROY: {
+        KillTimer(h, 1);
+        KillTimer(h, 2);
+        KillTimer(h, 3);
+        if (g_tbl3) g_tbl3->SetOverlayIcon(h, NULL, L"");
+        RECT wr;
+        if (GetWindowRect(h, &wr)) {   // 記錄所在螢幕與相對於該螢幕左上角的偏移
+            HMONITOR hm = MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST);
+            MONITORINFOEXW mi;
+            ZeroMemory(&mi, sizeof(mi));
+            mi.cbSize = sizeof(mi);
+            if (GetMonitorInfoW(hm, (MONITORINFO*)&mi)) {
+                g_dyeMonitor = mi.szDevice;
+                g_dye.winX = std::max(0, (int)(wr.left - mi.rcMonitor.left));
+                g_dye.winY = std::max(0, (int)(wr.top - mi.rcMonitor.top));
+                SaveString(L"DyeMonitor", g_dyeMonitor);
+                SaveInt(L"DyeWindowX", g_dye.winX);
+                SaveInt(L"DyeWindowY", g_dye.winY);
+            }
+        }
+        g_dyeCancel = true;
+        if (g_dyeHook) {
+            UnhookWindowsHookEx(g_dyeHook);
+            g_dyeHook = NULL;
+        }
+        g_dyeEdit = NULL;
+        g_dyeEdit2 = NULL;
+        if (g_dyeTipWnd) DestroyWindow(g_dyeTipWnd);
+        g_dyeTipWnd = NULL;
+        g_dyeTrack = false;
+        g_dyeWnd = NULL;
+        DyeHiddenNoteRefresh();   // 設定頁開著時，把紅字提示清掉
+        return 0;
+    }
+    }
+    return DefWindowProcW(h, msg, wp, lp);
+}
+
+static void DyeShowAfterSettings() {
+    if (!g_dyeWnd) return;
+    ShowWindow(g_dyeWnd, SW_SHOWNA);
+    SetWindowPos(g_dyeWnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);   // 遊戲也是最上層視窗，要主動抬到它上面
+    UpdateWindow(g_dyeWnd);
+    g_dyeBadgeTries = 0;   // 工作列按鈕重新建立：再疊一次小圖示
+    SetTimer(g_dyeWnd, 3, 300, NULL);
+}
+
+static void DyeHideForSettings() {
+    if (!g_dyeWnd || !IsWindowVisible(g_dyeWnd)) return;
+    if (g_dyeBusy) DyeCommand(4);
+    DyeHideTip();
+    g_dyeTipId = 0;
+    KillTimer(g_dyeWnd, 2);
+    ShowWindow(g_dyeWnd, SW_HIDE);
+    if (!g_dyeFromGear) ShowToast(T(S_DYE_HIDDENTIP));   // 從右鍵選單等處開設定：視線在工作列圖示，用浮動提示
+}
+
+// 設定頁「染色小幫手」最上面的紅字提示：小幫手開著、被設定視窗暫時隱藏時才有文字
+static const wchar_t* DyeHiddenNote() { return g_dyeWnd ? T(S_DYE_HIDDEN) : L""; }
+static void DyeHiddenNoteRefresh() {
+    if (g_setDlg) SetDlgItemTextW(g_setDlg, SD_D_HIDENOTE, DyeHiddenNote());
+}
+
+static void DyeKeysChanged() {
+    if (!g_dyeWnd) return;
+    DyeRelayout(g_dyeWnd);
+    InvalidateRect(g_dyeWnd, NULL, FALSE);
+}
+
+static void DyeOpen() {
+    if (g_dyeWnd) {
+        if (g_monDlgOpen) {   // 設定視窗開啟中：維持隱藏
+            DyeHiddenNoteRefresh();   // 設定頁已經開著：更新頁內的紅字
+            if (!g_dyeFromGear) ShowToast(T(S_DYE_HIDDENTIP));
+            return;
+        }
+        ShowWindow(g_dyeWnd, SW_SHOWNORMAL);
+        SetForegroundWindow(g_dyeWnd);
+        return;
+    }
+    static bool reg = false;
+    if (!reg) {
+        WNDCLASSW wc;
+        ZeroMemory(&wc, sizeof(wc));
+        wc.style = CS_DROPSHADOW;
+        wc.lpfnWndProc = DyeWndProc;
+        wc.hInstance = g_hInst;
+        wc.hCursor = LoadCursor(NULL, IDC_ARROW);
+        wc.hIcon = g_iconNormal;
+        wc.lpszClassName = L"CMDyeHelperWnd";
+        RegisterClassW(&wc);
+        reg = true;
+    }
+    // 位置：DyeMonitor 螢幕的左上角 + (DyeWindowX, DyeWindowY)；螢幕不存在時退回主螢幕，超出螢幕時修正到螢幕內 (同其他疊加視窗)
+    int x, y;
+    if (g_dye.winX == kDyeAuto || g_dye.winY == kDyeAuto) {
+        // 第一次開啟：放在遊戲所在螢幕 (沒有遊戲就用主螢幕) 工作區的正中間
+        HWND gh = MirGameWindow();
+        HMONITOR mon = gh ? MonitorFromWindow(gh, MONITOR_DEFAULTTOPRIMARY) : MonitorFromPoint(POINT{ 0, 0 }, MONITOR_DEFAULTTOPRIMARY);
+        MONITORINFO mi;
+        ZeroMemory(&mi, sizeof(mi));
+        mi.cbSize = sizeof(mi);
+        if (GetMonitorInfoW(mon, &mi)) {
+            int ww = DyeS(kDyeW), wh = DyeS(kDyeH0 + 30);
+            x = mi.rcWork.left + ((mi.rcWork.right - mi.rcWork.left) - ww) / 2;
+            y = mi.rcWork.top + ((mi.rcWork.bottom - mi.rcWork.top) - wh) / 2;
+        } else {
+            x = 100;
+            y = 100;
+        }
+    } else {
+        RECT rc = MonitorRectByName(g_dyeMonitor);
+        x = std::max<LONG>(std::min<LONG>(rc.left + g_dye.winX, rc.right - 60), rc.left);
+        y = std::max<LONG>(std::min<LONG>(rc.top + g_dye.winY, rc.bottom - 30), rc.top);
+    }
+    ZeroMemory(g_dyeKeyDown, sizeof(g_dyeKeyDown));
+    ZeroMemory(g_dyeKeyEat, sizeof(g_dyeKeyEat));
+    g_dyeCancel = false;
+    // 不使用「排除在擷取之外」：那樣視窗在遠端串流 (Parsec / Chrome 遠端桌面) 的畫面中會看不到
+    g_dyeWnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_APPWINDOW, L"CMDyeHelperWnd", T(S_DYE_TITLE), WS_POPUP,
+                               x, y, 100, 100, NULL, NULL, g_hInst, NULL);
+    if (!g_dyeWnd) return;
+    if (g_monDlgOpen) {   // 設定視窗關閉後才顯示
+        DyeHiddenNoteRefresh();
+        if (!g_dyeFromGear) ShowToast(T(S_DYE_HIDDENTIP));
+    }
+    else DyeShowAfterSettings();
+    if (!g_dyeHook) g_dyeHook = SetWindowsHookExW(WH_KEYBOARD_LL, DyeKbProc, g_hInst, 0);
+}
+
+static void DyeLangChanged() {
+    if (!g_dyeWnd) return;
+    SetWindowTextW(g_dyeWnd, T(S_DYE_TITLE));
+    DyeHideTip();
+    DyeRelayout(g_dyeWnd);
+    InvalidateRect(g_dyeWnd, NULL, FALSE);
+    DyeApplyBadge(g_dyeWnd);
+}
+
+static void DyeToggle() {
+    if (g_dyeWnd) DestroyWindow(g_dyeWnd);
+    else DyeOpen();
+}
+
+static void DyeShutdown() {
+    g_dyeCancel = true;
+    if (g_dyeThread) {
+        WaitForSingleObject(g_dyeThread, 3000);
+        CloseHandle(g_dyeThread);
+        g_dyeThread = NULL;
+    }
+    if (g_dyeWnd) DestroyWindow(g_dyeWnd);
+    if (g_dyeHook) {
+        UnhookWindowsHookEx(g_dyeHook);
+        g_dyeHook = NULL;
+    }
+    if (g_dyeFont) DeleteObject(g_dyeFont);
+    if (g_dyeFontS) DeleteObject(g_dyeFontS);
+    g_dyeFont = g_dyeFontS = NULL;
+    if (g_dyeBadgeIcon) {
+        DestroyIcon(g_dyeBadgeIcon);
+        g_dyeBadgeIcon = NULL;
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -17861,6 +21784,7 @@ static void HandleMagCommand(int id) {
     if (id == ID_MAG_MASTER) {
         g_mag.master = !g_mag.master;
         SaveInt(L"MagMaster", g_mag.master ? 1 : 0);
+        g_magBack.master = g_mag.master;   // 選單切換立即儲存，之後按「取消」不回復
         MagSync();
     }
     MagNotifyDlg();   // 設定視窗開啟時同步更新畫面上的勾選
@@ -17881,6 +21805,7 @@ static void HandleMkCommand(int id) {
     if (id == ID_MK_MASTER) {
         g_mk.master = !g_mk.master;
         SaveInt(L"MouseKeyMaster", g_mk.master ? 1 : 0);
+        g_mkBack.master = g_mk.master;
         MkSync();
     }
     MkNotifyDlg();   // 設定視窗開啟時同步更新畫面上的勾選
@@ -18059,6 +21984,9 @@ static void HideToast() {
 
 static void ShowToast(const std::wstring& text) {
     SndDbgLog(L"ShowToast：%ls", text.c_str());
+    // 設定視窗 (強制回應對話框) 開著時，它的擁有者 (本程式的隱藏主視窗) 是停用狀態，提示框掛在上面可能不會顯示：
+    // 主視窗本身沒有任何畫面，重新啟用不會影響操作 (對話框結束時系統也會再啟用一次)
+    if (g_hWnd && !IsWindowEnabled(g_hWnd)) EnableWindow(g_hWnd, TRUE);
     if (!g_toastTip) {
         g_toastTip = CreateWindowExW(WS_EX_TOPMOST, TOOLTIPS_CLASSW, NULL, WS_POPUP | TTS_NOPREFIX | TTS_ALWAYSTIP,
                                      CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, g_hWnd, NULL, g_hInst, NULL);
@@ -18137,6 +22065,7 @@ static void ShowToast(const std::wstring& text) {
     if (y < mi.rcMonitor.top + margin) y = (int)mi.rcMonitor.top + margin;
     SendMessageW(g_toastTip, TTM_TRACKPOSITION, 0, MAKELPARAM(x, y));
     SendMessageW(g_toastTip, TTM_TRACKACTIVATE, TRUE, (LPARAM)&ti);
+    SetWindowPos(g_toastTip, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);   // 確保顯示在設定視窗上面
     g_toastShown = true;
     SetTimer(g_hWnd, 8, 1800, NULL);   // 重複設定 = 重新計時
 }
@@ -18180,11 +22109,16 @@ static void OnTrayDoubleClick() {
             HandleMkCommand(ID_MK_MASTER);
             after = g_mk.master;
             name = S_M_MK;
-        } else {
+        } else if (a == 9) {
             before = g_mirMaster;
             HandleMirCommand(ID_MIR_MASTER);
             after = g_mirMaster;
             name = S_M_MIR;
+        } else {
+            before = g_dyeWnd != NULL;
+            DyeToggle();
+            after = g_dyeWnd != NULL;
+            name = S_M_DYE;
         }
         if (after != before) ToastState(name, after);
         return;
@@ -18523,6 +22457,7 @@ static void ShowMenu(HWND hwnd) {
     BuildMagMenu(m);
     BuildMkMenu(m);
     BuildMirMenu(m);
+    AppendMenuW(m, MF_STRING | Chk(g_dyeWnd != NULL), ID_DYE_TOGGLE, T(S_M_DYE));
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
 
     HMENU rs = CreatePopupMenu();
@@ -18544,6 +22479,7 @@ static void ShowMenu(HWND hwnd) {
     AppendMenuW(dbl, MF_STRING | (da == 7 ? MF_CHECKED : 0), ID_DBL_BASE + 7, T(S_DBL_MAG));
     AppendMenuW(dbl, MF_STRING | (da == 8 ? MF_CHECKED : 0), ID_DBL_BASE + 8, T(S_DBL_MK));
     AppendMenuW(dbl, MF_STRING | (da == 9 ? MF_CHECKED : 0), ID_DBL_BASE + 9, T(S_DBL_MIR));
+    AppendMenuW(dbl, MF_STRING | (da == 10 ? MF_CHECKED : 0), ID_DBL_BASE + 10, T(S_DBL_DYE));
     AppendMenuW(m, MF_POPUP, (UINT_PTR)dbl, T(S_M_DBLCLICK));
 
     HMENU lang = CreatePopupMenu();
@@ -18637,7 +22573,7 @@ static void HandleCommand(int id) {
             unsigned long long nm = (cur ^ (1ULL << (id - ID_AFFCORE_BASE))) & (unsigned long long)g_maskAll;
             if (nm == 0) Notify(T(S_NEED_ONE_CORE));
             else SetAffMask(nm);
-        } else if (id >= ID_DBL_BASE && id <= ID_DBL_BASE + 9) {
+        } else if (id >= ID_DBL_BASE && id <= ID_DBL_BASE + 10) {
             g_dblAction = id - ID_DBL_BASE;
             SaveInt(L"DoubleClick", g_dblAction);
         } else if (id >= ID_OV_ENABLE && id <= ID_OV_LAST) {
@@ -18650,13 +22586,20 @@ static void HandleCommand(int id) {
             HandleMagCommand(id);
         } else if (id >= ID_MK_MASTER && id <= ID_MK_LAST) {
             HandleMkCommand(id);
+        } else if (id == ID_DYE_TOGGLE) {
+            DyeToggle();
         } else if (id >= ID_MIR_MASTER && id <= ID_MIR_LAST) {
             HandleMirCommand(id);
         } else if (id >= ID_LANG_BASE && id <= ID_LANG_BASE + kLangCount) {
+            const int oldLang = g_lang;
             g_langSetting = id - ID_LANG_BASE;
             ApplyLanguage();
             SaveString(L"Language", LangName(g_langSetting));
             ApplyTrayState();
+            if (g_lang != oldLang) {   // 已開啟的視窗立即換成新語言
+                DyeLangChanged();
+                if (g_setDlg) PostMessageW(g_setDlg, WM_SD_LANG, 0, 0);
+            }
         }
         break;
     }
@@ -18828,6 +22771,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     MagLoadSettings();
     MkLoadSettings();
     MirLoadSettings();
+    DyeLoadSettings();
     MkSync();
     SndDbgStart();       // 聲音除錯 (ini 的 SoundDebug=1 才會啟用)
 
@@ -18904,7 +22848,9 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     }
 
     SndDbgStop();
+    DyeShutdown();
     MirShutdown();
+    DyeEditShutdown();
     MkShutdown();
     MagShutdown();
     TmrShutdown();
