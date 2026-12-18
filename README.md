@@ -51,7 +51,7 @@ GitHub：<https://github.com/WhiteCat0214/ClientManager>
 
 ## 選單功能
 
-<img width="228" height="458" alt="右鍵選單一覽" src="https://github.com/user-attachments/assets/c74db709-5bdc-47b7-b3d5-64c1684fba0f" />
+<img width="219" height="475" alt="image" src="https://github.com/user-attachments/assets/48ec8bf7-7a21-49b3-ac10-fdb7654ca33d" />
 
 ### 切換無邊框 / 還原
 
@@ -245,6 +245,8 @@ GitHub：<https://github.com/WhiteCat0214/ClientManager>
 - 不鏡像滑鼠游標；在目標點擊不會轉送到遊戲。沒有啟用時不佔用 CPU 與記憶體。
 
 ### 染色小幫手
+
+<img width="560" height="415" alt="image" src="https://github.com/user-attachments/assets/80d5e076-742b-4a7b-8ca7-dfe950318c0e" />
 
 在遊戲的染色視窗中，自動把游標移到「取樣點會落在目標顏色」的位置。右鍵選單的「染色小幫手」(位於「畫面鏡像」下方) 可開啟 / 關閉小幫手視窗。
 
