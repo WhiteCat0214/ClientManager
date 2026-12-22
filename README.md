@@ -21,13 +21,13 @@ GitHub：<https://github.com/WhiteCat0214/ClientManager>
 - 視窗無邊框 / 鎖定大小位置 / 還原 (類似 Kisara 的偽全屏)
 - 限制CPU使用率 (類似 BES, Battle Encoder Shirase 的CPU限制軟體)
 - 優先權與親和性設定 (類似 Process Lasso 的程式優先權及CPU親和性的調整)
-- 效能監控 (類似 XBOX Gamebar 的效能監控，另外加上資源監視器的網路TCP連線延遲資訊)
+- 效能監控 (類似 XBOX Gamebar 的效能監控，加上資源監視器的網路TCP連線延遲資訊)
 - 圖片置頂 (類似 gifcot 的圖片置頂，把圖片固定顯示在畫面最上層，常用來當料理尺)
 - 計時工具 (倒計時 / 正計時 / 鬧鐘，快結束與結束時以文字 / 聲音 / 語音提醒)
 - 放大鏡 (即時放大滑鼠指標附近的畫面，可顯示十字準線與座標 / 色碼)
 - 滑鼠鍵 (用方向鍵 / WASD / 右方數字鍵控制滑鼠移動，單擊微調 1 像素，長按加速)
 - 畫面鏡像 (擷取遊戲畫面的指定區塊，即時鏡像顯示到螢幕上的另一個位置)
-- 染色小幫手 (復刻小艾版染色器，自動辨識染色盤並找尋想要的顏色，有一般 / 近似 / 自動挑選三種模式)
+- 染色小幫手 (復刻小艾版染色器，自動辨識染色盤並找尋想要的顏色)
 
 ## 未來功能規劃
 
@@ -51,7 +51,7 @@ GitHub：<https://github.com/WhiteCat0214/ClientManager>
 
 ## 選單功能
 
-<img width="219" height="475" alt="image" src="https://github.com/user-attachments/assets/48ec8bf7-7a21-49b3-ac10-fdb7654ca33d" />
+<img width="219" height="475" alt="右鍵選單一覽" src="https://github.com/user-attachments/assets/48ec8bf7-7a21-49b3-ac10-fdb7654ca33d" />
 
 ### 切換無邊框 / 還原
 
@@ -245,8 +245,6 @@ GitHub：<https://github.com/WhiteCat0214/ClientManager>
 - 不鏡像滑鼠游標；在目標點擊不會轉送到遊戲。沒有啟用時不佔用 CPU 與記憶體。
 
 ### 染色小幫手
-
-<img width="560" height="415" alt="染色小幫手" src="https://github.com/user-attachments/assets/eb1b3f6f-6c7c-485e-bb0a-c0e44076b3f7" />
 
 在遊戲的染色視窗中，自動把游標移到「取樣點會落在目標顏色」的位置。右鍵選單的「染色小幫手」(位於「畫面鏡像」下方) 可開啟 / 關閉小幫手視窗。
 

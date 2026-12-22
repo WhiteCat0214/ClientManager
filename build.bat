@@ -39,13 +39,16 @@ echo Loading Visual Studio x64 C++ environment...
 call "%VSDEV%" -arch=x64 -host_arch=x64 >nul
 
 set "RESFILE="
-if exist ClientManager.rc (
-    rc.exe /nologo ClientManager.rc
+rem Sources live in src\ (the resource script finds version.h and icon.ico next to itself); the .exe is built here in the root folder.
+if exist src\ClientManager.rc (
+    pushd src
+    rc.exe /nologo /fo "..\ClientManager.res" ClientManager.rc
+    popd
     if exist ClientManager.res set "RESFILE=ClientManager.res"
 )
 
-echo Compiling ClientManager.cpp (x64, static runtime, UAC manifest) ...
-cl.exe /nologo /O2 /MT /EHsc /utf-8 /W3 ClientManager.cpp %RESFILE% user32.lib gdi32.lib shell32.lib advapi32.lib winmm.lib /link /OUT:ClientManager.exe /SUBSYSTEM:WINDOWS /MACHINE:X64 /MANIFEST:EMBED /MANIFESTUAC:"level='requireAdministrator' uiAccess='false'"
+echo Compiling src\ClientManager.cpp (x64, static runtime, UAC manifest) ...
+cl.exe /nologo /O2 /MT /EHsc /utf-8 /W3 src\ClientManager.cpp %RESFILE% user32.lib gdi32.lib shell32.lib advapi32.lib winmm.lib /link /OUT:ClientManager.exe /SUBSYSTEM:WINDOWS /MACHINE:X64 /MANIFEST:EMBED /MANIFESTUAC:"level='requireAdministrator' uiAccess='false'"
 set "BUILDRC=%ERRORLEVEL%"
 del ClientManager.obj ClientManager.res >nul 2>&1
 if not "%BUILDRC%"=="0" goto :failed
