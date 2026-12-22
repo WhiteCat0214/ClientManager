@@ -28,7 +28,10 @@ static const char* const kRulerHex[9] = {
     "8001003A000400E8001003A00040028001003A000400E8001000A000400E8001003A00040EF0"
 };
 
-struct ImgGroup {
+static int g_cfgUid = 0;   // 組別識別碼的流水號 (圖片置頂與計時工具共用)
+
+// 一組的設定 (會存檔的部分)。uid 只存在記憶體：設定視窗開啟期間新增 / 刪除組別後，靠它對回原本的組別
+struct ImgCfg {
     // ---- 設定 (存入 ClientManager.ini 的 [ImageN]) ----
     bool enabled, locked, fgOnly, flipH, gifPaused;
     int source;        // 0 = 內建料理尺 (白)，1 = 內建料理尺 (黑)，2 = 內建料理尺 (自訂顏色)，3 = 自選圖片，4 = 文字便利貼
@@ -52,6 +55,14 @@ struct ImgGroup {
     bool noteBorderAuto;            // 邊框顏色：自動 (由背景色推算)
     unsigned int noteBorderC;       // 自訂的邊框顏色
     int noteBorderW;                // 邊框粗細 1 ~ 6
+    int uid;
+    ImgCfg() : enabled(false), locked(false), fgOnly(false), flipH(false), gifPaused(false),
+               source(0), rulerColor(0xFFFFFFu), opacity(100), scale(100), keepRatio(true), scaleH(100), rot(0), gifSpeed(100), z(0), x(100), y(100),
+               noteW(240), noteH(160), noteBg(0xFFF2A8u), noteFg(0u), noteFontPt(14), noteWrap(true), noteBorder(3),
+               noteBorderAuto(true), noteBorderC(0u), noteBorderW(1), uid(0) {}
+};
+
+struct ImgGroup : ImgCfg {
     // ---- 執行階段 ----
     HWND hwnd;
     Gdiplus::Bitmap* bmp;
@@ -94,11 +105,7 @@ struct ImgGroup {
     RECT noteIconRc[3];
     int noteIconKind[3];            // 0 = 編輯，1 = 儲存，2 = 取消
     int noteIconN, noteHot, noteDown;
-    ImgGroup() : enabled(false), locked(false), fgOnly(false), flipH(false), gifPaused(false),
-                 source(0), rulerColor(0xFFFFFFu), opacity(100), scale(100), keepRatio(true), scaleH(100), rot(0), gifSpeed(100), z(0), x(100), y(100),
-                 noteW(240), noteH(160), noteBg(0xFFF2A8u), noteFg(0u), noteFontPt(14), noteWrap(true), noteBorder(3),
-                 noteBorderAuto(true), noteBorderC(0u), noteBorderW(1),
-                 hwnd(NULL), bmp(NULL), stream(NULL), srcW(0), srcH(0), frames(1), frame(0),
+    ImgGroup() : hwnd(NULL), bmp(NULL), stream(NULL), srcW(0), srcH(0), frames(1), frame(0),
                  missing(false), loaded(false), shown(false), dc(NULL), dib(NULL), oldBmp(NULL), bits(NULL), dibW(0), dibH(0),
                  noteState(1), noteEnc(0), noteEolLF(false), noteTooBig(false), noteSize(0), scrollX(0), scrollY(0),
                  noteTotW(0), noteTotH(0), noteViewW(0), noteViewH(0), noteLineH(16), notePass(true),
@@ -119,6 +126,12 @@ static int g_imgCount = 1;   // 實際有幾組 (1 ~ kImgGroups)，只處理前 
 static ULONG_PTR g_gdipToken = 0;
 static bool g_gdipOn = false;
 static bool g_imgClassReg = false;
+
+// 設定視窗開啟期間為「暫存」狀態：畫面即時預覽，按「套用 / 確定」才寫入 ini，按「取消」回到基準值
+static bool g_imgStage = false;
+static ImgCfg g_imgBase[kImgGroups];   // 基準值：開啟設定視窗或上次套用時的內容 (和 ini 一致)
+static int g_imgBaseCount = 1;
+static bool g_imgBaseMaster = false;
 
 static void ImgNotifyDlg(int idx);   // 通知設定視窗：圖片被拖曳 / 縮放 / 微調後更新欄位 (idx = -1 代表全部重新載入)
 
@@ -196,6 +209,7 @@ static std::wstring HexColorText(unsigned int rgb) {
 
 static void ImgSetDefaults(int i) {
     ImgGroup& g = g_img[i];
+    g.uid = ++g_cfgUid;
     g.enabled = true;
     g.locked = false;
     g.fgOnly = false;
@@ -281,6 +295,7 @@ static void ImgLoadSettings() {
 }
 
 static void ImgSaveAll(int i) {
+    if (g_imgStage) return;   // 暫存中：等「套用 / 確定」
     const ImgGroup& g = g_img[i];
     std::wstring s = ImgSec(i);
     SaveIntS(s, L"Enabled", g.enabled ? 1 : 0);
@@ -317,6 +332,7 @@ static void ImgSaveAll(int i) {
 
 // 拖曳 / 縮放 / 方向鍵後只更新位置與大小
 static void ImgSaveGeom(int i) {
+    if (g_imgStage) return;
     const ImgGroup& g = g_img[i];
     std::wstring s = ImgSec(i);
     SaveStringS(s, L"Monitor", g.monitor);
@@ -328,6 +344,71 @@ static void ImgSaveGeom(int i) {
         SaveIntS(s, L"NoteW", g.noteW);
         SaveIntS(s, L"NoteH", g.noteH);
     }
+}
+
+// ---- 暫存狀態：開關類的操作 (選單 / 連點圖示 / 右鍵鎖定) 與便利貼的文字檔路徑仍立即儲存 ----
+// 這一組在基準值裡的編號；暫存期間才新增的組別回傳 -1
+static int ImgBaseIndex(int uid) {
+    for (int k = 0; k < g_imgBaseCount; ++k) {
+        if (g_imgBase[k].uid == uid) return k;
+    }
+    return -1;
+}
+
+static void ImgPersistMaster() {
+    g_imgBaseMaster = g_imgMaster;
+    SaveInt(L"ImageMaster", g_imgMaster ? 1 : 0);
+}
+
+static void ImgPersistSwitch(int i, bool ImgCfg::*field, const wchar_t* key) {
+    int k = i;
+    if (g_imgStage) {
+        k = ImgBaseIndex(g_img[i].uid);
+        if (k < 0) return;   // 還沒套用的新組別：跟著「套用」一起儲存
+        g_imgBase[k].*field = g_img[i].*field;
+    }
+    SaveIntS(ImgSec(k), key, (g_img[i].*field) ? 1 : 0);
+}
+
+static void ImgPersistNotePath(int i) {
+    int k = i;
+    if (g_imgStage) {
+        k = ImgBaseIndex(g_img[i].uid);
+        if (k < 0) return;
+        g_imgBase[k].notePath = g_img[i].notePath;
+    }
+    SaveStringS(ImgSec(k), L"NotePath", g_img[i].notePath);
+}
+
+static bool ImgCfgSame(const ImgCfg& a, const ImgCfg& b) {
+    return a.enabled == b.enabled && a.locked == b.locked && a.fgOnly == b.fgOnly && a.flipH == b.flipH && a.gifPaused == b.gifPaused &&
+           a.source == b.source && a.rulerColor == b.rulerColor && a.opacity == b.opacity && a.scale == b.scale && a.keepRatio == b.keepRatio &&
+           a.scaleH == b.scaleH && a.rot == b.rot && a.gifSpeed == b.gifSpeed && a.z == b.z && a.x == b.x && a.y == b.y &&
+           a.name == b.name && a.path == b.path && a.monitor == b.monitor && a.noteW == b.noteW && a.noteH == b.noteH &&
+           a.noteBg == b.noteBg && a.noteFg == b.noteFg && a.noteFont == b.noteFont && a.notePath == b.notePath &&
+           a.noteFontPt == b.noteFontPt && a.noteWrap == b.noteWrap && a.noteBorder == b.noteBorder &&
+           a.noteBorderAuto == b.noteBorderAuto && a.noteBorderC == b.noteBorderC && a.noteBorderW == b.noteBorderW;
+}
+
+// 開始暫存：記下目前內容作為基準值
+static void ImgStageBegin() {
+    for (int i = 0; i < kImgGroups; ++i) g_imgBase[i] = g_img[i];
+    g_imgBaseCount = g_imgCount;
+    g_imgBaseMaster = g_imgMaster;
+    g_imgStage = true;
+}
+
+// 「套用 / 確定」：只寫入有變更的組別，之後以目前內容作為新的基準值
+static void ImgStageCommit() {
+    if (!g_imgStage) return;
+    g_imgStage = false;
+    if (g_imgMaster != g_imgBaseMaster) SaveInt(L"ImageMaster", g_imgMaster ? 1 : 0);
+    for (int i = 0; i < g_imgCount; ++i) {
+        if (i >= g_imgBaseCount || !ImgCfgSame(g_img[i], g_imgBase[i])) ImgSaveAll(i);
+    }
+    for (int i = g_imgCount; i < g_imgBaseCount; ++i) WritePrivateProfileStringW(ImgSec(i).c_str(), NULL, NULL, g_iniPath.c_str());
+    if (g_imgCount != g_imgBaseCount) SaveInt(L"ImageCount", g_imgCount);
+    ImgStageBegin();
 }
 
 // 設定檔裡還沒有的組別，補上完整的預設值 (已經有的不動，保留使用者加的註解)

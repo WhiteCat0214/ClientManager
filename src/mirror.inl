@@ -40,9 +40,11 @@ struct MirCfg {
     bool topmost, through, border, onlyChanged;
     int opacity;             // 5 ~ 100 (%)
     int fps;                 // 1 ~ 60
+    int uid;                 // 只存在記憶體：設定視窗開啟期間新增 / 刪除組別後，靠它對回原本的組別
 };
 
 static void MirSetDefaults(MirCfg& g) {
+    g.uid = ++g_cfgUid;
     g.enabled = true;
     g.name.clear();
     g.sx = 0;
@@ -74,9 +76,11 @@ static bool MirCfgEqual(const MirCfg& a, const MirCfg& b) {
 static bool g_mirMaster = false;
 static int g_mirCount = 1;               // 實際有幾組 (1 ~ kMirGroups)
 static MirCfg g_mir[kMirGroups];
-static bool g_mirPendMaster = false;     // 設定視窗的暫存值：按「確定 / 套用」才會寫回 g_mir 並儲存
-static int g_mirPendCount = 1;
-static MirCfg g_mirPend[kMirGroups];
+// 設定視窗開啟期間為「暫存」狀態：畫面即時預覽，按「套用 / 確定」才寫入 ini，按「取消」回到基準值
+static bool g_mirStage = false;
+static bool g_mirBaseMaster = false;     // 基準值：開啟設定視窗或上次套用時的內容 (和 ini 一致)
+static int g_mirBaseCount = 1;
+static MirCfg g_mirBase[kMirGroups];
 
 static std::wstring MirSec(int i) {
     wchar_t b[16];
@@ -678,6 +682,53 @@ static void MirSync() {
     MirDeactivate();
     int st = MirWantState();
     if (st == 1 || (st < 0 && was)) MirActivate();
+}
+
+// ---- 暫存狀態：選單 / 連點圖示的開關仍立即儲存 ----
+static void MirPersistMaster() {
+    g_mirBaseMaster = g_mirMaster;
+    SaveInt(L"MirrorMaster", g_mirMaster ? 1 : 0);
+}
+
+static void MirPersistEnabled(int i) {
+    int k = i;
+    if (g_mirStage) {
+        for (k = g_mirBaseCount - 1; k >= 0 && g_mirBase[k].uid != g_mir[i].uid; --k) {}
+        if (k < 0) return;   // 還沒套用的新組別：跟著「套用」一起儲存
+        g_mirBase[k].enabled = g_mir[i].enabled;
+    }
+    SaveIntS(MirSec(k), L"Enabled", g_mir[i].enabled ? 1 : 0);
+}
+
+// 開始暫存：記下目前內容作為基準值
+static void MirStageBegin() {
+    g_mirBaseMaster = g_mirMaster;
+    g_mirBaseCount = g_mirCount;
+    for (int i = 0; i < kMirGroups; ++i) g_mirBase[i] = g_mir[i];
+    g_mirStage = true;
+}
+
+// 「套用 / 確定」：只寫入有變更的組別，之後以目前內容作為新的基準值
+static void MirStageCommit() {
+    if (!g_mirStage) return;
+    if (g_mirMaster != g_mirBaseMaster) SaveInt(L"MirrorMaster", g_mirMaster ? 1 : 0);
+    for (int i = 0; i < g_mirCount; ++i) {
+        if (i >= g_mirBaseCount || !MirCfgEqual(g_mir[i], g_mirBase[i])) MirSaveGroup(i);
+    }
+    for (int i = g_mirCount; i < g_mirBaseCount; ++i) WritePrivateProfileStringW(MirSec(i).c_str(), NULL, NULL, g_iniPath.c_str());
+    if (g_mirCount != g_mirBaseCount) SaveInt(L"MirrorCount", g_mirCount);
+    MirStageBegin();
+    MirSync();
+}
+
+// 「取消」或關閉設定視窗：回到基準值
+static void MirStageCancel() {
+    if (!g_mirStage) return;
+    g_mirMaster = g_mirBaseMaster;
+    g_mirCount = g_mirBaseCount;
+    for (int i = 0; i < kMirGroups; ++i) g_mir[i] = g_mirBase[i];
+    g_mirStage = false;
+    if (IsWindow(g_hWnd)) MirSync();   // 結束程式中就不用重建視窗
 }
 
 // ---------------------------------------------------------------------------

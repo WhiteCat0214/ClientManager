@@ -53,6 +53,7 @@ struct TmrCfg {
     bool alarmOn;                 // 鬧鐘開關 (會儲存)
     LONGLONG alarmAt;             // 一次性鬧鐘的響鈴時刻 (本地時間的 FILETIME 數值)，會儲存；0 = 沒有
     int alarmPreMin;              // 預先提醒：提前幾分鐘，0 = 關閉
+    int uid;                      // 只存在記憶體：設定視窗開啟期間新增 / 刪除組別後，靠它對回原本的組別
 };
 
 struct TmrRun {
@@ -107,6 +108,11 @@ struct TmrRun {
 static TmrCfg g_tmr[kTmrCount];
 static TmrRun g_tmrRun[kTmrCount];
 static int g_tmrCount = 1;   // 實際有幾組 (1 ~ kTmrCount)，只處理前 g_tmrCount 組
+// 設定視窗開啟期間為「暫存」狀態：畫面即時預覽，按「套用 / 確定」才寫入 ini，按「取消」回到基準值
+static bool g_tmrStage = false;
+static TmrCfg g_tmrBase[kTmrCount];   // 基準值：開啟設定視窗或上次套用時的內容 (和 ini 一致)
+static int g_tmrBaseCount = 1;
+static bool g_tmrBaseMaster = false;
 static HHOOK g_tmrHook = NULL;   // 鎖定位置時的全域滑鼠勾點 (見 TmrMouseHook)
 static LRESULT CALLBACK TmrMouseHook(int code, WPARAM wp, LPARAM lp);
 static std::vector<int> g_tmrPresetSec;
@@ -313,6 +319,7 @@ static LONGLONG TmrAlarmNext(const TmrCfg& c, LONGLONG now) {
 // ---------------------------------------------------------------------------
 static void TmrSetDefaults(int i) {
     TmrCfg& c = g_tmr[i];
+    c.uid = ++g_cfgUid;
     c.enabled = true;
     c.locked = false;
     c.mini = false;
@@ -452,6 +459,7 @@ static void TmrLoadSettings() {
 }
 
 static void TmrSaveAll(int i) {
+    if (g_tmrStage) return;   // 暫存中：等「套用 / 確定」
     const TmrCfg& c = g_tmr[i];
     std::wstring s = TmrSec(i);
     SaveIntS(s, L"Enabled", c.enabled ? 1 : 0);
@@ -511,6 +519,7 @@ static void TmrSaveAll(int i) {
 }
 
 static void TmrSaveGeom(int i) {
+    if (g_tmrStage) return;
     const TmrCfg& c = g_tmr[i];
     std::wstring s = TmrSec(i);
     SaveStringS(s, L"Monitor", c.monitor);
@@ -522,6 +531,63 @@ static void TmrSaveGeom(int i) {
 }
 
 // 設定檔裡還沒有的項目補上完整的預設值 (已經有的不動，保留使用者加的註解)
+// ---- 暫存狀態：開關類的操作 (選單 / 連點圖示 / 鈴鐺) 與一次性鬧鐘自動關閉仍立即儲存 ----
+// 這一組在基準值裡的編號；暫存期間才新增的組別回傳 -1
+static int TmrBaseIndex(int uid) {
+    for (int k = 0; k < g_tmrBaseCount; ++k) {
+        if (g_tmrBase[k].uid == uid) return k;
+    }
+    return -1;
+}
+
+static void TmrPersistMaster() {
+    g_tmrBaseMaster = g_tmrMaster;
+    SaveInt(L"TimerMaster", g_tmrMaster ? 1 : 0);
+}
+
+static void TmrPersistEnabled(int i) {
+    if (!g_tmrStage) {
+        TmrSaveAll(i);
+        return;
+    }
+    int k = TmrBaseIndex(g_tmr[i].uid);
+    if (k < 0) return;   // 還沒套用的新組別：跟著「套用」一起儲存
+    g_tmrBase[k].enabled = g_tmr[i].enabled;
+    SaveIntS(TmrSec(k), L"Enabled", g_tmrBase[k].enabled ? 1 : 0);
+}
+
+static void TmrWriteAlarmState(int k) {
+    SaveIntS(TmrSec(k), L"AlarmOn", g_tmrBase[k].alarmOn ? 1 : 0);
+    SaveStringS(TmrSec(k), L"AlarmAt", TmrFtToStr(g_tmrBase[k].alarmAt));
+}
+
+// 鈴鐺開關：只儲存開關狀態 (時間仍是基準值的時間)
+static void TmrPersistBell(int i) {
+    if (!g_tmrStage) return;   // 沒有暫存時，呼叫端的 TmrSaveAll 已經儲存
+    int k = TmrBaseIndex(g_tmr[i].uid);
+    if (k < 0 || g_tmrBase[k].mode != 2) return;
+    TmrCfg& b = g_tmrBase[k];
+    b.alarmOn = g_tmr[i].alarmOn;
+    b.alarmAt = (b.alarmOn && b.alarmRepeat == 0) ? TmrAlarmNext(b, TmrLocalNow()) : 0;
+    TmrWriteAlarmState(k);
+}
+
+// 一次性鬧鐘響完 / 錯過：已儲存的鬧鐘時間和目前相同時，才一併關閉
+static void TmrPersistAlarmOff(int i) {
+    if (!g_tmrStage) {
+        TmrSaveAll(i);
+        return;
+    }
+    int k = TmrBaseIndex(g_tmr[i].uid);
+    if (k < 0) return;
+    TmrCfg& b = g_tmrBase[k];
+    const TmrCfg& c = g_tmr[i];
+    if (b.mode != 2 || !b.alarmOn || b.alarmRepeat != 0 || b.alarmH != c.alarmH || b.alarmM != c.alarmM || b.alarmS != c.alarmS) return;
+    b.alarmOn = false;
+    b.alarmAt = 0;
+    TmrWriteAlarmState(k);
+}
+
 static void TmrSaveMissing() {
     if (!IniHasS(L"Settings", L"TimerMaster")) SaveInt(L"TimerMaster", g_tmrMaster ? 1 : 0);
     if (!IniHasS(L"Settings", L"TimerPresets")) SaveString(L"TimerPresets", g_tmrPresets);
@@ -1879,7 +1945,7 @@ static void TmrAlarmRearm(int i, bool fresh) {
             } else {   // 錯過了：不補響
                 c.alarmOn = false;
                 c.alarmAt = 0;
-                TmrSaveAll(i);
+                TmrPersistAlarmOff(i);
                 return;
             }
         } else {
@@ -1904,7 +1970,7 @@ static void TmrAlarmFire(int i) {
         c.alarmOn = false;
         c.alarmAt = 0;
         r.nextFire = 0;
-        TmrSaveAll(i);
+        TmrPersistAlarmOff(i);
     } else {
         r.preFired = false;
         r.nextFire = TmrAlarmNext(c, TmrLocalNow());
@@ -1923,7 +1989,7 @@ static void TmrAlarmSkip(int i, LONGLONG now) {
         c.alarmOn = false;
         c.alarmAt = 0;
         r.nextFire = 0;
-        TmrSaveAll(i);
+        TmrPersistAlarmOff(i);
     } else {
         r.nextFire = TmrAlarmNext(c, now);
     }
@@ -1955,6 +2021,7 @@ static void TmrAlarmToggle(int i) {
         r.nextFire = 0;
     }
     TmrSaveAll(i);
+    TmrPersistBell(i);
     if (c.alarmOn) TmrAlarmRearm(i, true);
     r.lastSig.clear();
     TmrApplyStyle(i);
@@ -2386,7 +2453,7 @@ static int TmrAddGroup() {
     TmrSetDefaults(i);
     g_tmr[i].enabled = true;
     ++g_tmrCount;
-    SaveInt(L"TimerCount", g_tmrCount);
+    if (!g_tmrStage) SaveInt(L"TimerCount", g_tmrCount);
     TmrSaveAll(i);
     TmrSync(i);
     return i;
@@ -2407,10 +2474,106 @@ static void TmrDeleteGroup(int k) {
     g_tmrRun[last] = TmrRun();   // 內容已經移到前一組，這個位置清空
     TmrSetDefaults(last);
     --g_tmrCount;
-    WritePrivateProfileStringW(TmrSec(last).c_str(), NULL, NULL, g_iniPath.c_str());   // 刪掉最後一個 [TimerN] 區段
+    if (!g_tmrStage) WritePrivateProfileStringW(TmrSec(last).c_str(), NULL, NULL, g_iniPath.c_str());   // 刪掉最後一個 [TimerN] 區段
     for (int j = k; j < g_tmrCount; ++j) TmrSaveAll(j);
-    SaveInt(L"TimerCount", g_tmrCount);
+    if (!g_tmrStage) SaveInt(L"TimerCount", g_tmrCount);
     for (int j = k; j < g_tmrCount; ++j) TmrWarm(j);   // 搬移過的組別重新預先準備音效檔
+    TmrRescheduleTick();
+    TmrCoverTimer();
+}
+
+static bool TmrSndSame(const TmrSnd& a, const TmrSnd& b) {
+    return a.file == b.file && a.tts == b.tts && a.loop == b.loop && a.path == b.path && a.voice == b.voice &&
+           a.rate == b.rate && a.volume == b.volume && a.ttsText == b.ttsText;
+}
+
+static bool TmrCfgSame(const TmrCfg& a, const TmrCfg& b) {
+    return a.enabled == b.enabled && a.locked == b.locked && a.mini == b.mini && a.notifyEach == b.notifyEach && a.mode == b.mode &&
+           a.durSec == b.durSec && a.runMode == b.runMode && a.repeatMax == b.repeatMax && a.preSec == b.preSec && a.preFlash == b.preFlash &&
+           a.fontPt == b.fontPt && a.bgTransp == b.bgTransp && a.x == b.x && a.y == b.y && a.name == b.name && a.monitor == b.monitor &&
+           a.preMsg == b.preMsg && a.msg == b.msg && a.msgFont == b.msgFont && a.msgMonitor == b.msgMonitor && a.msgPos == b.msgPos &&
+           a.msgX == b.msgX && a.msgY == b.msgY && a.msgSize == b.msgSize && a.msgOutline == b.msgOutline && a.msgOpacity == b.msgOpacity &&
+           a.msgDurSec == b.msgDurSec && a.msgText == b.msgText && a.msgOutlineC == b.msgOutlineC && a.msgBg == b.msgBg &&
+           TmrSndSame(a.snd[0], b.snd[0]) && TmrSndSame(a.snd[1], b.snd[1]) && a.alarmH == b.alarmH && a.alarmM == b.alarmM &&
+           a.alarmS == b.alarmS && a.alarmRepeat == b.alarmRepeat && a.alarmDays == b.alarmDays && a.alarmOn == b.alarmOn &&
+           a.alarmAt == b.alarmAt && a.alarmPreMin == b.alarmPreMin;
+}
+
+// 開始暫存：記下目前內容作為基準值
+static void TmrStageBegin() {
+    for (int i = 0; i < kTmrCount; ++i) g_tmrBase[i] = g_tmr[i];
+    g_tmrBaseCount = g_tmrCount;
+    g_tmrBaseMaster = g_tmrMaster;
+    g_tmrStage = true;
+}
+
+// 「套用 / 確定」：只寫入有變更的組別，之後以目前內容作為新的基準值
+static void TmrStageCommit() {
+    if (!g_tmrStage) return;
+    g_tmrStage = false;
+    if (g_tmrMaster != g_tmrBaseMaster) SaveInt(L"TimerMaster", g_tmrMaster ? 1 : 0);
+    for (int i = 0; i < g_tmrCount; ++i) {
+        if (i >= g_tmrBaseCount || !TmrCfgSame(g_tmr[i], g_tmrBase[i])) TmrSaveAll(i);
+    }
+    for (int i = g_tmrCount; i < g_tmrBaseCount; ++i) WritePrivateProfileStringW(TmrSec(i).c_str(), NULL, NULL, g_iniPath.c_str());
+    if (g_tmrCount != g_tmrBaseCount) SaveInt(L"TimerCount", g_tmrCount);
+    TmrStageBegin();
+}
+
+// 「取消」或關閉設定視窗：回到基準值。沒有被變更影響的組別照常計時；
+// 被刪除 / 停用 / 改了模式或時間而歸零的組別，只還原設定
+static void TmrStageCancel() {
+    if (!g_tmrStage) return;
+    int from[kTmrCount];          // 基準值第 j 組目前在第幾組 (-1 = 暫存期間被刪除)
+    for (int j = 0; j < kTmrCount; ++j) {
+        from[j] = -1;
+        for (int k = 0; j < g_tmrBaseCount && k < g_tmrCount; ++k) {
+            if (g_tmr[k].uid == g_tmrBase[j].uid) from[j] = k;
+        }
+    }
+    for (int k = 0; k < g_tmrCount; ++k) {
+        if (TmrBaseIndex(g_tmr[k].uid) < 0) TmrDestroy(k);   // 暫存期間新增的組別
+    }
+    for (int j = 0; j < kTmrCount; ++j) {
+        if (from[j] < 0 || from[j] == j) continue;
+        TmrStopAlarm(from[j]);   // 提示與音效別名依編號，搬移前先停掉
+        TmrMciClose(from[j]);
+    }
+    TmrRun run[kTmrCount];
+    TmrCfg cur[kTmrCount];
+    for (int i = 0; i < kTmrCount; ++i) {
+        run[i] = g_tmrRun[i];
+        cur[i] = g_tmr[i];
+    }
+    for (int j = 0; j < kTmrCount; ++j) {
+        g_tmrRun[j] = (from[j] >= 0) ? run[from[j]] : TmrRun();
+        if (g_tmrRun[j].hwnd) SetWindowLongPtrW(g_tmrRun[j].hwnd, GWLP_USERDATA, (LONG_PTR)(j + 1));
+        if (j < g_tmrBaseCount) g_tmr[j] = g_tmrBase[j];
+        else TmrSetDefaults(j);
+    }
+    g_tmrCount = g_tmrBaseCount;
+    g_tmrMaster = g_tmrBaseMaster;
+    g_tmrStage = false;
+    if (!IsWindow(g_hWnd)) return;   // 結束程式中
+    for (int j = 0; j < g_tmrCount; ++j) {
+        TmrRun& r = g_tmrRun[j];
+        const TmrCfg& c = g_tmr[j];
+        if (from[j] >= 0) {
+            const TmrCfg& p = cur[from[j]];   // 取消前的預覽值
+            if (p.mode != c.mode || p.durSec != c.durSec) {
+                TmrReset(j);
+            } else if (p.alarmH != c.alarmH || p.alarmM != c.alarmM || p.alarmS != c.alarmS || p.alarmRepeat != c.alarmRepeat ||
+                       p.alarmDays != c.alarmDays || p.alarmOn != c.alarmOn || p.alarmPreMin != c.alarmPreMin) {
+                TmrStopAlarm(j);
+                r.ringing = false;
+                r.preFired = false;
+                r.nextFire = 0;   // TmrSync 會依已儲存的時間重新等待
+            }
+        }
+        r.posDirty = true;
+        TmrSync(j);
+        if (r.msgHwnd) TmrPlaceMsg(j);
+    }
     TmrRescheduleTick();
     TmrCoverTimer();
 }

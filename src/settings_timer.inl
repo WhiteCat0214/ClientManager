@@ -408,7 +408,6 @@ static bool TmrPageCommand(HWND dlg, SetCtx* c, int id, int code) {
     case SD_T_MASTER:
         if (click) {
             g_tmrMaster = DlgChecked(dlg, id);
-            SaveInt(L"TimerMaster", g_tmrMaster ? 1 : 0);
             TmrSyncAll();
         }
         break;

@@ -122,14 +122,12 @@ static void HandleMirCommand(int id) {
     }
     if (id == ID_MIR_MASTER) {
         g_mirMaster = !g_mirMaster;
-        g_mirPendMaster = g_mirMaster;   // 設定視窗開啟時，暫存的總開關也一併更新
-        SaveInt(L"MirrorMaster", g_mirMaster ? 1 : 0);
+        MirPersistMaster();
         MirSync();
     } else if (id >= ID_MIR_GROUP_BASE && id < ID_MIR_GROUP_BASE + g_mirCount) {
         int i = id - ID_MIR_GROUP_BASE;
         g_mir[i].enabled = !g_mir[i].enabled;
-        if (i < g_mirPendCount) g_mirPend[i].enabled = g_mir[i].enabled;   // 設定視窗開啟時，暫存的啟用狀態也一併更新
-        SaveIntS(MirSec(i), L"Enabled", g_mir[i].enabled ? 1 : 0);
+        MirPersistEnabled(i);
         MirSync();
     }
     MirNotifyDlg();   // 設定視窗開啟時同步更新畫面上的勾選
@@ -142,14 +140,14 @@ static void HandleTimerCommand(int id) {
     }
     if (id == ID_TMR_MASTER) {
         g_tmrMaster = !g_tmrMaster;
-        SaveInt(L"TimerMaster", g_tmrMaster ? 1 : 0);
+        TmrPersistMaster();
         TmrSyncAll();
     } else if (id == ID_TMR_RESTORE) {
         TmrRestoreInteraction();
     } else if (id >= ID_TMR_GROUP_BASE && id < ID_TMR_GROUP_BASE + g_tmrCount) {
         int i = id - ID_TMR_GROUP_BASE;
         g_tmr[i].enabled = !g_tmr[i].enabled;
-        TmrSaveAll(i);
+        TmrPersistEnabled(i);
         TmrSync(i);
     }
     TmrNotifyDlg();   // 設定視窗開啟時同步更新畫面上的勾選
@@ -162,12 +160,12 @@ static void HandleImageCommand(int id) {
     }
     if (id == ID_IMG_MASTER) {
         g_imgMaster = !g_imgMaster;
-        SaveInt(L"ImageMaster", g_imgMaster ? 1 : 0);
+        ImgPersistMaster();
         ImgSyncAll();
     } else if (id >= ID_IMG_GROUP_BASE && id < ID_IMG_GROUP_BASE + g_imgCount) {
         int i = id - ID_IMG_GROUP_BASE;
         g_img[i].enabled = !g_img[i].enabled;
-        SaveIntS(ImgSec(i), L"Enabled", g_img[i].enabled ? 1 : 0);
+        ImgPersistSwitch(i, &ImgCfg::enabled, L"Enabled");
         ImgSync(i, true);
     }
     ImgNotifyDlg(-1);   // 設定視窗開啟時同步更新畫面上的勾選

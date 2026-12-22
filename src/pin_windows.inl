@@ -308,7 +308,7 @@ static bool NoteEditCommit(int i) {
     if (path != g.notePath) {
         g.notePath = path;
         g.loadedSig = ImgSigOf(g);
-        ImgSaveAll(i);
+        ImgPersistNotePath(i);
         ImgNotifyDlg(-1);   // 設定頁的路徑欄也要更新
     }
     return true;
@@ -695,7 +695,7 @@ static void ImgContextMenu(int i, HWND hwnd) {
         PostMessageW(g_hWnd, WM_COMMAND, (WPARAM)(ID_IMG_GROUP_BASE + i), 0);   // 與托盤選單的「啟用第 N 組」相同，會切換啟用狀態
     } else if (cmd == 2) {
         g.locked = !g.locked;
-        ImgSaveAll(i);
+        ImgPersistSwitch(i, &ImgCfg::locked, L"Locked");
         ImgSync(i, false);
         ImgNotifyDlg(-1);
     } else if (cmd == 3) {
@@ -1254,11 +1254,11 @@ static void ImgSetZ(int i, int newZ) {
     for (int j = 0; j < g_imgCount; ++j) {
         if (j != i && g_img[j].z == newZ) {
             g_img[j].z = old;
-            SaveIntS(ImgSec(j), L"Z", old);
+            if (!g_imgStage) SaveIntS(ImgSec(j), L"Z", old);
         }
     }
     g_img[i].z = newZ;
-    SaveIntS(ImgSec(i), L"Z", newZ);
+    if (!g_imgStage) SaveIntS(ImgSec(i), L"Z", newZ);
     ImgRaiseAll();
 }
 
@@ -1270,7 +1270,7 @@ static int ImgAddGroup() {
     g_img[i].enabled = true;
     g_img[i].z = g_imgCount;
     ++g_imgCount;
-    SaveInt(L"ImageCount", g_imgCount);
+    if (!g_imgStage) SaveInt(L"ImageCount", g_imgCount);
     ImgSaveAll(i);
     ImgSync(i, true);
     ImgRaiseAll();
@@ -1291,10 +1291,33 @@ static void ImgDeleteGroup(int k) {
     for (int j = 0; j < g_imgCount; ++j) {
         if (g_img[j].z > zk) g_img[j].z--;
     }
-    WritePrivateProfileStringW(ImgSec(last).c_str(), NULL, NULL, g_iniPath.c_str());   // 刪掉最後一個 [ImageN] 區段
+    if (!g_imgStage) WritePrivateProfileStringW(ImgSec(last).c_str(), NULL, NULL, g_iniPath.c_str());   // 刪掉最後一個 [ImageN] 區段
     for (int j = 0; j < g_imgCount; ++j) ImgSaveAll(j);   // 編號與層級都可能變了
-    SaveInt(L"ImageCount", g_imgCount);
+    if (!g_imgStage) SaveInt(L"ImageCount", g_imgCount);
     ImgSyncAll();
+}
+
+// 「取消」或關閉設定視窗：回到基準值，只重建有變更的組別
+static void ImgStageCancel() {
+    if (!g_imgStage) return;
+    g_imgDrag.mode = 0;
+    bool changed[kImgGroups];
+    for (int i = 0; i < kImgGroups; ++i) {
+        bool was = i < g_imgBaseCount, is = i < g_imgCount;
+        changed[i] = was != is || (was && (g_img[i].uid != g_imgBase[i].uid || !ImgCfgSame(g_img[i], g_imgBase[i])));
+    }
+    for (int i = 0; i < kImgGroups; ++i) {
+        if (changed[i]) ImgDestroy(i);   // 便利貼還在編輯時，先存檔 / 詢問
+    }
+    for (int i = 0; i < kImgGroups; ++i) {
+        if (!changed[i]) continue;
+        if (i < g_imgBaseCount) static_cast<ImgCfg&>(g_img[i]) = g_imgBase[i];
+        else ImgSetDefaults(i);
+    }
+    g_imgCount = g_imgBaseCount;
+    g_imgMaster = g_imgBaseMaster;
+    g_imgStage = false;
+    if (IsWindow(g_hWnd)) ImgSyncAll();   // 結束程式中就不用重建視窗
 }
 
 static bool ImgBrowse(HWND owner, std::wstring& path) {

@@ -1,7 +1,7 @@
 ﻿// ClientManager 模組：設定視窗：圖片置頂頁
 // 由 ClientManager.cpp 依序 #include 組成同一個編譯單元，不可單獨編譯，也不可任意調換 #include 的順序。
 // ---------------------------------------------------------------------------
-//  圖片置頂頁：此頁的變更立即生效並寫入 ini (不經過下方的「確定 / 取消 / 套用」)；
+//  圖片置頂頁：此頁的變更即時預覽，按「套用 / 確定」才寫入 ini，按「取消」還原 (見 ImgStageBegin)；
 //  圖片被拖曳 / 縮放 / 方向鍵微調後，ImgNotifyDlg 會通知這裡更新位置與大小欄位
 // ---------------------------------------------------------------------------
 // 層級的下拉選單：依目前的組數重建 (1 ~ 組數)
@@ -411,7 +411,6 @@ static bool ImgPageCommand(HWND dlg, SetCtx* c, int id, int code) {
     case SD_I_MASTER:
         if (click) {
             g_imgMaster = DlgChecked(dlg, id);
-            SaveInt(L"ImageMaster", g_imgMaster ? 1 : 0);
             ImgSyncAll();
         }
         break;

@@ -294,7 +294,7 @@ static void SettingsReopen(HWND dlg, SetCtx* c) {
         std::wstring v = StagedGet(dlg, kStaged[i]);
         if (v != c->shown[i]) c->carry.push_back(std::make_pair(i, v));
     }
-    c->keep = true;   // 畫面鏡像的暫存值與各頁選擇的組別一併保留
+    c->keep = true;   // 各頁選擇的組別一併保留 (暫存狀態不受影響)
     c->reopen = true;
     EndDialog(dlg, IDRETRY);
 }
@@ -306,12 +306,12 @@ static void SettingsLangChanged(HWND dlg, SetCtx* c) {
         return;
     }
     KillTimer(dlg, 3);
-    // 立即生效的頁面：先套用輸入中的內容
+    // 即時預覽的頁面：先套用輸入中的內容
     ImgPageApplyEdits(dlg, c);
     TmrPageApplyEdits(dlg, c);
     MagPageApplyEdits(dlg, c);
     MkPageApplyEdits(dlg);
-    MirPageApplyEdits(dlg, c);   // 輸入中的內容寫入暫存值 (尚未套用)
+    MirPageApplyEdits(dlg, c);   // 輸入中的內容套用到預覽 (尚未儲存)
     SettingsReopen(dlg, c);
 }
 
@@ -611,7 +611,6 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
             MirPageApplyEdits(dlg, c);
             bool lc = false;
             bool okc = CommitSettings(dlg, c, &lc);
-            if (okc) MirCommit();   // 畫面鏡像：套用 = 生效並儲存
             if (okc && lc) {   // 變更語言後重新建立視窗，套用新語言
                 SettingsReopen(dlg, c);
             }
@@ -625,7 +624,6 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
             MirPageApplyEdits(dlg, c);
             bool lc = false;
             if (!CommitSettings(dlg, c, &lc)) return TRUE;
-            MirCommit();
             EndDialog(dlg, IDOK);
             return TRUE;
         }
@@ -1490,6 +1488,7 @@ static void ShowSettingsDialog(int page = -1) {
         SetForegroundWindow(g_setDlg);
         return;
     }
+    if (g_monDlgOpen) return;   // 視窗正在重建或還原中
     SetCtx ctx;
     ctx.before = CaptureOv();   // 開啟視窗時的監控設定 (按取消時回復)
     ctx.sw[0] = ctx.sw[1] = ctx.sw[2] = NULL;
@@ -1516,6 +1515,9 @@ static void ShowSettingsDialog(int page = -1) {
     DyeHideForSettings();
     g_magBack = g_mag;
     g_mkBack = g_mk;
+    ImgStageBegin();   // 圖片置頂 / 計時工具：開始暫存
+    TmrStageBegin();
+    MirStageBegin();
     INT_PTR dlgResult = IDCANCEL;
     for (;;) {
         ctx.monBase = CaptureOv();
@@ -1529,6 +1531,16 @@ static void ShowSettingsDialog(int page = -1) {
         INT_PTR r = DialogBoxIndirectParamW(g_hInst, (LPCDLGTEMPLATEW)t.data(), g_hWnd, SettingsDlgProc, (LPARAM)&ctx);
         dlgResult = r;
         if (!(r == IDRETRY && ctx.reopen)) break;
+    }
+    // 「確定」時已寫入 ini，這裡只結束暫存狀態；「取消」時回到上次套用的內容
+    if (dlgResult == IDOK) {
+        g_imgStage = false;
+        g_tmrStage = false;
+        g_mirStage = false;
+    } else {
+        ImgStageCancel();
+        TmrStageCancel();
+        MirStageCancel();
     }
     g_monDlgOpen = false;
     DyeShowAfterSettings();

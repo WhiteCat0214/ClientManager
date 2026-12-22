@@ -500,6 +500,9 @@ static bool CommitSettings(HWND dlg, SetCtx* c, bool* langChanged) {
     LoadSetVals(dlg, c->base);
     c->shown = StagedSnapshot(dlg);
     c->before = CaptureOv();   // 已套用的內容：之後按「取消」回復到這裡
+    ImgStageCommit();
+    TmrStageCommit();
+    MirStageCommit();
     MagSaveAll();
     MkSaveAll();
     g_magBack = g_mag;
