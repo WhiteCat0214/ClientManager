@@ -118,6 +118,13 @@ static void TestMirrorStage() {
     CHECK(g_mirCount == 3 && g_mir[0].enabled && !g_mir[1].enabled);
 }
 
+static void TestAutoStart() {
+    std::wstring x = AutoStartXml(L"C:\\A&B\\ClientManager.exe", L"C:\\A&B", L"PC\\user");
+    CHECK(x.find(L"<Command>C:\\A&amp;B\\ClientManager.exe</Command>") != std::wstring::npos);
+    CHECK(x.find(L"<RunLevel>HighestAvailable</RunLevel>") != std::wstring::npos);
+    CHECK(x.find(L"<UserId>PC\\user</UserId>") != std::wstring::npos);
+}
+
 int main() {
     wchar_t dir[MAX_PATH], path[MAX_PATH];
     GetTempPathW(MAX_PATH, dir);
@@ -129,6 +136,7 @@ int main() {
     TestTimerStage();
     TestImageStage();
     TestMirrorStage();
+    TestAutoStart();
     DeleteFileW(path);
     printf("%d checks, %d failed\n", g_total, g_fail);
     return g_fail ? 1 : 0;

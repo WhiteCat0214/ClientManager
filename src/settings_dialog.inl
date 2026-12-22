@@ -1433,13 +1433,15 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         const int labW = Ctl2X - InX - 4;       // 標籤的寬
         const int og1 = PageTop;                // 群組框「其他」
         const int oa1 = og1 + Top;              // 連點兩下圖示的動作
-        const int oe1 = oa1 + ChkH + BotPad;
+        const int oa2 = oa1 + Row;              // 開機自動啟動
+        const int oe1 = oa2 + ChkH + BotPad;
         const int og2 = oe1 + Gap;              // 群組框「語言」
         const int ob1 = og2 + Top;              // 語言
         const int oe2 = ob1 + ChkH + BotPad;
         oth(BS_GROUPBOX, PageX, og1, PageW, oe1 - og1, NOID, BTN, T(S_CAT_OTHER));
         oth(SS_LEFT, InX, oa1 + LblDY, labW, LblH, NOID, STC, T(S_M_DBLCLICK));
         oth(COMBO, Ctl2X, oa1, InR - Ctl2X, 100, SD_O_DBL, CMB, L"");
+        oth(CHK, InX, oa2, InW, ChkH, SD_O_AUTOSTART, BTN, T(S_AUTOSTART));
         oth(BS_GROUPBOX, PageX, og2, PageW, oe2 - og2, NOID, BTN, T(S_M_LANG));
         oth(SS_LEFT, InX, ob1 + LblDY, labW, LblH, NOID, STC, T(S_M_LANG));
         oth(COMBO, Ctl2X, ob1, InR - Ctl2X, 100, SD_O_LANG, CMB, L"");

@@ -45,6 +45,7 @@ using std::max;
 #include <audiopolicy.h>
 #include <endpointvolume.h>
 #include <cstdarg>
+#include <taskschd.h>    // 開機自動啟動 (工作排程器)
 #include "version.h"
 
 #pragma comment(lib, "user32.lib")
@@ -60,6 +61,8 @@ using std::max;
 #pragma comment(lib, "iphlpapi.lib")
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(lib, "ole32.lib")
+#pragma comment(lib, "oleaut32.lib")
+#pragma comment(lib, "taskschd.lib")
 #pragma comment(lib, "ws2_32.lib")
 
 #ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
@@ -148,6 +151,7 @@ static HICON g_iconBlue = NULL;
 static bool g_iconNormalOwned = false;
 static UINT g_wmTaskbarCreated = 0;
 static HANDLE g_mutex = NULL;
+static bool g_autoStart = false;   // 開機 (登入) 後自動啟動 (ini 的 AutoStart)
 static HWINEVENTHOOK g_hook1 = NULL;
 static HWINEVENTHOOK g_hook2 = NULL;
 static HWINEVENTHOOK g_hook3 = NULL;
@@ -317,6 +321,7 @@ static bool FileExists(const std::wstring& p) {
 #include "core_config.inl"
 #include "stage.inl"
 #include "process.inl"
+#include "autostart.inl"
 #include "game_window.inl"
 #include "cpu_limit.inl"
 #include "tray.inl"
@@ -467,6 +472,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     RecoverStaleIcons();  // 以及還留著藍色圖示
     InitialSync();
     SaveAllSettings();
+    AutoStartRefresh();
     SetTimer(g_hWnd, TIMER_SYNC, g_syncInterval, NULL);
     if (g_affReset) Notify(T(S_AFF_RESET));   // 設定檔的核心配置與這台電腦不同，已重設親和性
 

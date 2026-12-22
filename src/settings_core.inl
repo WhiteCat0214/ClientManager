@@ -10,7 +10,7 @@ enum SetDlgIds {
     SD_W_BORDERLESS, SD_W_LOCK, SD_W_LOCKSTYLE, SD_W_HIDETB, SD_W_RESET, SD_W_CLIP, SD_W_MARGIN, SD_W_CLIPBL,
     SD_P_CPU, SD_P_GPU, SD_P_IO, SD_P_ALL, SD_P_P, SD_P_PNOHT, SD_P_E, SD_P_AFF, SD_P_TIP,
     SD_C_ENABLE, SD_C_ECO, SD_C_COND, SD_C_RATIO,
-    SD_O_DBL, SD_O_LANG,
+    SD_O_DBL, SD_O_LANG, SD_O_AUTOSTART,
     SD_AUTO_BASE = 6500     // 靜態文字 / 群組框的自動編號
 };
 enum { AB_LOG = 3001, AB_COPY, AB_PAUSE, AB_LINK, AB_TEXT };
@@ -116,7 +116,7 @@ static void DyeShowAfterSettings();
 
 // 非監控頁的設定值 (視窗上的內容 / 開啟或上次套用時的基準值)
 struct SetVals {
-    bool borderless, lock, hideTb, clip, clipBl, tip, cpuEnabled, eco;
+    bool borderless, lock, hideTb, clip, clipBl, tip, cpuEnabled, eco, autoStart;
     int lockStyle, margin, cpuPrio, gpuPrio, ioPrio, mode, ratio, dbl, lang;
     unsigned long long aff;
     int dyeKey[4];
@@ -173,6 +173,7 @@ static unsigned long long DialogAffMask() {
 static SetVals CaptureSetVals() {
     SetVals v;
     v.borderless = g_borderless;
+    v.autoStart = g_autoStart;
     v.lock = g_locked;
     v.hideTb = g_hideTaskbar;
     v.clip = g_mouseClip;
@@ -256,6 +257,7 @@ static void LoadSetVals(HWND dlg, const SetVals& v) {
     ComboSelectValue(dlg, SD_C_COND, v.mode, L"?");
     ComboSelectValue(dlg, SD_C_RATIO, v.ratio, ComboLabel(1, v.ratio));
     ComboSelectValue(dlg, SD_O_DBL, v.dbl, L"?");
+    DlgSetChecked(dlg, SD_O_AUTOSTART, v.autoStart);
     ComboSelectValue(dlg, SD_O_LANG, v.lang, L"?");
     for (int i = 0; i < 4; ++i) ComboSelectValue(dlg, SD_D_KEY0 + i, v.dyeKey[i], DyeKeyName(v.dyeKey[i]));
     DlgSetChecked(dlg, SD_D_BLOCK, v.dyeBlock != 0);
@@ -285,6 +287,7 @@ static void ReadSetVals(HWND dlg, const SetVals& base, SetVals& w) {
     w.mode = ComboValue(dlg, SD_C_COND, base.mode);
     w.ratio = ComboValue(dlg, SD_C_RATIO, base.ratio);
     w.dbl = ComboValue(dlg, SD_O_DBL, base.dbl);
+    w.autoStart = DlgChecked(dlg, SD_O_AUTOSTART);
     w.lang = ComboValue(dlg, SD_O_LANG, base.lang);
     for (int i = 0; i < 4; ++i) w.dyeKey[i] = ComboValue(dlg, SD_D_KEY0 + i, base.dyeKey[i]);
     w.dyeBlock = DlgChecked(dlg, SD_D_BLOCK) ? 1 : 0;
@@ -370,6 +373,14 @@ static bool CommitSetVals(const SetVals& w, const SetVals& b) {
     }
     // --- 其他 ---
     if (w.dbl != b.dbl && w.dbl >= 0 && w.dbl <= 10 && w.dbl != g_dblAction) HandleCommand(ID_DBL_BASE + w.dbl);
+    if (w.autoStart != b.autoStart && w.autoStart != g_autoStart) {
+        if (AutoStartApply(w.autoStart)) {
+            g_autoStart = w.autoStart;
+            SaveInt(L"AutoStart", g_autoStart ? 1 : 0);
+        } else {
+            MessageBoxW(g_setDlg, T(S_AUTOSTART_FAIL), L"Mabinogi Client Manager", MB_OK | MB_ICONWARNING);
+        }
+    }
     bool langChanged = false;
     if (w.lang != b.lang && w.lang >= UL_AUTO && w.lang <= UL_KO && w.lang != g_langSetting) {
         HandleCommand(ID_LANG_BASE + w.lang);
@@ -405,7 +416,7 @@ static const StagedCtl kStaged[] = {
     { SD_W_CLIP, SK_CHECK }, { SD_W_MARGIN, SK_TEXT }, { SD_W_CLIPBL, SK_CHECK },
     { SD_P_CPU, SK_COMBO }, { SD_P_GPU, SK_COMBO }, { SD_P_IO, SK_COMBO }, { SD_P_AFF, SK_AFF }, { SD_P_TIP, SK_CHECK },
     { SD_C_ENABLE, SK_CHECK }, { SD_C_ECO, SK_CHECK }, { SD_C_COND, SK_COMBO }, { SD_C_RATIO, SK_COMBO },
-    { SD_O_DBL, SK_COMBO },
+    { SD_O_DBL, SK_COMBO }, { SD_O_AUTOSTART, SK_CHECK },
     { SD_D_KEY0, SK_COMBO }, { SD_D_KEY1, SK_COMBO }, { SD_D_KEY2, SK_COMBO }, { SD_D_KEY3, SK_COMBO },
     { SD_D_BLOCK, SK_CHECK }, { SD_D_MOVE, SK_COMBO },
     { SD_D_GEO0, SK_TEXT }, { SD_D_GEO1, SK_TEXT }, { SD_D_GEO2, SK_TEXT }, { SD_D_GEO3, SK_TEXT }, { SD_D_GEO4, SK_TEXT }, { SD_D_GEO5, SK_TEXT },

@@ -102,6 +102,8 @@ enum StrId {
     S_MON_EVERY_1,
     S_MON_EVERY_2,
     S_M_DBLCLICK,
+    S_AUTOSTART,
+    S_AUTOSTART_FAIL,
     S_DBL_CPU,
     S_DBL_MON,
     S_DLG_RESTART_CLIENT,
@@ -604,6 +606,8 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"每 1 秒", L"每 1 秒", L"Every 1 s", L"1 秒ごと", L"1초마다" },   // MON_EVERY_1
     { L"每 2 秒", L"每 2 秒", L"Every 2 s", L"2 秒ごと", L"2초마다" },   // MON_EVERY_2
     { L"連點兩下圖示的動作", L"双击图标的动作", L"Double-click action", L"ダブルクリックの動作", L"아이콘 두 번 클릭 동작" },   // M_DBLCLICK
+    { L"登入 Windows 後自動啟動本工具", L"登录 Windows 后自动启动本工具", L"Start this tool automatically after signing in to Windows", L"Windows へのサインイン後に本ツールを自動起動", L"Windows 로그인 후 이 도구를 자동 시작" },   // AUTOSTART
+    { L"無法設定自動啟動 (工作排程器沒有接受變更)。", L"无法设置自动启动 (任务计划程序未接受更改)。", L"Could not change auto-start (Task Scheduler rejected the change).", L"自動起動を設定できませんでした (タスク スケジューラが変更を受け付けませんでした)。", L"자동 시작을 설정할 수 없습니다 (작업 스케줄러가 변경을 거부했습니다)." },   // AUTOSTART_FAIL
     { L"啟用 / 關閉CPU限制", L"启用 / 关闭CPU限制", L"Enable / disable CPU limit", L"CPU 制限の有効 / 無効を切り替え", L"CPU 제한 켜기 / 끄기" },   // DBL_CPU
     { L"啟用 / 關閉效能監控", L"启用 / 关闭性能监控", L"Enable / disable performance monitor", L"パフォーマンスモニターの有効 / 無効を切り替え", L"성능 모니터 켜기 / 끄기" },   // DBL_MON
     { L"重啟 Client.exe", L"重启 Client.exe", L"Restart Client.exe", L"Client.exe を再起動", L"Client.exe 재시작" },   // DLG_RESTART_CLIENT

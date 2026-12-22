@@ -485,6 +485,7 @@ static void LoadOverlaySettings() {
         g_ovOrder = ParseOvOrder(ob);
     }
     g_dblAction = IniInt(L"DoubleClick", 0, 0, 10);
+    g_autoStart = IniBool(L"AutoStart", 0);
     g_ovLayout = IniInt(L"OvLayout", 0, 0, 1);
     g_ovLimitStyle = IniInt(L"OvLimitStyle", 0, 0, 2);
     g_sndDbg = IniBool(L"SoundDebug", 0);   // 除錯用：記錄聲音相關事件 (見 SndDbgStart)
@@ -561,6 +562,7 @@ static void SaveAllSettings() {
     SaveInt(L"GpuPriority", g_cfgGpuPrio);
     SaveInt(L"IoPriority", g_cfgIoPrio);
     SaveWindowState();
+    SaveInt(L"AutoStart", g_autoStart ? 1 : 0);
     SaveInt(L"MouseClipMargin", g_mouseClipMargin);
     SaveInt(L"MouseClipBorderless", g_mouseClipBorderless ? 1 : 0);
     SaveInt(L"LockStyle", g_lockStyle);
