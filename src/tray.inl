@@ -15,7 +15,7 @@ static ULONGLONG g_fixWindowStart = 0;
 static int g_fixCount = 0;
 
 static void ScheduleModeCheck() {
-    if (g_hWnd && (g_borderless || g_locked)) SetTimer(g_hWnd, 5, 250, NULL);   // 重複設定 = 重新計時
+    if (g_hWnd && (g_borderless || g_locked)) SetTimer(g_hWnd, TIMER_MODECHECK, 250, NULL);   // 重複設定 = 重新計時
 }
 
 static void ModeCheck() {

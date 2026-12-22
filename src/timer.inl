@@ -69,7 +69,7 @@ struct TmrRun {
     int lapScroll;             // 分段區第一個顯示的是第幾筆 (滑鼠滾輪捲動)
     bool lapHover;             // 滑鼠在分段區上 (顯示捲軸)
     RECT lapRect;              // 分段區的範圍 (視窗座標)，沒有分段時是空的
-    DWORD copiedUntil;         // 顯示「已複製」提示到這個時間 (GetTickCount)，0 = 不顯示
+    ULONGLONG copiedUntil;         // 顯示「已複製」提示到這個時間 (GetTickCount64)，0 = 不顯示
     bool sbDrag;               // 正在用滑鼠拖曳分段捲軸
     int sbDragOff;             // 拖曳時，滑鼠位置與捲軸滑塊頂端的距離
     RECT sbTrack, sbThumb;     // 分段捲軸的軌道 / 滑塊 (視窗座標)，沒有顯示捲軸時是空的
@@ -77,7 +77,7 @@ struct TmrRun {
     int msgKind;               // 訊息視窗顯示的是哪一種 (1 = 預先提醒、2 = 結束)
     int playSet;               // 播放中的音效組別 (0 = 結束、1 = 預先提醒)
     bool alarm, msgTest, sndTest, loopNow, msgDrag, posDirty;
-    DWORD alarmEnd;            // 提示結束的時間 (GetTickCount)，0 = 手動關閉
+    ULONGLONG alarmEnd;            // 提示結束的時間 (GetTickCount64)，0 = 手動關閉
     int hot, down;             // 滑鼠移到 / 按下的按鈕 (0 = 無，1 = 開始暫停，2 = 停止，3 = Lap，4 = 設定，5 = 複製分段)
     int nbtn;
     int btnId[5];
@@ -108,11 +108,7 @@ struct TmrRun {
 static TmrCfg g_tmr[kTmrCount];
 static TmrRun g_tmrRun[kTmrCount];
 static int g_tmrCount = 1;   // 實際有幾組 (1 ~ kTmrCount)，只處理前 g_tmrCount 組
-// 設定視窗開啟期間為「暫存」狀態：畫面即時預覽，按「套用 / 確定」才寫入 ini，按「取消」回到基準值
-static bool g_tmrStage = false;
-static TmrCfg g_tmrBase[kTmrCount];   // 基準值：開啟設定視窗或上次套用時的內容 (和 ini 一致)
-static int g_tmrBaseCount = 1;
-static bool g_tmrBaseMaster = false;
+static CfgStage<TmrCfg, kTmrCount> g_tmrStage;   // 設定視窗的暫存狀態 (見 stage.inl)
 static HHOOK g_tmrHook = NULL;   // 鎖定位置時的全域滑鼠勾點 (見 TmrMouseHook)
 static LRESULT CALLBACK TmrMouseHook(int code, WPARAM wp, LPARAM lp);
 static std::vector<int> g_tmrPresetSec;
@@ -123,11 +119,7 @@ static int g_tmrSelReq = -1;       // 從計時器視窗的設定按鈕開啟設
 static void ShowToast(const std::wstring& text);
 static void TmrNotifyDlg();   // 通知設定視窗重新載入 (定義在設定視窗的程式裡)
 
-static std::wstring TmrSec(int i) {
-    wchar_t b[16];
-    wsprintfW(b, L"Timer%d", i + 1);
-    return b;
-}
+static std::wstring TmrSec(int i) { return IniSec(L"Timer", i); }
 
 static LONGLONG TmrNow() {
     LARGE_INTEGER q;
@@ -459,7 +451,7 @@ static void TmrLoadSettings() {
 }
 
 static void TmrSaveAll(int i) {
-    if (g_tmrStage) return;   // 暫存中：等「套用 / 確定」
+    if (g_tmrStage.on) return;   // 暫存中：等「套用 / 確定」
     const TmrCfg& c = g_tmr[i];
     std::wstring s = TmrSec(i);
     SaveIntS(s, L"Enabled", c.enabled ? 1 : 0);
@@ -486,10 +478,10 @@ static void TmrSaveAll(int i) {
     SaveIntS(s, L"MsgY", c.msgY);
     SaveStringS(s, L"MsgFont", c.msgFont);
     SaveIntS(s, L"MsgSize", c.msgSize);
-    SaveStringS(s, L"MsgTextColor", HexColorText(c.msgText));
+    SaveStringS(s, L"MsgTextColor", Hex6(c.msgText));
     SaveIntS(s, L"MsgOutline", c.msgOutline);
-    SaveStringS(s, L"MsgOutlineColor", HexColorText(c.msgOutlineC));
-    SaveStringS(s, L"MsgBgColor", HexColorText(c.msgBg));
+    SaveStringS(s, L"MsgOutlineColor", Hex6(c.msgOutlineC));
+    SaveStringS(s, L"MsgBgColor", Hex6(c.msgBg));
     SaveIntS(s, L"MsgOpacity", c.msgOpacity);
     SaveIntS(s, L"MsgDuration", c.msgDurSec);
     {
@@ -519,7 +511,7 @@ static void TmrSaveAll(int i) {
 }
 
 static void TmrSaveGeom(int i) {
-    if (g_tmrStage) return;
+    if (g_tmrStage.on) return;
     const TmrCfg& c = g_tmr[i];
     std::wstring s = TmrSec(i);
     SaveStringS(s, L"Monitor", c.monitor);
@@ -532,41 +524,33 @@ static void TmrSaveGeom(int i) {
 
 // 設定檔裡還沒有的項目補上完整的預設值 (已經有的不動，保留使用者加的註解)
 // ---- 暫存狀態：開關類的操作 (選單 / 連點圖示 / 鈴鐺) 與一次性鬧鐘自動關閉仍立即儲存 ----
-// 這一組在基準值裡的編號；暫存期間才新增的組別回傳 -1
-static int TmrBaseIndex(int uid) {
-    for (int k = 0; k < g_tmrBaseCount; ++k) {
-        if (g_tmrBase[k].uid == uid) return k;
-    }
-    return -1;
-}
-
 static void TmrPersistMaster() {
-    g_tmrBaseMaster = g_tmrMaster;
+    g_tmrStage.master = g_tmrMaster;
     SaveInt(L"TimerMaster", g_tmrMaster ? 1 : 0);
 }
 
 static void TmrPersistEnabled(int i) {
-    if (!g_tmrStage) {
+    if (!g_tmrStage.on) {
         TmrSaveAll(i);
         return;
     }
-    int k = TmrBaseIndex(g_tmr[i].uid);
-    if (k < 0) return;   // 還沒套用的新組別：跟著「套用」一起儲存
-    g_tmrBase[k].enabled = g_tmr[i].enabled;
-    SaveIntS(TmrSec(k), L"Enabled", g_tmrBase[k].enabled ? 1 : 0);
+    int k = g_tmrStage.Find(g_tmr[i].uid);
+    if (k < 0) return;
+    g_tmrStage.base[k].enabled = g_tmr[i].enabled;
+    SaveIntS(TmrSec(k), L"Enabled", g_tmr[i].enabled ? 1 : 0);
 }
 
 static void TmrWriteAlarmState(int k) {
-    SaveIntS(TmrSec(k), L"AlarmOn", g_tmrBase[k].alarmOn ? 1 : 0);
-    SaveStringS(TmrSec(k), L"AlarmAt", TmrFtToStr(g_tmrBase[k].alarmAt));
+    SaveIntS(TmrSec(k), L"AlarmOn", g_tmrStage.base[k].alarmOn ? 1 : 0);
+    SaveStringS(TmrSec(k), L"AlarmAt", TmrFtToStr(g_tmrStage.base[k].alarmAt));
 }
 
 // 鈴鐺開關：只儲存開關狀態 (時間仍是基準值的時間)
 static void TmrPersistBell(int i) {
-    if (!g_tmrStage) return;   // 沒有暫存時，呼叫端的 TmrSaveAll 已經儲存
-    int k = TmrBaseIndex(g_tmr[i].uid);
-    if (k < 0 || g_tmrBase[k].mode != 2) return;
-    TmrCfg& b = g_tmrBase[k];
+    if (!g_tmrStage.on) return;   // 沒有暫存時，呼叫端的 TmrSaveAll 已經儲存
+    int k = g_tmrStage.Find(g_tmr[i].uid);
+    if (k < 0 || g_tmrStage.base[k].mode != 2) return;
+    TmrCfg& b = g_tmrStage.base[k];
     b.alarmOn = g_tmr[i].alarmOn;
     b.alarmAt = (b.alarmOn && b.alarmRepeat == 0) ? TmrAlarmNext(b, TmrLocalNow()) : 0;
     TmrWriteAlarmState(k);
@@ -574,13 +558,13 @@ static void TmrPersistBell(int i) {
 
 // 一次性鬧鐘響完 / 錯過：已儲存的鬧鐘時間和目前相同時，才一併關閉
 static void TmrPersistAlarmOff(int i) {
-    if (!g_tmrStage) {
+    if (!g_tmrStage.on) {
         TmrSaveAll(i);
         return;
     }
-    int k = TmrBaseIndex(g_tmr[i].uid);
+    int k = g_tmrStage.Find(g_tmr[i].uid);
     if (k < 0) return;
-    TmrCfg& b = g_tmrBase[k];
+    TmrCfg& b = g_tmrStage.base[k];
     const TmrCfg& c = g_tmr[i];
     if (b.mode != 2 || !b.alarmOn || b.alarmRepeat != 0 || b.alarmH != c.alarmH || b.alarmM != c.alarmM || b.alarmS != c.alarmS) return;
     b.alarmOn = false;
@@ -619,15 +603,6 @@ static void TmrSavePosOf(HWND h, std::wstring& mon, int& x, int& y) {
     mon = mi.szDevice;
     x = (int)std::max<LONG>(0, wr.left - mi.rcMonitor.left);
     y = (int)std::max<LONG>(0, wr.top - mi.rcMonitor.top);
-}
-
-static int TmrDpi(HWND h) {
-    static pfnGetDpiForWindow fn = (pfnGetDpiForWindow)GetProcAddress(GetModuleHandleW(L"user32.dll"), "GetDpiForWindow");
-    if (fn && h) {
-        UINT d = fn(h);
-        if (d) return (int)d;
-    }
-    return 96;
 }
 
 static void TmrRoundRect(Gdiplus::GraphicsPath& p, float x, float y, float w, float h, float r) {
@@ -737,7 +712,7 @@ static void TmrRender(int i, bool force) {
     const bool sw = (c.mode == 1);   // 正計時 (碼錶)
     const bool al = (c.mode == 2);   // 鬧鐘
     const bool mini = TmrEffMini(i);
-    int dpi = TmrDpi(r.hwnd);
+    int dpi = WindowDpi(r.hwnd);
 
     std::wstring timeStr, leftStr;
     double alRemSec = -1.0;   // 鬧鐘：距離下一次響鈴的秒數 (OFF 時為 -1)
@@ -1200,7 +1175,7 @@ static void TmrPlaceMsg(int i) {
         p = TmrAbsPos(c.msgMonitor, c.msgX, c.msgY);
     } else {   // 跟隨計時器視窗：0 = 下方、1 = 右方
         bool right = (c.msgPos == 1);
-        int dpi = TmrDpi(r.msgHwnd);
+        int dpi = WindowDpi(r.msgHwnd);
         int gapPx = MulDiv(2, dpi, 96);
         RECT tr;
         bool haveT = (r.hwnd != NULL) && GetWindowRect(r.hwnd, &tr);
@@ -1235,7 +1210,7 @@ static void TmrRenderMsg(int i) {
     if (!r.msgHwnd || !ImgEnsureGdip()) return;
     std::wstring text = TmrMsgText(i);
     if (text.empty()) return;
-    int dpi = TmrDpi(r.msgHwnd);
+    int dpi = WindowDpi(r.msgHwnd);
     int fontPx = std::max(10, MulDiv(c.msgSize, dpi, 72));
     Gdiplus::FontFamily* ff = new Gdiplus::FontFamily(c.msgFont.c_str());
     if (ff->GetLastStatus() != Gdiplus::Ok) {
@@ -1336,7 +1311,7 @@ static LRESULT CALLBACK TmrMsgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             TmrSavePosOf(hwnd, c.msgMonitor, c.msgX, c.msgY);
             TmrSaveGeom(i);
         }
-        if (r.alarmEnd && c.msgDurSec > 0) r.alarmEnd = GetTickCount() + (DWORD)c.msgDurSec * 1000;
+        if (r.alarmEnd && c.msgDurSec > 0) r.alarmEnd = GetTickCount64() + (ULONGLONG)c.msgDurSec * 1000;
         return 0;
     case WM_RBUTTONUP:
     case WM_NCRBUTTONUP:
@@ -1713,18 +1688,18 @@ static void TmrRescheduleTick() {
             SndDbgLog(L"計時器更新頻率改變：%ls", ts == 2 ? L"計時中 (33 ms)" : (ts == 1 ? L"提示中 / 鬧鐘待命 (200 ms)" : L"停止 (沒有計時器在更新)"));
         }
     }
-    if (running) SetTimer(g_hWnd, 20, 33, NULL);
-    else if (slow) SetTimer(g_hWnd, 20, 200, NULL);
-    else KillTimer(g_hWnd, 20);
+    if (running) SetTimer(g_hWnd, TIMER_TMRTICK, 33, NULL);
+    else if (slow) SetTimer(g_hWnd, TIMER_TMRTICK, 200, NULL);
+    else KillTimer(g_hWnd, TIMER_TMRTICK);
     bool lockedAny = false;
     for (int i = 0; i < g_tmrCount; ++i) {
         if (g_tmrRun[i].hwnd && g_tmr[i].locked) lockedAny = true;
     }
     if (lockedAny) {
-        SetTimer(g_hWnd, 22, 100, NULL);   // 鎖定位置的視窗：備援的定時檢查 (平常靠滑鼠勾點即時處理)
+        SetTimer(g_hWnd, TIMER_TMRHOVER, 100, NULL);   // 鎖定位置的視窗：備援的定時檢查 (平常靠滑鼠勾點即時處理)
         if (!g_tmrHook) g_tmrHook = SetWindowsHookExW(WH_MOUSE_LL, TmrMouseHook, g_hInst, 0);
     } else {
-        KillTimer(g_hWnd, 22);
+        KillTimer(g_hWnd, TIMER_TMRHOVER);
         if (g_tmrHook) {
             UnhookWindowsHookEx(g_tmrHook);
             g_tmrHook = NULL;
@@ -1753,8 +1728,8 @@ static void TmrCoverTimer() {
     for (int i = 0; i < g_tmrCount; ++i) {
         if (g_tmrRun[i].hwnd || g_tmrRun[i].msgHwnd) any = true;
     }
-    if (any) SetTimer(g_hWnd, 21, 100, NULL);
-    else KillTimer(g_hWnd, 21);
+    if (any) SetTimer(g_hWnd, TIMER_TMRCOVER, 100, NULL);
+    else KillTimer(g_hWnd, TIMER_TMRCOVER);
 }
 
 static void TmrCheckCovered() {
@@ -1793,7 +1768,7 @@ static void TmrStartAlarm(int i, int kind) {
     r.alarm = true;
     r.alarmKind = kind;
     r.msgKind = kind;
-    r.alarmEnd = c.msgDurSec > 0 ? GetTickCount() + (DWORD)c.msgDurSec * 1000 : 0;
+    r.alarmEnd = c.msgDurSec > 0 ? GetTickCount64() + (ULONGLONG)c.msgDurSec * 1000 : 0;
     TmrShowMsg(i);
     int set = (kind == 1) ? 1 : 0;
     TmrSoundPlay(i, set, set == 0 && c.snd[0].loop);
@@ -1809,7 +1784,7 @@ static void TmrMsgTest(int i, int kind) {
     TmrStopAlarm(i);
     r.msgTest = true;
     r.msgKind = kind;
-    r.alarmEnd = c.msgDurSec > 0 ? GetTickCount() + (DWORD)c.msgDurSec * 1000 : 0;
+    r.alarmEnd = c.msgDurSec > 0 ? GetTickCount64() + (ULONGLONG)c.msgDurSec * 1000 : 0;
     TmrShowMsg(i);
     TmrRescheduleTick();
     TmrCoverTimer();
@@ -2040,7 +2015,7 @@ static void TmrTick() {
             g_tmrRun[i].lastSig.clear();
         }
     }
-    DWORD tick = GetTickCount();
+    ULONGLONG tick = GetTickCount64();
     for (int i = 0; i < g_tmrCount; ++i) {
         TmrRun& r = g_tmrRun[i];
         const TmrCfg& c = g_tmr[i];
@@ -2071,8 +2046,8 @@ static void TmrTick() {
                 }
             }
         }
-        if ((r.alarm || r.msgTest) && r.alarmEnd && !r.msgDrag && (int)(tick - r.alarmEnd) >= 0) TmrStopAlarm(i);   // 提示時間到
-        if (r.copiedUntil && (int)(tick - r.copiedUntil) >= 0) {   // 「已複製」提示時間到
+        if ((r.alarm || r.msgTest) && r.alarmEnd && !r.msgDrag && tick >= r.alarmEnd) TmrStopAlarm(i);   // 提示時間到
+        if (r.copiedUntil && tick >= r.copiedUntil) {   // 「已複製」提示時間到
             r.copiedUntil = 0;
             r.lastSig.clear();
             TmrRescheduleTick();
@@ -2113,9 +2088,7 @@ static void TmrButton(int i, int b) {
         PostMessageW(g_hWnd, WM_TMR_OPENSET, (WPARAM)i, 0);
     } else if (b == 5) {   // 複製全部分段 (暫停時包含最後的時間)
         CopyTextToClipboard(r.hwnd, TmrLapsText(i));
-        r.copiedUntil = GetTickCount() | 1;
-        r.copiedUntil += 1500;   // 在複製按鈕旁顯示「已複製」約 1.5 秒
-        if (!r.copiedUntil) r.copiedUntil = 1;
+        r.copiedUntil = GetTickCount64() + 1500;   // 在複製按鈕旁顯示「已複製」約 1.5 秒
         r.lastSig.clear();
         TmrRender(i, true);
         TmrRescheduleTick();
@@ -2453,7 +2426,7 @@ static int TmrAddGroup() {
     TmrSetDefaults(i);
     g_tmr[i].enabled = true;
     ++g_tmrCount;
-    if (!g_tmrStage) SaveInt(L"TimerCount", g_tmrCount);
+    if (!g_tmrStage.on) SaveInt(L"TimerCount", g_tmrCount);
     TmrSaveAll(i);
     TmrSync(i);
     return i;
@@ -2474,9 +2447,9 @@ static void TmrDeleteGroup(int k) {
     g_tmrRun[last] = TmrRun();   // 內容已經移到前一組，這個位置清空
     TmrSetDefaults(last);
     --g_tmrCount;
-    if (!g_tmrStage) WritePrivateProfileStringW(TmrSec(last).c_str(), NULL, NULL, g_iniPath.c_str());   // 刪掉最後一個 [TimerN] 區段
+    if (!g_tmrStage.on) WritePrivateProfileStringW(TmrSec(last).c_str(), NULL, NULL, g_iniPath.c_str());   // 刪掉最後一個 [TimerN] 區段
     for (int j = k; j < g_tmrCount; ++j) TmrSaveAll(j);
-    if (!g_tmrStage) SaveInt(L"TimerCount", g_tmrCount);
+    if (!g_tmrStage.on) SaveInt(L"TimerCount", g_tmrCount);
     for (int j = k; j < g_tmrCount; ++j) TmrWarm(j);   // 搬移過的組別重新預先準備音效檔
     TmrRescheduleTick();
     TmrCoverTimer();
@@ -2499,40 +2472,24 @@ static bool TmrCfgSame(const TmrCfg& a, const TmrCfg& b) {
            a.alarmAt == b.alarmAt && a.alarmPreMin == b.alarmPreMin;
 }
 
-// 開始暫存：記下目前內容作為基準值
-static void TmrStageBegin() {
-    for (int i = 0; i < kTmrCount; ++i) g_tmrBase[i] = g_tmr[i];
-    g_tmrBaseCount = g_tmrCount;
-    g_tmrBaseMaster = g_tmrMaster;
-    g_tmrStage = true;
-}
-
-// 「套用 / 確定」：只寫入有變更的組別，之後以目前內容作為新的基準值
+static void TmrStageBegin() { g_tmrStage.Begin(g_tmr, g_tmrCount, g_tmrMaster); }
 static void TmrStageCommit() {
-    if (!g_tmrStage) return;
-    g_tmrStage = false;
-    if (g_tmrMaster != g_tmrBaseMaster) SaveInt(L"TimerMaster", g_tmrMaster ? 1 : 0);
-    for (int i = 0; i < g_tmrCount; ++i) {
-        if (i >= g_tmrBaseCount || !TmrCfgSame(g_tmr[i], g_tmrBase[i])) TmrSaveAll(i);
-    }
-    for (int i = g_tmrCount; i < g_tmrBaseCount; ++i) WritePrivateProfileStringW(TmrSec(i).c_str(), NULL, NULL, g_iniPath.c_str());
-    if (g_tmrCount != g_tmrBaseCount) SaveInt(L"TimerCount", g_tmrCount);
-    TmrStageBegin();
+    g_tmrStage.Commit(g_tmr, g_tmrCount, g_tmrMaster, TmrCfgSame, TmrSaveAll, TmrSec, L"TimerCount", L"TimerMaster");
 }
 
 // 「取消」或關閉設定視窗：回到基準值。沒有被變更影響的組別照常計時；
 // 被刪除 / 停用 / 改了模式或時間而歸零的組別，只還原設定
 static void TmrStageCancel() {
-    if (!g_tmrStage) return;
+    if (!g_tmrStage.on) return;
     int from[kTmrCount];          // 基準值第 j 組目前在第幾組 (-1 = 暫存期間被刪除)
     for (int j = 0; j < kTmrCount; ++j) {
         from[j] = -1;
-        for (int k = 0; j < g_tmrBaseCount && k < g_tmrCount; ++k) {
-            if (g_tmr[k].uid == g_tmrBase[j].uid) from[j] = k;
+        for (int k = 0; j < g_tmrStage.count && k < g_tmrCount; ++k) {
+            if (g_tmr[k].uid == g_tmrStage.base[j].uid) from[j] = k;
         }
     }
     for (int k = 0; k < g_tmrCount; ++k) {
-        if (TmrBaseIndex(g_tmr[k].uid) < 0) TmrDestroy(k);   // 暫存期間新增的組別
+        if (g_tmrStage.Find(g_tmr[k].uid) < 0) TmrDestroy(k);   // 暫存期間新增的組別
     }
     for (int j = 0; j < kTmrCount; ++j) {
         if (from[j] < 0 || from[j] == j) continue;
@@ -2548,12 +2505,12 @@ static void TmrStageCancel() {
     for (int j = 0; j < kTmrCount; ++j) {
         g_tmrRun[j] = (from[j] >= 0) ? run[from[j]] : TmrRun();
         if (g_tmrRun[j].hwnd) SetWindowLongPtrW(g_tmrRun[j].hwnd, GWLP_USERDATA, (LONG_PTR)(j + 1));
-        if (j < g_tmrBaseCount) g_tmr[j] = g_tmrBase[j];
+        if (j < g_tmrStage.count) g_tmr[j] = g_tmrStage.base[j];
         else TmrSetDefaults(j);
     }
-    g_tmrCount = g_tmrBaseCount;
-    g_tmrMaster = g_tmrBaseMaster;
-    g_tmrStage = false;
+    g_tmrCount = g_tmrStage.count;
+    g_tmrMaster = g_tmrStage.master;
+    g_tmrStage.on = false;
     if (!IsWindow(g_hWnd)) return;   // 結束程式中
     for (int j = 0; j < g_tmrCount; ++j) {
         TmrRun& r = g_tmrRun[j];
@@ -2580,9 +2537,9 @@ static void TmrStageCancel() {
 
 static void TmrShutdown() {
     if (g_hWnd) {
-        KillTimer(g_hWnd, 20);
-        KillTimer(g_hWnd, 21);
-        KillTimer(g_hWnd, 22);
+        KillTimer(g_hWnd, TIMER_TMRTICK);
+        KillTimer(g_hWnd, TIMER_TMRCOVER);
+        KillTimer(g_hWnd, TIMER_TMRHOVER);
     }
     if (g_tmrHook) {
         UnhookWindowsHookEx(g_tmrHook);
@@ -2591,27 +2548,7 @@ static void TmrShutdown() {
     for (int i = 0; i < kTmrCount; ++i) TmrDestroy(i);
 }
 
-static bool TmrBrowseSound(HWND owner, std::wstring& path) {
-    wchar_t file[MAX_PATH * 2];
-    file[0] = 0;
-    if (!path.empty()) lstrcpynW(file, path.c_str(), MAX_PATH * 2);
-    std::wstring filter = T(S_TMR_SND_FILTER);
-    filter.push_back(L'\0');
-    filter += L"*.mp3;*.wav;*.ogg;*.flac";
-    filter.push_back(L'\0');
-    filter.push_back(L'\0');
-    OPENFILENAMEW ofn;
-    ZeroMemory(&ofn, sizeof(ofn));
-    ofn.lStructSize = sizeof(ofn);
-    ofn.hwndOwner = owner;
-    ofn.lpstrFilter = filter.c_str();
-    ofn.lpstrFile = file;
-    ofn.nMaxFile = MAX_PATH * 2;
-    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
-    if (!GetOpenFileNameW(&ofn)) return false;
-    path = file;
-    return true;
-}
+static bool TmrBrowseSound(HWND owner, std::wstring& path) { return BrowseFile(owner, T(S_TMR_SND_FILTER), L"*.mp3;*.wav;*.ogg;*.flac", path); }
 
 // ---------------------------------------------------------------------------
 //  標籤列 (自己畫的經典樣式)：選中的標籤凸起，與下方的頁面相連 (選中的標籤下方沒有線)，其他標籤下方有線。

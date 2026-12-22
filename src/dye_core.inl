@@ -291,8 +291,8 @@ static bool DyeGrab(int sx, int sy, int w, int h, DyeImg& out) {
 }
 
 static bool DyeSleep(DWORD ms) {
-    DWORD t = GetTickCount();
-    while (GetTickCount() - t < ms) {
+    ULONGLONG t = GetTickCount64();
+    while (GetTickCount64() - t < ms) {
         if (g_dyeCancel) return false;
         Sleep(10);
     }
@@ -312,12 +312,12 @@ static bool DyeGrabStable(int sx, int sy, int w, int h, DyeImg& out, DWORD minDe
     if (!DyeSleep(minDelay)) return false;
     DyeImg a;
     if (!DyeGrab(sx, sy, w, h, a)) return false;
-    DWORD t0 = GetTickCount();
+    ULONGLONG t0 = GetTickCount64();
     for (;;) {
         if (!DyeSleep(40)) return false;
         DyeImg b;
         if (!DyeGrab(sx, sy, w, h, b)) return false;
-        if (DyeSameImg(a, b, cmp) || GetTickCount() - t0 > timeout) {
+        if (DyeSameImg(a, b, cmp) || GetTickCount64() - t0 > timeout) {
             out = b;
             return true;
         }

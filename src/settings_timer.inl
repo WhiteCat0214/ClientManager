@@ -46,9 +46,7 @@ static void TmrApplyVisibility(HWND dlg, SetCtx* c) {
     NoteFitLayout(dlg);   // 顯示的列不同，分頁框高度跟著調整
 }
 
-static void TmrNotifyDlg() {
-    if (g_setDlg) PostMessageW(g_setDlg, WM_SD_TMRCHANGED, 0, 0);
-}
+static void TmrNotifyDlg() { NotifySettings(WM_SD_TMRCHANGED); }
 
 static void TmrPageFillSel(HWND dlg, SetCtx* c) {
     HWND cb = GetDlgItem(dlg, SD_T_SEL);
@@ -79,12 +77,6 @@ static void TmrUpdateSwatch(HWND dlg, SetCtx* c, int idx) {
     if (c->tmSw[idx]) DeleteObject(c->tmSw[idx]);
     c->tmSw[idx] = CreateSolidBrush(col);
     InvalidateRect(GetDlgItem(dlg, swIds[idx]), NULL, TRUE);
-}
-
-static int CALLBACK TmrFontEnumProc(const LOGFONTW* lf, const TEXTMETRICW*, DWORD, LPARAM lp) {
-    std::set<std::wstring>* s = (std::set<std::wstring>*)lp;
-    if (lf->lfFaceName[0] && lf->lfFaceName[0] != L'@') s->insert(lf->lfFaceName);   // @ 開頭是直排字型
-    return 1;
 }
 
 static void TmrPageLoad(HWND dlg, SetCtx* c) {
@@ -143,9 +135,9 @@ static void TmrPageLoad(HWND dlg, SetCtx* c) {
     }
     ComboSelectValue(dlg, SD_T_MSIZE, g.msgSize, ComboLabel(0, g.msgSize));
     ComboSelectValue(dlg, SD_T_MOL, g.msgOutline, L"?");
-    ImgSetEditText(dlg, SD_T_MTEXT, HexColorText(g.msgText));
-    ImgSetEditText(dlg, SD_T_MOLC, HexColorText(g.msgOutlineC));
-    ImgSetEditText(dlg, SD_T_MBG, HexColorText(g.msgBg));
+    ImgSetEditText(dlg, SD_T_MTEXT, Hex6(g.msgText));
+    ImgSetEditText(dlg, SD_T_MOLC, Hex6(g.msgOutlineC));
+    ImgSetEditText(dlg, SD_T_MBG, Hex6(g.msgBg));
     for (int k = 0; k < 3; ++k) TmrUpdateSwatch(dlg, c, k);
     ComboSelectValue(dlg, SD_T_MOPA, g.msgOpacity, ComboLabel(1, g.msgOpacity));
     ImgSetEditInt(dlg, SD_T_MDUR, g.msgDurSec, false);
@@ -285,7 +277,7 @@ static void TmrPageApplyEdits(HWND dlg, SetCtx* c) {
             bool cok = false;
             unsigned int v = ParseHexColor(buf, *cur[k], &cok);
             if (!cok) {
-                ImgSetEditText(dlg, editIds[k], HexColorText(*cur[k]));   // 格式不對時還原成目前的顏色
+                ImgSetEditText(dlg, editIds[k], Hex6(*cur[k]));   // 格式不對時還原成目前的顏色
             } else if (v != *cur[k]) {
                 *cur[k] = v;
                 changed = true;
@@ -637,7 +629,7 @@ static void TmrPageInit(HWND dlg, SetCtx* c) {
         ZeroMemory(&lf, sizeof(lf));
         lf.lfCharSet = DEFAULT_CHARSET;
         HDC dc = GetDC(NULL);
-        EnumFontFamiliesExW(dc, &lf, TmrFontEnumProc, (LPARAM)&faces, 0);
+        EnumFontFamiliesExW(dc, &lf, NoteFontEnumProc, (LPARAM)&faces, 0);
         ReleaseDC(NULL, dc);
         for (std::set<std::wstring>::const_iterator it = faces.begin(); it != faces.end(); ++it)
             SendDlgItemMessageW(dlg, SD_T_MFACE, CB_ADDSTRING, 0, (LPARAM)it->c_str());
@@ -701,9 +693,7 @@ static void TmrConsumeSelReq(HWND dlg, SetCtx* c) {
     TmrPageLoad(dlg, c);
 }
 
-static void ImgNotifyDlg(int idx) {
-    if (g_setDlg) PostMessageW(g_setDlg, WM_SD_IMGCHANGED, (WPARAM)idx, 0);
-}
+static void ImgNotifyDlg(int idx) { NotifySettings(WM_SD_IMGCHANGED, (WPARAM)idx); }
 
 // 記錄區塊正在被使用者操作 (選取文字 / 捲動) 時不更新內容
 static bool AboutLogBusy(HWND ed) {

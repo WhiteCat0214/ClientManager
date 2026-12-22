@@ -41,13 +41,13 @@ static void NoteHookUpdate() {
     }
     if (any) {
         if (!g_noteHoverOn && g_hWnd) {
-            SetTimer(g_hWnd, 23, 50, NULL);
+            SetTimer(g_hWnd, TIMER_NOTEHOVER, 50, NULL);
             g_noteHoverOn = true;
         }
         return;
     }
     if (g_noteHoverOn) {
-        KillTimer(g_hWnd, 23);
+        KillTimer(g_hWnd, TIMER_NOTEHOVER);
         g_noteHoverOn = false;
     }
     for (int i = 0; i < g_imgCount; ++i) {
@@ -251,7 +251,7 @@ static void NoteEditEnd(int i) {
     g.noteEditCtl = NULL;
     g.sbDrag = 0;
     g.noteHover = false;   // 結束編輯：捲動條先隱藏，滑鼠再移動時才顯示
-    KillTimer(ov, 1);
+    KillTimer(ov, TIMER_NOTEEDIT_SCROLL);
     DestroyWindow(ov);
     if (g.noteBrush) {
         DeleteObject(g.noteBrush);
@@ -425,7 +425,7 @@ static LRESULT CALLBACK NoteEditProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
         NoteEditFinish(i, wp == 1);
         return 0;
     case WM_TIMER: {
-        if (wp != 1) break;
+        if (wp != TIMER_NOTEEDIT_SCROLL) break;
         static int s_sig[5] = { -1, -1, -1, -1, -1 };
         if (g.noteEditDirty && !g.noteWrap) {
             g.noteEditTotW = NoteEditMeasureW(g);
@@ -623,7 +623,7 @@ static void NoteBeginEdit(int i) {
     ShowWindow(g.noteEdit, SW_SHOW);
     SetForegroundWindow(g.noteEdit);
     SetFocus(g.noteEditCtl);
-    SetTimer(g.noteEdit, 1, 50, NULL);
+    SetTimer(g.noteEdit, TIMER_NOTEEDIT_SCROLL, 50, NULL);
     NoteRender(i);   // 標題列圖示換成「儲存 / 取消」
 }
 
@@ -847,7 +847,7 @@ static LRESULT NoteProc(int i, HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             bool enter = !g.noteHover && !g.noteEdit;   // 滑鼠進入便利貼：顯示捲動條 (編輯中由輸入視窗的計時器判斷)
             if (enter) {
                 g.noteHover = true;
-                SetTimer(hwnd, 2, 50, NULL);   // 滑鼠離開後隱藏捲動條 (見 WM_TIMER)
+                SetTimer(hwnd, TIMER_NOTE_SBHIDE, 50, NULL);   // 滑鼠離開後隱藏捲動條 (見 WM_TIMER)
             }
             if (hot != g.noteHot || enter) {
                 bool hotChanged = (hot != g.noteHot);
@@ -928,7 +928,7 @@ static LRESULT NoteProc(int i, HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (g.noteEdit) break;
         if (!locked && !g.noteHover) {   // 用滾輪捲動時，滑鼠一定在便利貼上：維持顯示捲動條
             g.noteHover = true;
-            SetTimer(hwnd, 2, 50, NULL);
+            SetTimer(hwnd, TIMER_NOTE_SBHIDE, 50, NULL);
         }
         int delta = GET_WHEEL_DELTA_WPARAM(wp);
         POINT p;
@@ -958,17 +958,17 @@ static LRESULT NoteProc(int i, HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     case WM_TIMER:
-        if (wp == 1) {
+        if (wp == TIMER_NOTE_FILE) {
             NoteCheckFile(i);
             return 0;
         }
-        if (wp == 2) {   // 未鎖定、未編輯時：滑鼠離開便利貼後隱藏捲動條
+        if (wp == TIMER_NOTE_SBHIDE) {   // 未鎖定、未編輯時：滑鼠離開便利貼後隱藏捲動條
             RECT wr;
             POINT cp;
             GetCursorPos(&cp);
             if (g.sbDrag && !g.noteEdit && !locked) return 0;
             if (g.noteEdit || locked || !(GetWindowRect(hwnd, &wr) && PtInRect(&wr, cp))) {
-                KillTimer(hwnd, 2);
+                KillTimer(hwnd, TIMER_NOTE_SBHIDE);
                 if (!g.noteEdit && !locked) {
                     g.noteHover = false;
                     g.noteHot = -1;
@@ -1169,8 +1169,8 @@ static LRESULT CALLBACK ImgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     case WM_TIMER:
-        if (wp == 1) {
-            KillTimer(hwnd, 1);
+        if (wp == TIMER_IMG_FRAME) {
+            KillTimer(hwnd, TIMER_IMG_FRAME);
             if (g.frames > 1 && g.shown) {
                 g.frame = (g.frame + 1) % g.frames;
                 ImgRender(i, false);
@@ -1240,7 +1240,7 @@ static void ImgSyncAll() {
 
 static void ImgShutdown() {
     for (int i = 0; i < kImgGroups; ++i) ImgDestroy(i);
-    if (g_hWnd) KillTimer(g_hWnd, 9);
+    if (g_hWnd) KillTimer(g_hWnd, TIMER_IMGCOVER);
     if (g_gdipOn) {
         Gdiplus::GdiplusShutdown(g_gdipToken);
         g_gdipOn = false;
@@ -1254,11 +1254,11 @@ static void ImgSetZ(int i, int newZ) {
     for (int j = 0; j < g_imgCount; ++j) {
         if (j != i && g_img[j].z == newZ) {
             g_img[j].z = old;
-            if (!g_imgStage) SaveIntS(ImgSec(j), L"Z", old);
+            if (!g_imgStage.on) SaveIntS(ImgSec(j), L"Z", old);
         }
     }
     g_img[i].z = newZ;
-    if (!g_imgStage) SaveIntS(ImgSec(i), L"Z", newZ);
+    if (!g_imgStage.on) SaveIntS(ImgSec(i), L"Z", newZ);
     ImgRaiseAll();
 }
 
@@ -1270,7 +1270,7 @@ static int ImgAddGroup() {
     g_img[i].enabled = true;
     g_img[i].z = g_imgCount;
     ++g_imgCount;
-    if (!g_imgStage) SaveInt(L"ImageCount", g_imgCount);
+    if (!g_imgStage.on) SaveInt(L"ImageCount", g_imgCount);
     ImgSaveAll(i);
     ImgSync(i, true);
     ImgRaiseAll();
@@ -1291,54 +1291,31 @@ static void ImgDeleteGroup(int k) {
     for (int j = 0; j < g_imgCount; ++j) {
         if (g_img[j].z > zk) g_img[j].z--;
     }
-    if (!g_imgStage) WritePrivateProfileStringW(ImgSec(last).c_str(), NULL, NULL, g_iniPath.c_str());   // 刪掉最後一個 [ImageN] 區段
+    if (!g_imgStage.on) WritePrivateProfileStringW(ImgSec(last).c_str(), NULL, NULL, g_iniPath.c_str());   // 刪掉最後一個 [ImageN] 區段
     for (int j = 0; j < g_imgCount; ++j) ImgSaveAll(j);   // 編號與層級都可能變了
-    if (!g_imgStage) SaveInt(L"ImageCount", g_imgCount);
+    if (!g_imgStage.on) SaveInt(L"ImageCount", g_imgCount);
     ImgSyncAll();
 }
 
 // 「取消」或關閉設定視窗：回到基準值，只重建有變更的組別
 static void ImgStageCancel() {
-    if (!g_imgStage) return;
+    if (!g_imgStage.on) return;
     g_imgDrag.mode = 0;
     bool changed[kImgGroups];
-    for (int i = 0; i < kImgGroups; ++i) {
-        bool was = i < g_imgBaseCount, is = i < g_imgCount;
-        changed[i] = was != is || (was && (g_img[i].uid != g_imgBase[i].uid || !ImgCfgSame(g_img[i], g_imgBase[i])));
-    }
+    for (int i = 0; i < kImgGroups; ++i) changed[i] = g_imgStage.Changed(g_img, g_imgCount, i, ImgCfgSame);
     for (int i = 0; i < kImgGroups; ++i) {
         if (changed[i]) ImgDestroy(i);   // 便利貼還在編輯時，先存檔 / 詢問
     }
     for (int i = 0; i < kImgGroups; ++i) {
         if (!changed[i]) continue;
-        if (i < g_imgBaseCount) static_cast<ImgCfg&>(g_img[i]) = g_imgBase[i];
+        if (i < g_imgStage.count) static_cast<ImgCfg&>(g_img[i]) = g_imgStage.base[i];
         else ImgSetDefaults(i);
     }
-    g_imgCount = g_imgBaseCount;
-    g_imgMaster = g_imgBaseMaster;
-    g_imgStage = false;
+    g_imgCount = g_imgStage.count;
+    g_imgMaster = g_imgStage.master;
+    g_imgStage.on = false;
     if (IsWindow(g_hWnd)) ImgSyncAll();   // 結束程式中就不用重建視窗
 }
 
-static bool ImgBrowse(HWND owner, std::wstring& path) {
-    wchar_t file[MAX_PATH * 2];
-    file[0] = 0;
-    if (!path.empty()) lstrcpynW(file, path.c_str(), MAX_PATH * 2);
-    std::wstring filter = T(S_IMG_FILTER);
-    filter.push_back(L'\0');
-    filter += L"*.jpg;*.jpeg;*.png;*.gif";
-    filter.push_back(L'\0');
-    filter.push_back(L'\0');
-    OPENFILENAMEW ofn;
-    ZeroMemory(&ofn, sizeof(ofn));
-    ofn.lStructSize = sizeof(ofn);
-    ofn.hwndOwner = owner;
-    ofn.lpstrFilter = filter.c_str();
-    ofn.lpstrFile = file;
-    ofn.nMaxFile = MAX_PATH * 2;
-    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
-    if (!GetOpenFileNameW(&ofn)) return false;
-    path = file;
-    return true;
-}
+static bool ImgBrowse(HWND owner, std::wstring& path) { return BrowseFile(owner, T(S_IMG_FILTER), L"*.jpg;*.jpeg;*.png;*.gif", path); }
 

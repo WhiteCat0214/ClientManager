@@ -363,7 +363,7 @@ static void RegrayAllLocked() {
 
 static void StartRegrayBurst() {
     g_regrayLeft = 8;
-    if (g_hWnd) SetTimer(g_hWnd, 4, 30, NULL);
+    if (g_hWnd) SetTimer(g_hWnd, TIMER_REGRAY, 30, NULL);
 }
 
 static void ApplyLock(HWND h, bool lock) {
@@ -638,7 +638,7 @@ static void ReleaseClipOnly() {
 static void ReleaseMouseClip() {
     ReleaseClipOnly();
     if (g_clipTimerOn) {
-        KillTimer(g_hWnd, 7);
+        KillTimer(g_hWnd, TIMER_CLIP);
         g_clipTimerOn = false;
     }
 }
@@ -702,10 +702,10 @@ static void UpdateMouseClip() {
     // 計時器：只有「功能啟用而且遊戲是前景」時才每 0.2 秒確認一次，
     // 所以全螢幕切換、從 Alt+Tab 回來這類過渡狀態都會在 0.2 秒內補上；不在遊戲裡時沒有計時器
     if (gameFg && !g_clipTimerOn) {
-        SetTimer(g_hWnd, 7, 200, NULL);
+        SetTimer(g_hWnd, TIMER_CLIP, 200, NULL);
         g_clipTimerOn = true;
     } else if (!gameFg && g_clipTimerOn) {
-        KillTimer(g_hWnd, 7);
+        KillTimer(g_hWnd, TIMER_CLIP);
         g_clipTimerOn = false;
     }
     if (!want) {
@@ -830,7 +830,7 @@ static void SyncWindows() {
     UINT want = busy ? kFastMs : kIdleMs;
     if (want != g_syncInterval) {
         g_syncInterval = want;
-        SetTimer(g_hWnd, 1, want, NULL);
+        SetTimer(g_hWnd, TIMER_SYNC, want, NULL);
     }
 }
 

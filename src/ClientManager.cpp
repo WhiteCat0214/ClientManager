@@ -313,7 +313,9 @@ static bool FileExists(const std::wstring& p) {
 //  功能模組：依序 #include 組成同一個編譯單元 (順序不可任意調換)
 // ============================================================================
 #include "lang.inl"
+#include "timer_ids.inl"
 #include "core_config.inl"
+#include "stage.inl"
 #include "process.inl"
 #include "game_window.inl"
 #include "cpu_limit.inl"
@@ -465,7 +467,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     RecoverStaleIcons();  // 以及還留著藍色圖示
     InitialSync();
     SaveAllSettings();
-    SetTimer(g_hWnd, 1, g_syncInterval, NULL);
+    SetTimer(g_hWnd, TIMER_SYNC, g_syncInterval, NULL);
     if (g_affReset) Notify(T(S_AFF_RESET));   // 設定檔的核心配置與這台電腦不同，已重設親和性
 
     g_hook1 = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, NULL, WinEventProc, 0, 0, WINEVENT_OUTOFCONTEXT);
@@ -513,7 +515,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     if (g_hook3) UnhookWinEvent(g_hook3);
     if (g_hook4) UnhookWinEvent(g_hook4);
     if (g_hookGame) UnhookWinEvent(g_hookGame);
-    KillTimer(g_hWnd, 1);
+    KillTimer(g_hWnd, TIMER_SYNC);
     Shell_NotifyIconW(NIM_DELETE, &g_nid);
     if (g_iconBlue && g_iconBlue != g_iconNormal) DestroyIcon(g_iconBlue);
     if (g_iconNormalOwned && g_iconNormal) DestroyIcon(g_iconNormal);

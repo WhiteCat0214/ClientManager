@@ -843,16 +843,8 @@ static void BuildOverlayLines(const OvSample& s, std::vector<std::wstring>& line
 // ---------------------------------------------------------------------------
 //  疊加視窗：置頂、不搶焦點、逐像素透明；未鎖定時可拖曳，鎖定時滑鼠穿透
 // ---------------------------------------------------------------------------
-typedef UINT (WINAPI* pfnGetDpiForWindow)(HWND);
 
-static int OverlayDpi() {
-    static pfnGetDpiForWindow fn = (pfnGetDpiForWindow)GetProcAddress(GetModuleHandleW(L"user32.dll"), "GetDpiForWindow");
-    if (fn && g_ovHwnd) {
-        UINT d = fn(g_ovHwnd);
-        if (d) return (int)d;
-    }
-    return 96;
-}
+static int OverlayDpi() { return WindowDpi(g_ovHwnd); }
 
 struct MonEnum { std::wstring name; RECT rc; bool found; };
 
@@ -1225,9 +1217,9 @@ static void UpdateOverlayVisibility() {
         RenderOverlay(true);
         ShowWindow(g_ovHwnd, SW_SHOWNA);
         RaiseOverlay();
-        SetTimer(g_ovHwnd, 3, 40, NULL);
+        SetTimer(g_ovHwnd, TIMER_OV_COVER, 40, NULL);
     } else if (!want && vis) {
-        KillTimer(g_ovHwnd, 3);
+        KillTimer(g_ovHwnd, TIMER_OV_COVER);
         ShowWindow(g_ovHwnd, SW_HIDE);
     } else if (want && vis) {
         if (OverlayCovered()) RaiseOverlay();
@@ -1264,7 +1256,7 @@ static LRESULT CALLBACK OverlayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         RenderOverlay(true);
         return 0;
     case WM_TIMER:
-        if (wp == 3 && IsWindowVisible(hwnd) && OverlayCovered()) RaiseOverlay();   // 被工作列等視窗蓋住時立刻奪回置頂
+        if (wp == TIMER_OV_COVER && IsWindowVisible(hwnd) && OverlayCovered()) RaiseOverlay();   // 被工作列等視窗蓋住時立刻奪回置頂
         return 0;
     }
     return DefWindowProcW(hwnd, msg, wp, lp);

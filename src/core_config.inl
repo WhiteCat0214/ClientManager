@@ -60,7 +60,7 @@ static std::wstring SndDbgProcName(DWORD pid) {
 
 struct SndDbgSess {
     bool on;
-    DWORD startTick, lastTick;
+    ULONGLONG startTick, lastTick;
     float peak;
 };
 
@@ -71,7 +71,7 @@ static DWORD WINAPI SndDbgAudioProc(LPVOID) {
     IMMDevice* dev = NULL;
     IAudioSessionManager2* mgr = NULL;
     std::map<std::wstring, SndDbgSess> state;
-    DWORD lastErrLog = 0;
+    ULONGLONG lastErrLog = 0;
     SndDbgLog(L"[音訊監看] 開始");
     while (!g_sndDbgStop) {
         if (!mgr) {
@@ -79,7 +79,7 @@ static DWORD WINAPI SndDbgAudioProc(LPVOID) {
             if (SUCCEEDED(hr) && en) hr = en->GetDefaultAudioEndpoint(eRender, eMultimedia, &dev);
             if (SUCCEEDED(hr) && dev) hr = dev->Activate(__uuidof(IAudioSessionManager2), CLSCTX_ALL, NULL, (void**)&mgr);
             if (FAILED(hr) || !mgr) {
-                DWORD now = GetTickCount();
+                ULONGLONG now = GetTickCount64();
                 if (now - lastErrLog > 30000) {
                     SndDbgLog(L"[音訊監看] 無法取得播放裝置的音訊工作階段 (hr=0x%08X)，稍後重試", (unsigned)hr);
                     lastErrLog = now;
@@ -118,7 +118,7 @@ static DWORD WINAPI SndDbgAudioProc(LPVOID) {
                     std::wstring key = kb;
                     playingNow.insert(key);
                     SndDbgSess& ss = state[key];
-                    DWORD now = GetTickCount();
+                    ULONGLONG now = GetTickCount64();
                     if (!ss.on) {
                         ss.on = true;
                         ss.startTick = now;
@@ -145,7 +145,7 @@ static DWORD WINAPI SndDbgAudioProc(LPVOID) {
             Sleep(500);
             continue;
         }
-        DWORD now = GetTickCount();
+        ULONGLONG now = GetTickCount64();
         for (std::map<std::wstring, SndDbgSess>::iterator it = state.begin(); it != state.end(); ++it) {
             SndDbgSess& ss = it->second;
             if (ss.on && playingNow.find(it->first) == playingNow.end() && now - ss.lastTick > 600) {
@@ -252,15 +252,70 @@ static void EnsureUnicodeIni() {
     CloseHandle(h);
 }
 
-static void SaveString(const wchar_t* key, const std::wstring& v) {
+// 分組設定的區段名稱：Image1、Timer1、Mirror1…
+static std::wstring IniSec(const wchar_t* prefix, int i) {
+    wchar_t b[32];
+    wsprintfW(b, L"%s%d", prefix, i + 1);
+    return b;
+}
+
+typedef UINT (WINAPI* pfnGetDpiForWindow)(HWND);
+
+// 通知開著的設定視窗：內容在視窗外被改過了
+static void NotifySettings(UINT msg, WPARAM wp = 0) {
+    if (g_setDlg) PostMessageW(g_setDlg, msg, wp, 0);
+}
+
+// 視窗目前所在螢幕的 DPI (舊版 Windows 沒有 GetDpiForWindow 時回傳 96)
+static int WindowDpi(HWND h) {
+    static pfnGetDpiForWindow fn = (pfnGetDpiForWindow)GetProcAddress(GetModuleHandleW(L"user32.dll"), "GetDpiForWindow");
+    if (fn && h) {
+        UINT d = fn(h);
+        if (d) return (int)d;
+    }
+    return 96;
+}
+
+// 開啟舊檔對話框：label 是類型名稱，pattern 例如 *.txt
+static bool BrowseFile(HWND owner, const wchar_t* label, const wchar_t* pattern, std::wstring& path) {
+    wchar_t file[MAX_PATH * 2];
+    file[0] = 0;
+    if (!path.empty()) lstrcpynW(file, path.c_str(), MAX_PATH * 2);
+    std::wstring filter = label;
+    filter.push_back(L'\0');
+    filter += pattern;
+    filter.push_back(L'\0');
+    filter.push_back(L'\0');
+    OPENFILENAMEW ofn;
+    ZeroMemory(&ofn, sizeof(ofn));
+    ofn.lStructSize = sizeof(ofn);
+    ofn.hwndOwner = owner;
+    ofn.lpstrFilter = filter.c_str();
+    ofn.lpstrFile = file;
+    ofn.nMaxFile = MAX_PATH * 2;
+    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
+    if (!GetOpenFileNameW(&ofn)) return false;
+    path = file;
+    return true;
+}
+
+static void SaveStringS(const std::wstring& sec, const wchar_t* key, const std::wstring& v) {
     EnsureUnicodeIni();
-    WritePrivateProfileStringW(L"Settings", key, v.c_str(), g_iniPath.c_str());
+    WritePrivateProfileStringW(sec.c_str(), key, v.c_str(), g_iniPath.c_str());
+}
+
+static void SaveIntS(const std::wstring& sec, const wchar_t* key, int v) {
+    wchar_t b[16];
+    wsprintfW(b, L"%d", v);
+    SaveStringS(sec, key, b);
+}
+
+static void SaveString(const wchar_t* key, const std::wstring& v) {
+    SaveStringS(L"Settings", key, v);
 }
 
 static void SaveInt(const wchar_t* key, int v) {
-    wchar_t b[16];
-    wsprintfW(b, L"%d", v);
-    SaveString(key, b);
+    SaveIntS(L"Settings", key, v);
 }
 
 // 官方網頁登入器啟動遊戲時帶入的參數：/N:、/V: 是臨時的登入帳號密碼，/T: 是橘子的標誌 (通常是 /T:gamania)。

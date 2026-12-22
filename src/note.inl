@@ -288,7 +288,7 @@ static bool NoteLoadFile(int i) {
 static std::wstring ImgSigOf(const ImgGroup& g) {
     if (g.source == 4) return L"N|" + g.notePath;
     if (g.source == 3) return L"F|" + g.path;
-    if (g.source == 2) return L"B2|" + HexColorText(g.rulerColor);
+    if (g.source == 2) return L"B2|" + Hex6(g.rulerColor);
     return g.source == 1 ? L"B1" : L"B0";
 }
 
@@ -1353,15 +1353,15 @@ static void ImgPlaceWindow(int i) {
 static void ImgSchedule(int i) {
     ImgGroup& g = g_img[i];
     if (!g.hwnd) return;
-    KillTimer(g.hwnd, 1);
+    KillTimer(g.hwnd, TIMER_IMG_FRAME);
     if (g.source == 4) {   // 文字便利貼：每 2 秒檢查一次文字檔有沒有被改過
-        if (g.shown && !g.notePath.empty()) SetTimer(g.hwnd, 1, 2000, NULL);
+        if (g.shown && !g.notePath.empty()) SetTimer(g.hwnd, TIMER_NOTE_FILE, 2000, NULL);
         return;
     }
     if (g.frames > 1 && !g.delays.empty() && g.bmp && !g.missing && !g.gifPaused && g.shown) {
         int d = g.delays[(size_t)g.frame % g.delays.size()];
         int ms = std::max(20, (int)((long long)d * 100 / std::max(10, g.gifSpeed)));
-        SetTimer(g.hwnd, 1, (UINT)ms, NULL);
+        SetTimer(g.hwnd, TIMER_IMG_FRAME, (UINT)ms, NULL);
     }
 }
 
@@ -1401,8 +1401,8 @@ static void ImgCoverTimer() {
         if (g_img[i].hwnd && g_img[i].shown) any = true;
     }
     if (!g_hWnd) return;
-    if (any) SetTimer(g_hWnd, 9, 100, NULL);
-    else KillTimer(g_hWnd, 9);
+    if (any) SetTimer(g_hWnd, TIMER_IMGCOVER, 100, NULL);
+    else KillTimer(g_hWnd, TIMER_IMGCOVER);
 }
 
 static void ImgCheckCovered() {
@@ -1440,7 +1440,7 @@ static void ImgSetShown(int i, bool show) {
         ImgRaiseAll();
         ImgSchedule(i);
     } else if (!show && g.shown) {
-        KillTimer(g.hwnd, 1);
+        KillTimer(g.hwnd, TIMER_IMG_FRAME);
         ShowWindow(g.hwnd, SW_HIDE);
         g.shown = false;
         NoteTipHide();
@@ -1476,7 +1476,7 @@ static void ImgDestroy(int i) {
     ImgGroup& g = g_img[i];
     NoteEditForceEnd(i);   // 便利貼編輯中：先儲存 / 詢問，再關閉視窗
     if (g.hwnd) {
-        KillTimer(g.hwnd, 1);
+        KillTimer(g.hwnd, TIMER_IMG_FRAME);
         if (GetCapture() == g.hwnd) ReleaseCapture();
         HWND h = g.hwnd;
         g.hwnd = NULL;
@@ -1577,27 +1577,7 @@ static void NoteTipShow(const RECT& iconScreen, const wchar_t* text) {
 }
 
 // 文字檔對話框：開啟既有檔案 (設定頁的瀏覽)
-static bool NoteBrowse(HWND owner, std::wstring& path) {
-    wchar_t file[MAX_PATH * 2];
-    file[0] = 0;
-    if (!path.empty()) lstrcpynW(file, path.c_str(), MAX_PATH * 2);
-    std::wstring filter = T(S_NOTE_FILTER);
-    filter.push_back(L'\0');
-    filter += L"*.txt";
-    filter.push_back(L'\0');
-    filter.push_back(L'\0');
-    OPENFILENAMEW ofn;
-    ZeroMemory(&ofn, sizeof(ofn));
-    ofn.lStructSize = sizeof(ofn);
-    ofn.hwndOwner = owner;
-    ofn.lpstrFilter = filter.c_str();
-    ofn.lpstrFile = file;
-    ofn.nMaxFile = MAX_PATH * 2;
-    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
-    if (!GetOpenFileNameW(&ofn)) return false;
-    path = file;
-    return true;
-}
+static bool NoteBrowse(HWND owner, std::wstring& path) { return BrowseFile(owner, T(S_NOTE_FILTER), L"*.txt", path); }
 
 // 文字檔對話框：儲存 (尚未選擇路徑時，按儲存圖示會跳出)
 static bool NoteSaveDialog(HWND owner, std::wstring& path) {

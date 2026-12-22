@@ -263,7 +263,7 @@ static bool g_toastShown = false;
 static std::wstring g_toastText;
 
 static void HideToast() {
-    if (g_hWnd) KillTimer(g_hWnd, 8);
+    if (g_hWnd) KillTimer(g_hWnd, TIMER_TOAST);
     if (!g_toastTip || !g_toastShown) return;
     TTTOOLINFOW ti;
     ZeroMemory(&ti, sizeof(ti));
@@ -359,7 +359,7 @@ static void ShowToast(const std::wstring& text) {
     SendMessageW(g_toastTip, TTM_TRACKACTIVATE, TRUE, (LPARAM)&ti);
     SetWindowPos(g_toastTip, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);   // 確保顯示在設定視窗上面
     g_toastShown = true;
-    SetTimer(g_hWnd, 8, 1800, NULL);   // 重複設定 = 重新計時
+    SetTimer(g_hWnd, TIMER_TOAST, 1800, NULL);   // 重複設定 = 重新計時
 }
 
 // 「項目：已啟用 / 已關閉」
@@ -567,7 +567,7 @@ static void OnTrayHover() {
         g_lastTipTick = now;
         ApplyTrayState();
     }
-    SetTimer(g_hWnd, 2, 2000, NULL);
+    SetTimer(g_hWnd, TIMER_TRAYHOVER, 2000, NULL);
 }
 
 // ---------------------------------------------------------------------------
@@ -911,31 +911,31 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         else if (lp == WM_MOUSEMOVE) OnTrayHover();
         return 0;
     case WM_TIMER:
-        if (wp == 1) {
+        if (wp == TIMER_SYNC) {
             SyncWindows();
-        } else if (wp == 4) {
+        } else if (wp == TIMER_REGRAY) {
             RegrayAllLocked();
-            if (--g_regrayLeft <= 0) KillTimer(hwnd, 4);
-        } else if (wp == 5) {
-            KillTimer(hwnd, 5);
+            if (--g_regrayLeft <= 0) KillTimer(hwnd, TIMER_REGRAY);
+        } else if (wp == TIMER_MODECHECK) {
+            KillTimer(hwnd, TIMER_MODECHECK);
             ModeCheck();
-        } else if (wp == 7) {
+        } else if (wp == TIMER_CLIP) {
             UpdateMouseClip();
-        } else if (wp == 20) {
+        } else if (wp == TIMER_TMRTICK) {
             TmrTick();           // 倒數/計時器：計時中每 33 毫秒更新一次
-        } else if (wp == 21) {
+        } else if (wp == TIMER_TMRCOVER) {
             TmrCheckCovered();   // 計時工具：被工作列 / 遊戲視窗蓋住時重新置頂
-        } else if (wp == 22) {
+        } else if (wp == TIMER_TMRHOVER) {
             TmrHoverPoll();      // 計時工具：鎖定位置時，滑鼠不在圖示上就讓點擊穿透
-        } else if (wp == 23) {
+        } else if (wp == TIMER_NOTEHOVER) {
             NoteHoverPoll();     // 文字便利貼：鎖定時，滑鼠在捲動條上 (或按住 Ctrl) 才不穿透
-        } else if (wp == 9) {
+        } else if (wp == TIMER_IMGCOVER) {
             ImgCheckCovered();   // 圖片置頂：被工作列 / 遊戲視窗蓋住時重新置頂
-        } else if (wp == 8) {
+        } else if (wp == TIMER_TOAST) {
             HideToast();   // 圖示上方的提示顯示時間到
-        } else if (wp == 2) {
+        } else if (wp == TIMER_TRAYHOVER) {
             if (CursorOnTrayIcon()) ApplyTrayState();   // 仍停留在圖示上：更新提示
-            else KillTimer(hwnd, 2);                    // 已離開：停止更新
+            else KillTimer(hwnd, TIMER_TRAYHOVER);                    // 已離開：停止更新
         }
         return 0;
     case WM_DISPLAYCHANGE:

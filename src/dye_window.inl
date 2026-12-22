@@ -580,7 +580,7 @@ static void DyeOnClick(int id, bool right) {
     if (id == DB_PICK) {   // 隨機：把目標顏色換成隨機的顏色
         static bool seeded = false;
         if (!seeded) {
-            srand((unsigned)GetTickCount() ^ (unsigned)(UINT_PTR)g_dyeWnd);
+            srand((unsigned)GetTickCount64() ^ (unsigned)(UINT_PTR)g_dyeWnd);
             seeded = true;
         }
         DyeSetTarget(((rand() & 0xFF) << 16) | ((rand() & 0xFF) << 8) | (rand() & 0xFF), true);
@@ -805,15 +805,6 @@ static LRESULT CALLBACK DyeKbProc(int code, WPARAM wp, LPARAM lp) {
     return CallNextHookEx(NULL, code, wp, lp);   // 沒有攔截的按鍵一律放行
 }
 
-static UINT DyeGetDpi(HWND h) {
-    static pfnGetDpiForWindow fn = (pfnGetDpiForWindow)GetProcAddress(GetModuleHandleW(L"user32.dll"), "GetDpiForWindow");
-    if (fn && h) {
-        UINT d = fn(h);
-        if (d) return d;
-    }
-    return 96;
-}
-
 static LRESULT CALLBACK DyeWndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     if (g_msgTaskbarBtn && msg == g_msgTaskbarBtn) {   // 工作列按鈕建立好了：疊上染色劑圖示
         DyeApplyBadge(h);
@@ -821,7 +812,7 @@ static LRESULT CALLBACK DyeWndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     }
     switch (msg) {
     case WM_CREATE: {
-        g_dyeDpi = (int)DyeGetDpi(h);
+        g_dyeDpi = (int)WindowDpi(h);
         {   // 工作列 / Alt+Tab 使用程式圖示 (同設定視窗)；右下角的染色劑小圖示由 DyeApplyBadge 疊上
             HICON big = g_iconNormal;
             HICON smallIcon = (HICON)LoadImageW(g_hInst, MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_SHARED);
@@ -831,7 +822,7 @@ static LRESULT CALLBACK DyeWndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (smallIcon) SendMessageW(h, WM_SETICON, ICON_SMALL, (LPARAM)smallIcon);
             if (g_msgTaskbarBtn) ChangeWindowMessageFilterEx(h, g_msgTaskbarBtn, MSGFLT_ALLOW, NULL);   // 以系統管理員身分執行時，要明確允許這個訊息
             g_dyeBadgeTries = 0;
-            SetTimer(h, 3, 250, NULL);
+            SetTimer(h, TIMER_DYE_BADGE, 250, NULL);
         }
         g_dyeEdit = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL, 0, 0, 10, 10, h, (HMENU)1001, g_hInst, NULL);
         SendMessageW(g_dyeEdit, EM_SETLIMITTEXT, 7, 0);
@@ -863,22 +854,22 @@ static LRESULT CALLBACK DyeWndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         g_dyeSetEdit = false;
         DyeSyncDistEdit();
         DyeRelayout(h);
-        SetTimer(h, 1, 400, NULL);
+        SetTimer(h, TIMER_DYE_TOPMOST, 400, NULL);
         return 0;
     }
     case WM_TIMER:
-        if (wp == 1) {   // 有別的最上層視窗 (例如遊戲) 蓋在上面時，才抬回最上層 (沒有被蓋住就不動，避免閃爍)
+        if (wp == TIMER_DYE_TOPMOST) {   // 有別的最上層視窗 (例如遊戲) 蓋在上面時，才抬回最上層 (沒有被蓋住就不動，避免閃爍)
             if (IsWindowVisible(h) && !IsIconic(h) && GetWindow(h, GW_HWNDPREV) != NULL)
                 SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-        } else if (wp == 2) {   // 提示：滑鼠停在同一個色塊上夠久了
-            KillTimer(h, 2);
+        } else if (wp == TIMER_DYE_TIP) {   // 提示：滑鼠停在同一個色塊上夠久了
+            KillTimer(h, TIMER_DYE_TIP);
             POINT cp;
             GetCursorPos(&cp);
             ScreenToClient(h, &cp);
             if (g_dyeTipId && DyeHitTest(cp.x, cp.y) == g_dyeTipId && DyeTipText(g_dyeTipId, g_dyeTipText, 400)) DyeShowTip();
-        } else if (wp == 3) {   // 工作列圖示的小圖示：工作列按鈕建立前設定沒有效果，開啟後前幾秒重試
+        } else if (wp == TIMER_DYE_BADGE) {   // 工作列圖示的小圖示：工作列按鈕建立前設定沒有效果，開啟後前幾秒重試
             DyeApplyBadge(h);
-            if (++g_dyeBadgeTries >= 12) KillTimer(h, 3);
+            if (++g_dyeBadgeTries >= 12) KillTimer(h, TIMER_DYE_BADGE);
         }
         return 0;
     case WM_MOUSEMOVE: {
@@ -896,9 +887,9 @@ static LRESULT CALLBACK DyeWndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             g_dyeTipId = id;
             InvalidateRect(h, NULL, FALSE);   // 滑鼠移到不同按鈕：重畫 mouseover 樣式
             DyeHideTip();
-            KillTimer(h, 2);
+            KillTimer(h, TIMER_DYE_TIP);
             wchar_t tb[400];
-            if (id && DyeTipText(id, tb, 400)) SetTimer(h, 2, 400, NULL);
+            if (id && DyeTipText(id, tb, 400)) SetTimer(h, TIMER_DYE_TIP, 400, NULL);
         }
         return 0;
     }
@@ -906,7 +897,7 @@ static LRESULT CALLBACK DyeWndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         g_dyeTrack = false;
         if (g_dyeTipId != 0) InvalidateRect(h, NULL, FALSE);
         g_dyeTipId = 0;
-        KillTimer(h, 2);
+        KillTimer(h, TIMER_DYE_TIP);
         DyeHideTip();
         return 0;
     case WM_DPICHANGED:
@@ -949,12 +940,12 @@ static LRESULT CALLBACK DyeWndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_LBUTTONDOWN:
         SetFocus(h);
-        KillTimer(h, 2);
+        KillTimer(h, TIMER_DYE_TIP);
         DyeHideTip();
         DyeOnClick(DyeHitTest((short)LOWORD(lp), (short)HIWORD(lp)), false);
         return 0;
     case WM_RBUTTONDOWN:
-        KillTimer(h, 2);
+        KillTimer(h, TIMER_DYE_TIP);
         DyeHideTip();
         DyeOnClick(DyeHitTest((short)LOWORD(lp), (short)HIWORD(lp)), true);
         return 0;
@@ -974,9 +965,9 @@ static LRESULT CALLBACK DyeWndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         DestroyWindow(h);
         return 0;
     case WM_DESTROY: {
-        KillTimer(h, 1);
-        KillTimer(h, 2);
-        KillTimer(h, 3);
+        KillTimer(h, TIMER_DYE_TOPMOST);
+        KillTimer(h, TIMER_DYE_TIP);
+        KillTimer(h, TIMER_DYE_BADGE);
         if (g_tbl3) g_tbl3->SetOverlayIcon(h, NULL, L"");
         RECT wr;
         if (GetWindowRect(h, &wr)) {   // 記錄所在螢幕與相對於該螢幕左上角的偏移
@@ -1017,7 +1008,7 @@ static void DyeShowAfterSettings() {
     SetWindowPos(g_dyeWnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);   // 遊戲也是最上層視窗，要主動抬到它上面
     UpdateWindow(g_dyeWnd);
     g_dyeBadgeTries = 0;   // 工作列按鈕重新建立：再疊一次小圖示
-    SetTimer(g_dyeWnd, 3, 300, NULL);
+    SetTimer(g_dyeWnd, TIMER_DYE_BADGE, 300, NULL);
 }
 
 static void DyeHideForSettings() {
@@ -1025,7 +1016,7 @@ static void DyeHideForSettings() {
     if (g_dyeBusy) DyeCommand(4);
     DyeHideTip();
     g_dyeTipId = 0;
-    KillTimer(g_dyeWnd, 2);
+    KillTimer(g_dyeWnd, TIMER_DYE_TIP);
     ShowWindow(g_dyeWnd, SW_HIDE);
     if (!g_dyeFromGear) ShowToast(T(S_DYE_HIDDENTIP));   // 從右鍵選單等處開設定：視線在工作列圖示，用浮動提示
 }

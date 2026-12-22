@@ -4,9 +4,7 @@
 //  放大鏡頁：此頁的變更立即生效並寫入 ini (不經過下方的「確定 / 取消 / 套用」)，做法同圖片置頂頁
 //  視窗大小 = 擷取範圍 x 倍率，超過上限時自動縮小擷取範圍
 // ---------------------------------------------------------------------------
-static void MagNotifyDlg() {
-    if (g_setDlg) PostMessageW(g_setDlg, WM_SD_MAGCHANGED, 0, 0);
-}
+static void MagNotifyDlg() { NotifySettings(WM_SD_MAGCHANGED); }
 
 static std::wstring MagNum(int v) {
     wchar_t b[24];
@@ -20,17 +18,7 @@ static std::wstring MagUnitText(const wchar_t* fmt, int v) {
     return b;
 }
 
-static void MagUpdateSwatch(HWND dlg, SetCtx* c) {
-    wchar_t b[32];
-    b[0] = 0;
-    GetDlgItemTextW(dlg, SD_M_CROSSCOLOR, b, 32);
-    bool ok = false;
-    unsigned int v = ParseHexColor(b, 0, &ok);
-    COLORREF col = ok ? RGB((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF) : RGB(200, 200, 200);
-    if (c->magSw) DeleteObject(c->magSw);
-    c->magSw = CreateSolidBrush(col);
-    InvalidateRect(GetDlgItem(dlg, SD_M_CROSSSW), NULL, TRUE);
-}
+static void MagUpdateSwatch(HWND dlg, SetCtx* c) { UpdateColorSwatch(dlg, SD_M_CROSSCOLOR, SD_M_CROSSSW, &c->magSw); }
 
 static void MagPageLoadSize(HWND dlg) {
     int w = MagWinSize(), r = MagEffRange();
@@ -55,7 +43,7 @@ static void MagPageLoad(HWND dlg, SetCtx* c) {
     ImgSetEditText(dlg, SD_M_GAP, MagNum(g_mag.gap));
     ComboSelectValue(dlg, SD_M_FPS, g_mag.fps, MagUnitText(L"%d fps", g_mag.fps));
     DlgSetChecked(dlg, SD_M_CROSS, g_mag.cross);
-    ImgSetEditText(dlg, SD_M_CROSSCOLOR, HexColorText(g_mag.crossColor));
+    ImgSetEditText(dlg, SD_M_CROSSCOLOR, Hex6(g_mag.crossColor));
     MagUpdateSwatch(dlg, c);
     ComboSelectValue(dlg, SD_M_CROSSW, g_mag.crossWidth, MagUnitText(L"%d px", g_mag.crossWidth));
     DlgSetChecked(dlg, SD_M_INFO, g_mag.info);

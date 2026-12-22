@@ -28,8 +28,6 @@ static const char* const kRulerHex[9] = {
     "8001003A000400E8001003A00040028001003A000400E8001000A000400E8001003A00040EF0"
 };
 
-static int g_cfgUid = 0;   // 組別識別碼的流水號 (圖片置頂與計時工具共用)
-
 // 一組的設定 (會存檔的部分)。uid 只存在記憶體：設定視窗開啟期間新增 / 刪除組別後，靠它對回原本的組別
 struct ImgCfg {
     // ---- 設定 (存入 ClientManager.ini 的 [ImageN]) ----
@@ -127,30 +125,11 @@ static ULONG_PTR g_gdipToken = 0;
 static bool g_gdipOn = false;
 static bool g_imgClassReg = false;
 
-// 設定視窗開啟期間為「暫存」狀態：畫面即時預覽，按「套用 / 確定」才寫入 ini，按「取消」回到基準值
-static bool g_imgStage = false;
-static ImgCfg g_imgBase[kImgGroups];   // 基準值：開啟設定視窗或上次套用時的內容 (和 ini 一致)
-static int g_imgBaseCount = 1;
-static bool g_imgBaseMaster = false;
+static CfgStage<ImgCfg, kImgGroups> g_imgStage;   // 設定視窗的暫存狀態 (見 stage.inl)
 
 static void ImgNotifyDlg(int idx);   // 通知設定視窗：圖片被拖曳 / 縮放 / 微調後更新欄位 (idx = -1 代表全部重新載入)
 
-static std::wstring ImgSec(int i) {
-    wchar_t b[16];
-    wsprintfW(b, L"Image%d", i + 1);
-    return b;
-}
-
-static void SaveStringS(const std::wstring& sec, const wchar_t* key, const std::wstring& v) {
-    EnsureUnicodeIni();
-    WritePrivateProfileStringW(sec.c_str(), key, v.c_str(), g_iniPath.c_str());
-}
-
-static void SaveIntS(const std::wstring& sec, const wchar_t* key, int v) {
-    wchar_t b[16];
-    wsprintfW(b, L"%d", v);
-    SaveStringS(sec, key, b);
-}
+static std::wstring ImgSec(int i) { return IniSec(L"Image", i); }
 
 static bool IniHasS(const std::wstring& sec, const wchar_t* key) {
     wchar_t b[8];
@@ -199,12 +178,6 @@ static unsigned int ParseHexColor(const std::wstring& in, unsigned int def, bool
     }
     if (ok) *ok = good;
     return good ? v : def;
-}
-
-static std::wstring HexColorText(unsigned int rgb) {
-    wchar_t b[16];
-    wsprintfW(b, L"%06X", rgb & 0xFFFFFFu);
-    return b;
 }
 
 static void ImgSetDefaults(int i) {
@@ -295,7 +268,7 @@ static void ImgLoadSettings() {
 }
 
 static void ImgSaveAll(int i) {
-    if (g_imgStage) return;   // 暫存中：等「套用 / 確定」
+    if (g_imgStage.on) return;   // 暫存中：等「套用 / 確定」
     const ImgGroup& g = g_img[i];
     std::wstring s = ImgSec(i);
     SaveIntS(s, L"Enabled", g.enabled ? 1 : 0);
@@ -303,7 +276,7 @@ static void ImgSaveAll(int i) {
     SaveIntS(s, L"FgOnly", g.fgOnly ? 1 : 0);
     SaveStringS(s, L"Name", g.name);
     SaveIntS(s, L"Source", g.source);
-    SaveStringS(s, L"RulerColor", HexColorText(g.rulerColor));
+    SaveStringS(s, L"RulerColor", Hex6(g.rulerColor));
     SaveStringS(s, L"Path", g.path);
     SaveIntS(s, L"Opacity", g.opacity);
     SaveIntS(s, L"Scale", g.scale);
@@ -320,19 +293,19 @@ static void ImgSaveAll(int i) {
     SaveStringS(s, L"NotePath", g.notePath);
     SaveIntS(s, L"NoteW", g.noteW);
     SaveIntS(s, L"NoteH", g.noteH);
-    SaveStringS(s, L"NoteBg", HexColorText(g.noteBg));
-    SaveStringS(s, L"NoteFg", HexColorText(g.noteFg));
+    SaveStringS(s, L"NoteBg", Hex6(g.noteBg));
+    SaveStringS(s, L"NoteFg", Hex6(g.noteFg));
     SaveStringS(s, L"NoteFont", g.noteFont);
     SaveIntS(s, L"NoteFontSize", g.noteFontPt);
     SaveIntS(s, L"NoteWrap", g.noteWrap ? 1 : 0);
     SaveIntS(s, L"NoteBorder", g.noteBorder);
-    SaveStringS(s, L"NoteBorderColor", g.noteBorderAuto ? std::wstring() : HexColorText(g.noteBorderC));
+    SaveStringS(s, L"NoteBorderColor", g.noteBorderAuto ? std::wstring() : Hex6(g.noteBorderC));
     SaveIntS(s, L"NoteBorderWidth", g.noteBorderW);
 }
 
 // 拖曳 / 縮放 / 方向鍵後只更新位置與大小
 static void ImgSaveGeom(int i) {
-    if (g_imgStage) return;
+    if (g_imgStage.on) return;
     const ImgGroup& g = g_img[i];
     std::wstring s = ImgSec(i);
     SaveStringS(s, L"Monitor", g.monitor);
@@ -347,36 +320,22 @@ static void ImgSaveGeom(int i) {
 }
 
 // ---- 暫存狀態：開關類的操作 (選單 / 連點圖示 / 右鍵鎖定) 與便利貼的文字檔路徑仍立即儲存 ----
-// 這一組在基準值裡的編號；暫存期間才新增的組別回傳 -1
-static int ImgBaseIndex(int uid) {
-    for (int k = 0; k < g_imgBaseCount; ++k) {
-        if (g_imgBase[k].uid == uid) return k;
-    }
-    return -1;
-}
-
 static void ImgPersistMaster() {
-    g_imgBaseMaster = g_imgMaster;
+    g_imgStage.master = g_imgMaster;
     SaveInt(L"ImageMaster", g_imgMaster ? 1 : 0);
 }
 
 static void ImgPersistSwitch(int i, bool ImgCfg::*field, const wchar_t* key) {
-    int k = i;
-    if (g_imgStage) {
-        k = ImgBaseIndex(g_img[i].uid);
-        if (k < 0) return;   // 還沒套用的新組別：跟著「套用」一起儲存
-        g_imgBase[k].*field = g_img[i].*field;
-    }
+    int k = g_imgStage.SaveIndex(i, g_img[i].uid);
+    if (k < 0) return;
+    if (g_imgStage.on) g_imgStage.base[k].*field = g_img[i].*field;
     SaveIntS(ImgSec(k), key, (g_img[i].*field) ? 1 : 0);
 }
 
 static void ImgPersistNotePath(int i) {
-    int k = i;
-    if (g_imgStage) {
-        k = ImgBaseIndex(g_img[i].uid);
-        if (k < 0) return;
-        g_imgBase[k].notePath = g_img[i].notePath;
-    }
+    int k = g_imgStage.SaveIndex(i, g_img[i].uid);
+    if (k < 0) return;
+    if (g_imgStage.on) g_imgStage.base[k].notePath = g_img[i].notePath;
     SaveStringS(ImgSec(k), L"NotePath", g_img[i].notePath);
 }
 
@@ -390,25 +349,9 @@ static bool ImgCfgSame(const ImgCfg& a, const ImgCfg& b) {
            a.noteBorderAuto == b.noteBorderAuto && a.noteBorderC == b.noteBorderC && a.noteBorderW == b.noteBorderW;
 }
 
-// 開始暫存：記下目前內容作為基準值
-static void ImgStageBegin() {
-    for (int i = 0; i < kImgGroups; ++i) g_imgBase[i] = g_img[i];
-    g_imgBaseCount = g_imgCount;
-    g_imgBaseMaster = g_imgMaster;
-    g_imgStage = true;
-}
-
-// 「套用 / 確定」：只寫入有變更的組別，之後以目前內容作為新的基準值
+static void ImgStageBegin() { g_imgStage.Begin(g_img, g_imgCount, g_imgMaster); }
 static void ImgStageCommit() {
-    if (!g_imgStage) return;
-    g_imgStage = false;
-    if (g_imgMaster != g_imgBaseMaster) SaveInt(L"ImageMaster", g_imgMaster ? 1 : 0);
-    for (int i = 0; i < g_imgCount; ++i) {
-        if (i >= g_imgBaseCount || !ImgCfgSame(g_img[i], g_imgBase[i])) ImgSaveAll(i);
-    }
-    for (int i = g_imgCount; i < g_imgBaseCount; ++i) WritePrivateProfileStringW(ImgSec(i).c_str(), NULL, NULL, g_iniPath.c_str());
-    if (g_imgCount != g_imgBaseCount) SaveInt(L"ImageCount", g_imgCount);
-    ImgStageBegin();
+    g_imgStage.Commit(g_img, g_imgCount, g_imgMaster, ImgCfgSame, ImgSaveAll, ImgSec, L"ImageCount", L"ImageMaster");
 }
 
 // 設定檔裡還沒有的組別，補上完整的預設值 (已經有的不動，保留使用者加的註解)

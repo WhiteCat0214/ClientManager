@@ -76,17 +76,9 @@ static bool MirCfgEqual(const MirCfg& a, const MirCfg& b) {
 static bool g_mirMaster = false;
 static int g_mirCount = 1;               // 實際有幾組 (1 ~ kMirGroups)
 static MirCfg g_mir[kMirGroups];
-// 設定視窗開啟期間為「暫存」狀態：畫面即時預覽，按「套用 / 確定」才寫入 ini，按「取消」回到基準值
-static bool g_mirStage = false;
-static bool g_mirBaseMaster = false;     // 基準值：開啟設定視窗或上次套用時的內容 (和 ini 一致)
-static int g_mirBaseCount = 1;
-static MirCfg g_mirBase[kMirGroups];
+static CfgStage<MirCfg, kMirGroups> g_mirStage;   // 設定視窗的暫存狀態 (見 stage.inl)
 
-static std::wstring MirSec(int i) {
-    wchar_t b[16];
-    wsprintfW(b, L"Mirror%d", i + 1);
-    return b;
-}
+static std::wstring MirSec(int i) { return IniSec(L"Mirror", i); }
 
 static std::wstring MirZoomText(int z100) {   // 200 -> 2、250 -> 2.5、125 -> 1.25
     wchar_t b[32];
@@ -277,9 +269,7 @@ static int g_mirEditGroup = -1;
 static bool g_mirExcl = false, g_mirExclShown = false;   // 遊戲目前是否獨佔全螢幕、是否已提示過
 static ULONGLONG g_mirExclCheck = 0;
 
-static void MirNotifyDlg() {
-    if (g_setDlg) PostMessageW(g_setDlg, WM_SD_MIRCHANGED, 0, 0);
-}
+static void MirNotifyDlg() { NotifySettings(WM_SD_MIRCHANGED); }
 
 static double MirNowMs() {
     LARGE_INTEGER c;
@@ -370,7 +360,7 @@ static void MirTick();
 static LRESULT CALLBACK MirProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
     case WM_TIMER:
-        if (wp == 1 && hwnd == g_mirCtl) MirTick();
+        if (wp == TIMER_MIR_FRAME && hwnd == g_mirCtl) MirTick();
         return 0;
     case WM_MOUSEACTIVATE:
         return MA_NOACTIVATE;
@@ -615,7 +605,7 @@ static int MirWantState() {
 }
 
 static void MirDeactivate() {
-    if (g_mirCtl) KillTimer(g_mirCtl, 1);
+    if (g_mirCtl) KillTimer(g_mirCtl, TIMER_MIR_FRAME);
     if (g_mirPeriod) {
         timeEndPeriod(1);
         g_mirPeriod = false;
@@ -647,7 +637,7 @@ static void MirActivate() {
     }
     g_mirExclCheck = 0;
     g_mirActive = true;
-    SetTimer(g_mirCtl, 1, (UINT)std::max(10, 1000 / maxFps), NULL);
+    SetTimer(g_mirCtl, TIMER_MIR_FRAME, (UINT)std::max(10, 1000 / maxFps), NULL);
     MirTick();
 }
 
@@ -686,48 +676,31 @@ static void MirSync() {
 
 // ---- 暫存狀態：選單 / 連點圖示的開關仍立即儲存 ----
 static void MirPersistMaster() {
-    g_mirBaseMaster = g_mirMaster;
+    g_mirStage.master = g_mirMaster;
     SaveInt(L"MirrorMaster", g_mirMaster ? 1 : 0);
 }
 
 static void MirPersistEnabled(int i) {
-    int k = i;
-    if (g_mirStage) {
-        for (k = g_mirBaseCount - 1; k >= 0 && g_mirBase[k].uid != g_mir[i].uid; --k) {}
-        if (k < 0) return;   // 還沒套用的新組別：跟著「套用」一起儲存
-        g_mirBase[k].enabled = g_mir[i].enabled;
-    }
+    int k = g_mirStage.SaveIndex(i, g_mir[i].uid);
+    if (k < 0) return;
+    if (g_mirStage.on) g_mirStage.base[k].enabled = g_mir[i].enabled;
     SaveIntS(MirSec(k), L"Enabled", g_mir[i].enabled ? 1 : 0);
 }
 
-// 開始暫存：記下目前內容作為基準值
-static void MirStageBegin() {
-    g_mirBaseMaster = g_mirMaster;
-    g_mirBaseCount = g_mirCount;
-    for (int i = 0; i < kMirGroups; ++i) g_mirBase[i] = g_mir[i];
-    g_mirStage = true;
-}
-
-// 「套用 / 確定」：只寫入有變更的組別，之後以目前內容作為新的基準值
+static void MirStageBegin() { g_mirStage.Begin(g_mir, g_mirCount, g_mirMaster); }
 static void MirStageCommit() {
-    if (!g_mirStage) return;
-    if (g_mirMaster != g_mirBaseMaster) SaveInt(L"MirrorMaster", g_mirMaster ? 1 : 0);
-    for (int i = 0; i < g_mirCount; ++i) {
-        if (i >= g_mirBaseCount || !MirCfgEqual(g_mir[i], g_mirBase[i])) MirSaveGroup(i);
-    }
-    for (int i = g_mirCount; i < g_mirBaseCount; ++i) WritePrivateProfileStringW(MirSec(i).c_str(), NULL, NULL, g_iniPath.c_str());
-    if (g_mirCount != g_mirBaseCount) SaveInt(L"MirrorCount", g_mirCount);
-    MirStageBegin();
+    if (!g_mirStage.on) return;
+    g_mirStage.Commit(g_mir, g_mirCount, g_mirMaster, MirCfgEqual, MirSaveGroup, MirSec, L"MirrorCount", L"MirrorMaster");
     MirSync();
 }
 
 // 「取消」或關閉設定視窗：回到基準值
 static void MirStageCancel() {
-    if (!g_mirStage) return;
-    g_mirMaster = g_mirBaseMaster;
-    g_mirCount = g_mirBaseCount;
-    for (int i = 0; i < kMirGroups; ++i) g_mir[i] = g_mirBase[i];
-    g_mirStage = false;
+    if (!g_mirStage.on) return;
+    g_mirMaster = g_mirStage.master;
+    g_mirCount = g_mirStage.count;
+    for (int i = 0; i < kMirGroups; ++i) g_mir[i] = g_mirStage.base[i];
+    g_mirStage.on = false;
     if (IsWindow(g_hWnd)) MirSync();   // 結束程式中就不用重建視窗
 }
 
@@ -1254,10 +1227,10 @@ static void MirEdPreviewApply() {   // 預覽開關：開啟時用計時器持�
     MirEdBackHole();
     MirEdPaint(g_mirEdSrc, true);   // 預覽中綠框不填滿，沒預覽時填滿
     if (g_mirEdPreview) {
-        SetTimer(g_mirEdBar, 1, 33, NULL);
+        SetTimer(g_mirEdBar, TIMER_MIREDIT_PREVIEW, 33, NULL);
         MirEdPreviewRender();
     } else {
-        KillTimer(g_mirEdBar, 1);
+        KillTimer(g_mirEdBar, TIMER_MIREDIT_PREVIEW);
         MirEdPaint(g_mirEdDst, false);
     }
     MirEdBarPaint(g_mirEdBar);
@@ -1335,7 +1308,7 @@ static LRESULT CALLBACK MirEdBarProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
         }
         return 0;
     case WM_TIMER:
-        if (wp == 1 && g_mirEdPreview) MirEdPreviewRender();
+        if (wp == TIMER_MIREDIT_PREVIEW && g_mirEdPreview) MirEdPreviewRender();
         return 0;
     case WM_MIR_EDITEND:
         if (wp == 0 && MirEdChanged()) {   // 取消 / Esc：有變動時先確認是否放棄

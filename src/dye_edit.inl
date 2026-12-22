@@ -437,7 +437,7 @@ static void DyeEdDestroy() {
     HWND w = g_dyeEdWnd;
     g_dyeEdWnd = NULL;
     if (w) {
-        KillTimer(w, 1);
+        KillTimer(w, TIMER_DYEEDIT_REDRAW);
         DestroyWindow(w);
     }
     if (g_dyeEdDc) {
@@ -564,7 +564,7 @@ static LRESULT CALLBACK DyeEdProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         if (LOWORD(wp) != WA_INACTIVE) SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         return 0;
     case WM_TIMER:   // 重畫合併：最多每 16 毫秒畫一次
-        if (wp == 1 && g_dyeEdDirty) {
+        if (wp == TIMER_DYEEDIT_REDRAW && g_dyeEdDirty) {
             g_dyeEdDirty = false;
             DyeEdRender();
         }
@@ -748,7 +748,7 @@ static bool DyeEditBegin(const int v[6]) {
     g_dyeEditing = true;
     DyeEdRender();
     SetWindowPos(g_dyeEdWnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
-    SetTimer(g_dyeEdWnd, 1, 16, NULL);
+    SetTimer(g_dyeEdWnd, TIMER_DYEEDIT_REDRAW, 16, NULL);
     SetForegroundWindow(g_dyeEdWnd);   // 成為前景視窗：遊戲只有在前景時才處理滑鼠，所以編輯期間點擊不會穿到遊戲
     SetFocus(g_dyeEdWnd);
     return true;

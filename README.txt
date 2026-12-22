@@ -35,6 +35,7 @@ GitHub：https://github.com/WhiteCat0214/ClientManager
 【建置】
   需要 Visual Studio 2022（工作負載：使用 C++ 的桌面開發）或 Build Tools。
   雙擊 build.bat（會自動要求管理員權限），完成後得到 ClientManager.exe。
+  執行測試：雙擊 tests\test.bat，會編譯並執行自動化測試 (不需要管理員權限)。
   本程式僅在 Windows 10 (22H2) 平台上進行建置及功能測試，且僅在台服遊戲端測試，
   不保證適用於其他 Windows 版本及其他國家版本的遊戲端。
 

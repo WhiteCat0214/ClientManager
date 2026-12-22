@@ -67,23 +67,26 @@ static void ImgPageLoadGeom(HWND dlg, SetCtx* c) {
 }
 
 // 自訂顏色的色塊預覽：隨輸入即時更新，格式不對時顯示灰色
-static void ImgUpdateSwatch(HWND dlg, SetCtx* c) {
+// 依輸入框的 16 進位色碼更新旁邊的色塊
+static void UpdateColorSwatch(HWND dlg, int editId, int swatchId, HBRUSH* brush) {
     wchar_t b[32];
     b[0] = 0;
-    GetDlgItemTextW(dlg, SD_I_COLOR, b, 32);
+    GetDlgItemTextW(dlg, editId, b, 32);
     bool ok = false;
     unsigned int v = ParseHexColor(b, 0, &ok);
     COLORREF col = ok ? RGB((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF) : RGB(200, 200, 200);
-    if (c->imgSw) DeleteObject(c->imgSw);
-    c->imgSw = CreateSolidBrush(col);
-    InvalidateRect(GetDlgItem(dlg, SD_I_COLORSW), NULL, TRUE);
+    if (*brush) DeleteObject(*brush);
+    *brush = CreateSolidBrush(col);
+    InvalidateRect(GetDlgItem(dlg, swatchId), NULL, TRUE);
 }
+
+static void ImgUpdateSwatch(HWND dlg, SetCtx* c) { UpdateColorSwatch(dlg, SD_I_COLOR, SD_I_COLORSW, &c->imgSw); }
 
 // 隨機的淡色系顏色 (色相隨機、低飽和、高亮度)，回傳 0xRRGGBB
 static unsigned int NoteRandomPastel() {
     static bool seeded = false;
     if (!seeded) {
-        srand((unsigned int)GetTickCount() ^ (unsigned int)(UINT_PTR)&seeded);
+        srand((unsigned int)GetTickCount64() ^ (unsigned int)(UINT_PTR)&seeded);
         seeded = true;
     }
     double h = (double)(rand() % 360), sat = 0.40 + (rand() % 21) / 100.0, lum = 0.82 + (rand() % 9) / 100.0;
@@ -208,9 +211,9 @@ static void ImgPageLoad(HWND dlg, SetCtx* c) {
     ComboSelectValue(dlg, SD_I_SRC, g.source, L"?");
     ImgSetEditText(dlg, SD_I_PATH, g.source == 4 ? g.notePath : g.path);
     DlgSetChecked(dlg, SD_I_NWRAP, g.noteWrap);
-    ImgSetEditText(dlg, SD_I_NBG, HexColorText(g.noteBg));
-    ImgSetEditText(dlg, SD_I_NFG, HexColorText(g.noteFg));
-    ImgSetEditText(dlg, SD_I_NBCOLOR, g.noteBorderAuto ? std::wstring() : HexColorText(g.noteBorderC));
+    ImgSetEditText(dlg, SD_I_NBG, Hex6(g.noteBg));
+    ImgSetEditText(dlg, SD_I_NFG, Hex6(g.noteFg));
+    ImgSetEditText(dlg, SD_I_NBCOLOR, g.noteBorderAuto ? std::wstring() : Hex6(g.noteBorderC));
     {
         HWND cb = GetDlgItem(dlg, SD_I_NFONT);
         int idx = (int)SendMessageW(cb, CB_FINDSTRINGEXACT, (WPARAM)-1, (LPARAM)g.noteFont.c_str());
@@ -229,7 +232,7 @@ static void ImgPageLoad(HWND dlg, SetCtx* c) {
     ComboSelectValue(dlg, SD_I_GIFSPEED, g.gifSpeed, ComboLabel(1, g.gifSpeed));
     ImgPageLoadGeom(dlg, c);
     // 白色 / 黑色時顯示實際使用的顏色 (只是顯示，不會寫入 RulerColor)；選回自訂顏色時恢復成使用者設定的值
-    ImgSetEditText(dlg, SD_I_COLOR, HexColorText(g.source == 0 ? 0xFFFFFFu : (g.source == 1 ? 0x000000u : g.rulerColor)));
+    ImgSetEditText(dlg, SD_I_COLOR, Hex6(g.source == 0 ? 0xFFFFFFu : (g.source == 1 ? 0x000000u : g.rulerColor)));
     ImgUpdateSwatch(dlg, c);
     EnableWindow(GetDlgItem(dlg, SD_I_COLOR), g.source == 2);
     bool file = (g.source == 3 || g.source == 4);
@@ -285,7 +288,7 @@ static void ImgPageApplyEdits(HWND dlg, SetCtx* c) {
         GetDlgItemTextW(dlg, SD_I_NBG, buf, 16);
         bool cok = false;
         unsigned int cv = ParseHexColor(buf, g.noteBg, &cok);
-        if (!cok) ImgSetEditText(dlg, SD_I_NBG, HexColorText(g.noteBg));
+        if (!cok) ImgSetEditText(dlg, SD_I_NBG, Hex6(g.noteBg));
         else if (cv != g.noteBg) {
             g.noteBg = cv;
             changed = true;
@@ -294,7 +297,7 @@ static void ImgPageApplyEdits(HWND dlg, SetCtx* c) {
         GetDlgItemTextW(dlg, SD_I_NFG, buf, 16);
         cok = false;
         cv = ParseHexColor(buf, g.noteFg, &cok);
-        if (!cok) ImgSetEditText(dlg, SD_I_NFG, HexColorText(g.noteFg));
+        if (!cok) ImgSetEditText(dlg, SD_I_NFG, Hex6(g.noteFg));
         else if (cv != g.noteFg) {
             g.noteFg = cv;
             changed = true;
@@ -310,7 +313,7 @@ static void ImgPageApplyEdits(HWND dlg, SetCtx* c) {
             cok = false;
             cv = ParseHexColor(buf, g.noteBorderC, &cok);
             if (!cok) {
-                ImgSetEditText(dlg, SD_I_NBCOLOR, g.noteBorderAuto ? std::wstring() : HexColorText(g.noteBorderC));
+                ImgSetEditText(dlg, SD_I_NBCOLOR, g.noteBorderAuto ? std::wstring() : Hex6(g.noteBorderC));
             } else if (g.noteBorderAuto || cv != g.noteBorderC) {
                 g.noteBorderAuto = false;
                 g.noteBorderC = cv;
@@ -324,7 +327,7 @@ static void ImgPageApplyEdits(HWND dlg, SetCtx* c) {
         bool cok = false;
         unsigned int cv = ParseHexColor(buf, g.rulerColor, &cok);
         if (!cok) {
-            ImgSetEditText(dlg, SD_I_COLOR, HexColorText(g.rulerColor));
+            ImgSetEditText(dlg, SD_I_COLOR, Hex6(g.rulerColor));
         } else if (cv != g.rulerColor) {
             g.rulerColor = cv;
             changed = true;

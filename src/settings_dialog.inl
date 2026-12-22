@@ -212,7 +212,7 @@ static void SetupSettingsDlg(HWND dlg, SetCtx* c) {
             if (c->linkFont) SendDlgItemMessageW(dlg, AB_LINK, WM_SETFONT, (WPARAM)c->linkFont, TRUE);
         }
     }
-    SetTimer(dlg, 1, 1000, NULL);   // 診斷記錄每秒更新一次 (只在「關於」頁)
+    SetTimer(dlg, TIMER_SD_LOG, 1000, NULL);   // 診斷記錄每秒更新一次 (只在「關於」頁)
     SelectPage(dlg, c, c->page);
     SetFocus(GetDlgItem(dlg, SD_NAV));
 }
@@ -302,10 +302,10 @@ static void SettingsReopen(HWND dlg, SetCtx* c) {
 static void SettingsLangChanged(HWND dlg, SetCtx* c) {
     // 開著子對話框 (選色、訊息框等) 或正在畫面上編輯時，等結束後再重新建立
     if (!IsWindowVisible(dlg) || !IsWindowEnabled(dlg)) {
-        SetTimer(dlg, 3, 300, NULL);
+        SetTimer(dlg, TIMER_SD_LANG, 300, NULL);
         return;
     }
-    KillTimer(dlg, 3);
+    KillTimer(dlg, TIMER_SD_LANG);
     // 即時預覽的頁面：先套用輸入中的內容
     ImgPageApplyEdits(dlg, c);
     TmrPageApplyEdits(dlg, c);
@@ -386,7 +386,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         if (g_msgTaskbarBtn) ChangeWindowMessageFilterEx(dlg, g_msgTaskbarBtn, MSGFLT_ALLOW, NULL);
         g_gearTries = 0;
         SettingsApplyGearBadge(dlg);
-        SetTimer(dlg, 2, 250, NULL);
+        SetTimer(dlg, TIMER_SD_GEAR, 250, NULL);
         if (c->hasPos) SetWindowPos(dlg, NULL, c->pos.x, c->pos.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
         return FALSE;   // 焦點已自行設定
     case WM_SD_LANG:
@@ -465,12 +465,12 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         return TRUE;
     }
     case WM_TIMER:
-        if (wp == 2) {   // 齒輪圖示重試
+        if (wp == TIMER_SD_GEAR) {   // 齒輪圖示重試
             SettingsApplyGearBadge(dlg);
-            if (++g_gearTries >= 12) KillTimer(dlg, 2);
+            if (++g_gearTries >= 12) KillTimer(dlg, TIMER_SD_GEAR);
             return TRUE;
         }
-        if (wp == 3) {   // 等子對話框結束後套用新語言
+        if (wp == TIMER_SD_LANG) {   // 等子對話框結束後套用新語言
             if (c) SettingsLangChanged(dlg, c);
             return TRUE;
         }
@@ -635,7 +635,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         break;
     }
     case WM_DESTROY:
-        KillTimer(dlg, 1);
+        KillTimer(dlg, TIMER_SD_LOG);
         if (c) {
             for (int i = 0; i < 3; ++i) {
                 if (c->sw[i]) DeleteObject(c->sw[i]);
@@ -1534,9 +1534,9 @@ static void ShowSettingsDialog(int page = -1) {
     }
     // 「確定」時已寫入 ini，這裡只結束暫存狀態；「取消」時回到上次套用的內容
     if (dlgResult == IDOK) {
-        g_imgStage = false;
-        g_tmrStage = false;
-        g_mirStage = false;
+        g_imgStage.on = false;
+        g_tmrStage.on = false;
+        g_mirStage.on = false;
     } else {
         ImgStageCancel();
         TmrStageCancel();

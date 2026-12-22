@@ -3,9 +3,7 @@
 // ---------------------------------------------------------------------------
 //  滑鼠鍵頁：此頁的變更立即生效並寫入 ini (不經過下方的「確定 / 取消 / 套用」)，做法同放大鏡頁
 // ---------------------------------------------------------------------------
-static void MkNotifyDlg() {
-    if (g_setDlg) PostMessageW(g_setDlg, WM_SD_MKCHANGED, 0, 0);
-}
+static void MkNotifyDlg() { NotifySettings(WM_SD_MKCHANGED); }
 
 static void MkPageLoad(HWND dlg) {
     DlgSetChecked(dlg, SD_K_MASTER, g_mk.master);

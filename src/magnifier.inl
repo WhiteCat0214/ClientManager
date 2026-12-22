@@ -572,7 +572,7 @@ static int MagPickHit(int x, int y) {   // 1 = RGB，2 = HEX，3 = X 按鈕
 }
 
 static void MagPickTipHide() {
-    if (g_magInfoHwnd) KillTimer(g_magInfoHwnd, 2);
+    if (g_magInfoHwnd) KillTimer(g_magInfoHwnd, TIMER_MAG_PICKTIP);
     if (g_magTipHwnd) {
         DestroyWindow(g_magTipHwnd);
         g_magTipHwnd = NULL;
@@ -660,7 +660,7 @@ static void MagPickTipShow(int which) {
     ReleaseDC(NULL, sdc);
     ShowWindow(g_magTipHwnd, SW_SHOWNA);
     SetWindowPos(g_magTipHwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-    SetTimer(g_magInfoHwnd, 2, 1500, NULL);   // 約 1.5 秒後消失；再複製一次會重新計時
+    SetTimer(g_magInfoHwnd, TIMER_MAG_PICKTIP, 1500, NULL);   // 約 1.5 秒後消失；再複製一次會重新計時
 }
 
 // 複製：RGB 段複製 rgb(R,G,B) (不含空格)，HEX 段複製 XXXXXX (不含 #)
@@ -853,8 +853,8 @@ static LRESULT CALLBACK MagProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     bool pickWnd = (g_magPick && hwnd == g_magInfoHwnd);   // 取色模式中的輔助視窗要能收到滑鼠
     switch (msg) {
     case WM_TIMER:
-        if (wp == 1) MagTick();
-        else if (wp == 2) MagPickTipHide();   // 「已複製」提示時間到
+        if (wp == TIMER_MAG_FRAME) MagTick();
+        else if (wp == TIMER_MAG_PICKTIP) MagPickTipHide();   // 「已複製」提示時間到
         return 0;
     case WM_MAG_PICKTOGGLE:
         if (g_magPick) MagPickExit(true);
@@ -935,7 +935,7 @@ static void MagDestroy() {
     g_magPickEatUp = false;
     MagInfoDestroy();
     if (g_magHwnd) {
-        KillTimer(g_magHwnd, 1);
+        KillTimer(g_magHwnd, TIMER_MAG_FRAME);
         DestroyWindow(g_magHwnd);
         g_magHwnd = NULL;
     }
@@ -957,7 +957,7 @@ static void MagSync() {
     if (!g_mag.info) MagInfoDestroy();   // 沒有要顯示座標 / 色碼：釋放小視窗
     MagPickHookSync();
     g_magDirty = true;
-    SetTimer(g_magHwnd, 1, (UINT)std::max(16, 1000 / std::max(1, g_mag.fps)), NULL);
+    SetTimer(g_magHwnd, TIMER_MAG_FRAME, (UINT)std::max(16, 1000 / std::max(1, g_mag.fps)), NULL);
     MagTick();
 }
 
