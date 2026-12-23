@@ -75,28 +75,19 @@ struct TmrRun {
     RECT sbTrack, sbThumb;     // 分段捲軸的軌道 / 滑塊 (視窗座標)，沒有顯示捲軸時是空的
     int alarmKind;             // 提示中：0 = 無、1 = 預先提醒、2 = 結束
     int msgKind;               // 訊息視窗顯示的是哪一種 (1 = 預先提醒、2 = 結束)
-    int playSet;               // 播放中的音效組別 (0 = 結束、1 = 預先提醒)
-    bool alarm, msgTest, sndTest, loopNow, msgDrag, posDirty;
+    bool alarm, msgTest, sndTest, msgDrag, posDirty;
     ULONGLONG alarmEnd;            // 提示結束的時間 (GetTickCount64)，0 = 手動關閉
     int hot, down;             // 滑鼠移到 / 按下的按鈕 (0 = 無，1 = 開始暫停，2 = 停止，3 = Lap，4 = 設定，5 = 複製分段)
     int nbtn;
     int btnId[5];
     RECT btn[5];
     std::wstring lastSig;
-    bool mciOpenSet[2];        // 音效檔 (結束 / 預先提醒) 是否已經開啟：預先開啟，播放時只要 play，不會卡
-    UINT mciIdSet[2];
-    std::wstring mciPathSet[2];
-    ISpVoice* voice[2];        // 兩組音效各自的語音物件，預先建立
-    std::wstring voiceId[2];   // 目前套用在 voice 物件上的發音人代碼 (空白 = 系統預設)
     bool ringing;              // 鬧鐘響了 (到使用者按停止為止，時間文字維持紅色)
     LONGLONG nextFire;         // 鬧鐘下一次響鈴的時刻 (本地時間的 FILETIME 數值)，0 = 尚未計算
     bool passThrough;          // 鎖定位置時，滑鼠在視窗上但不在圖示 / 分段區上：點擊穿透到下面的視窗
     TmrRun() : hwnd(NULL), msgHwnd(NULL), state(0), done(false), miniSuspended(false), accum(0), start(0), cycles(0), preFired(false), lapSeq(0), lapScroll(0), lapHover(false), copiedUntil(0), sbDrag(false), sbDragOff(0), ringing(false), nextFire(0), passThrough(false),
-               alarmKind(0), msgKind(2), playSet(0), alarm(false), msgTest(false), sndTest(false), loopNow(false), msgDrag(false), posDirty(true), alarmEnd(0),
+               alarmKind(0), msgKind(2), alarm(false), msgTest(false), sndTest(false), msgDrag(false), posDirty(true), alarmEnd(0),
                hot(0), down(0), nbtn(0) {
-        mciOpenSet[0] = mciOpenSet[1] = false;
-        mciIdSet[0] = mciIdSet[1] = 0;
-        voice[0] = voice[1] = NULL;
         ZeroMemory(btn, sizeof(btn));
         ZeroMemory(btnId, sizeof(btnId));
         ZeroMemory(&lapRect, sizeof(lapRect));
@@ -109,6 +100,8 @@ static TmrCfg g_tmr[kTmrCount];
 static TmrRun g_tmrRun[kTmrCount];
 static int g_tmrCount = 1;   // 實際有幾組 (1 ~ kTmrCount)，只處理前 g_tmrCount 組
 static CfgStage<TmrCfg, kTmrCount> g_tmrStage;   // 設定視窗的暫存狀態 (見 stage.inl)
+static std::mutex g_tmrHotMx;
+static std::vector<RECT> g_tmrHot;   // 鎖定位置且顯示中的計時器視窗範圍 (給輸入執行緒的滑鼠勾點)
 static HHOOK g_tmrHook = NULL;   // 鎖定位置時的全域滑鼠勾點 (見 TmrMouseHook)
 static LRESULT CALLBACK TmrMouseHook(int code, WPARAM wp, LPARAM lp);
 static std::vector<int> g_tmrPresetSec;
@@ -1360,183 +1353,43 @@ static void TmrHideMsg(int i) {
 // ---------------------------------------------------------------------------
 //  結束通知 (音效)：檔案用 MCI 播放 (mp3 / wav，選用 ogg / flac)，朗讀用 SAPI
 // ---------------------------------------------------------------------------
-static std::wstring TmrAlias(int i, int set) {
-    wchar_t b[24];
-    wsprintfW(b, L"cmtmr%d_%d", i, set);
-    return b;
-}
-
-// 停止播放，但保持開啟 (下次播放不用重新開啟檔案)
-static void TmrMciStop(int i) {
-    TmrRun& r = g_tmrRun[i];
-    for (int s = 0; s < 2; ++s) {
-        if (!r.mciOpenSet[s]) continue;
-        wchar_t cmd[64];
-        wsprintfW(cmd, L"stop %s", TmrAlias(i, s).c_str());
-        mciSendStringW(cmd, NULL, 0, NULL);
-    }
-}
-
-static void TmrMciCloseSet(int i, int s) {
-    TmrRun& r = g_tmrRun[i];
-    if (!r.mciOpenSet[s]) return;
-    std::wstring a = TmrAlias(i, s);
-    wchar_t cmd[64];
-    wsprintfW(cmd, L"stop %s", a.c_str());
-    mciSendStringW(cmd, NULL, 0, NULL);
-    wsprintfW(cmd, L"close %s", a.c_str());
-    mciSendStringW(cmd, NULL, 0, NULL);
-    r.mciOpenSet[s] = false;
-    r.mciPathSet[s].clear();
-}
-
-// 關閉所有音效檔 (釋放檔案)：視窗關閉、刪除組別、結束程式時
+// 實際的播放在聲音執行緒 (tmr_sound.inl)；這裡只把需要的資料複製過去
+// 關閉這一組開啟的音效檔與語音物件：視窗關閉、刪除組別、結束程式時
 static void TmrMciClose(int i) {
-    TmrMciCloseSet(i, 0);
-    TmrMciCloseSet(i, 1);
-}
-
-// 確保這一組音效的檔案已經開啟 (換了檔案才重新開啟)；回傳 false = 沒有檔案 / 無法讀取
-static bool TmrMciEnsure(int i, int set) {
-    TmrRun& r = g_tmrRun[i];
-    const TmrSnd& sn = g_tmr[i].snd[set];
-    if (!sn.file || sn.path.empty()) {
-        TmrMciCloseSet(i, set);
-        return false;
-    }
-    if (r.mciOpenSet[set] && r.mciPathSet[set] == sn.path) return true;
-    TmrMciCloseSet(i, set);
-    std::wstring a = TmrAlias(i, set);
-    std::wstring cmd = L"open \"" + sn.path + L"\" type mpegvideo alias " + a;
-    MCIERROR er = mciSendStringW(cmd.c_str(), NULL, 0, NULL);
-    if (er != 0) {
-        SndDbgLog(L"MCI open (mpegvideo) 失敗 error=%lu path=[%ls]，改用副檔名決定裝置", (unsigned long)er, sn.path.c_str());
-        cmd = L"open \"" + sn.path + L"\" alias " + a;   // 讓系統依副檔名決定裝置 (wav 等)
-        er = mciSendStringW(cmd.c_str(), NULL, 0, NULL);
-        if (er != 0) {
-            SndDbgLog(L"MCI open 失敗 error=%lu path=[%ls]", (unsigned long)er, sn.path.c_str());
-            return false;
-        }
-    }
-    SndDbgLog(L"MCI open 成功 alias=%ls path=[%ls]", a.c_str(), sn.path.c_str());
-    r.mciOpenSet[set] = true;
-    r.mciPathSet[set] = sn.path;
-    r.mciIdSet[set] = (UINT)mciGetDeviceIDW(a.c_str());
-    return true;
-}
-
-static bool TmrMciPlay(int i, int set) {
-    const TmrSnd& sn = g_tmr[i].snd[set];
-    if (!TmrMciEnsure(i, set)) return false;
-    std::wstring a = TmrAlias(i, set);
-    wchar_t b[128];
-    wsprintfW(b, L"setaudio %s volume to %d", a.c_str(), sn.volume * 10);   // 0 ~ 1000
-    mciSendStringW(b, NULL, 0, NULL);
-    wsprintfW(b, L"play %s from 0 notify", a.c_str());
-    MCIERROR er = mciSendStringW(b, NULL, 0, g_hWnd);
-    if (er != 0) {
-        SndDbgLog(L"MCI play 失敗 error=%lu alias=%ls", (unsigned long)er, a.c_str());
-        TmrMciCloseSet(i, set);
-        return false;
-    }
-    SndDbgLog(L"MCI play 開始 alias=%ls (volume=%d)", a.c_str(), sn.volume);
-    return true;
-}
-
-// 播放結束 (MM_MCINOTIFY)：循環播放時重新播放，否則關閉裝置
-static void TmrOnMci(WPARAM wp, LPARAM lp) {
-    SndDbgLog(L"MM_MCINOTIFY flag=%lu deviceId=%lu", (unsigned long)wp, (unsigned long)lp);
-    for (int i = 0; i < g_tmrCount; ++i) {
-        TmrRun& r = g_tmrRun[i];
-        for (int s = 0; s < 2; ++s) {
-            if (!r.mciOpenSet[s] || (LPARAM)r.mciIdSet[s] != lp) continue;
-            if (wp != MCI_NOTIFY_SUCCESSFUL) return;   // 被我們自己停止 / 取代
-            if (r.loopNow && r.playSet == s && (r.alarm || r.sndTest)) {
-                wchar_t b[96];
-                wsprintfW(b, L"play %s from 0 notify", TmrAlias(i, s).c_str());
-                if (mciSendStringW(b, NULL, 0, g_hWnd) != 0) TmrMciCloseSet(i, s);
-            } else {
-                r.sndTest = false;   // 播放完畢：保持開啟，下次不用重新開啟
-            }
-            return;
-        }
-    }
-}
-
-// 讓 voice 物件使用指定的發音人。空白 = 系統預設：重新建立物件 (新物件一定是系統預設的發音人，
-// 否則 ISpVoice 會一直保留上一次設定的發音人，「預設」就會跟著之前的選擇變化)
-static bool TmrEnsureVoice(TmrRun& r, int set, const std::wstring& id) {
-    if (r.voice[set] && id == r.voiceId[set]) return true;
-    if (r.voice[set] && id.empty()) {
-        r.voice[set]->Release();
-        r.voice[set] = NULL;
-    }
-    if (!r.voice[set]) {
-        if (FAILED(CoCreateInstance(__uuidof(SpVoice), NULL, CLSCTX_ALL, __uuidof(ISpVoice), (void**)&r.voice[set]))) {
-            r.voice[set] = NULL;
-            return false;
-        }
-        r.voiceId[set].clear();
-    }
-    if (!id.empty() && id != r.voiceId[set]) {
-        ISpObjectToken* tok = NULL;
-        if (SUCCEEDED(CoCreateInstance(__uuidof(SpObjectToken), NULL, CLSCTX_ALL, __uuidof(ISpObjectToken), (void**)&tok)) && tok) {
-            if (SUCCEEDED(tok->SetId(NULL, id.c_str(), FALSE))) r.voice[set]->SetVoice(tok);
-            tok->Release();
-        }
-    }
-    r.voiceId[set] = id;
-    return true;
-}
-
-static bool TmrSpeak(int i, int set) {
-    TmrRun& r = g_tmrRun[i];
-    const TmrSnd& sn = g_tmr[i].snd[set];
-    std::wstring text = sn.ttsText;   // 朗讀的內容獨立設定，不和訊息共用
-    while (!text.empty() && (text.back() == L' ' || text.back() == L'\r' || text.back() == L'\n')) text.pop_back();
-    if (text.empty()) text = T(set == 0 ? S_TMR_DEFAULT_MSG : S_TMR_PRE_DEFAULT_MSG);
-    if (!TmrEnsureVoice(r, set, sn.voice)) {
-        SndDbgLog(L"SAPI 無法建立語音物件 (計時器%d 音效組=%d)", i + 1, set);
-        return false;
-    }
-    r.voice[set]->SetRate((long)sn.rate);
-    r.voice[set]->SetVolume((USHORT)sn.volume);
-    HRESULT hrSp = r.voice[set]->Speak(text.c_str(), SPF_ASYNC | SPF_PURGEBEFORESPEAK | SPF_IS_NOT_XML, NULL);
-    SndDbgLog(L"SAPI Speak hr=0x%08X (計時器%d 音效組=%d)：%ls", (unsigned)hrSp, i + 1, set, text.c_str());
-    return SUCCEEDED(hrSp);
-}
-
-// 朗讀循環：上一次念完了就再念一次
-// 朗讀循環：上一次念完了就再念一次
-static void TmrTtsLoop(int i) {
-    TmrRun& r = g_tmrRun[i];
-    ISpVoice* v = r.voice[r.playSet];
-    if (!v || !r.loopNow || !g_tmr[i].snd[r.playSet].tts || !(r.alarm || r.sndTest)) return;
-    SPVOICESTATUS st;
-    ZeroMemory(&st, sizeof(st));
-    if (SUCCEEDED(v->GetStatus(&st, NULL)) && (st.dwRunningState & SPRS_DONE)) TmrSpeak(i, r.playSet);
+    SndPost([i] { SndDoClose(i); });
 }
 
 static void TmrSoundStop(int i) {
     TmrRun& r = g_tmrRun[i];
     SndDbgLog(L"TmrSoundStop 計時器%d", i + 1);
     r.sndTest = false;
-    r.loopNow = false;
-    TmrMciStop(i);
-    for (int s = 0; s < 2; ++s) {
-        if (r.voice[s]) r.voice[s]->Speak(NULL, SPF_PURGEBEFORESPEAK, NULL);
-    }
+    SndPost([i] { SndDoStop(i); });
 }
 
-// 預先準備：建立語音物件、開啟音效檔，真正要提醒時就不會因為這些而卡住 (已經準備好的不會重做)
+static SndReq TmrSndReq(int i, int set) {
+    const TmrSnd& sn = g_tmr[i].snd[set];
+    SndReq q;
+    q.file = sn.file;
+    q.tts = sn.tts;
+    q.path = sn.path;
+    q.voice = sn.voice;
+    q.rate = sn.rate;
+    q.volume = sn.volume;
+    q.text = sn.ttsText;   // 朗讀的內容獨立設定，不和訊息共用
+    while (!q.text.empty() && (q.text.back() == L' ' || q.text.back() == L'\r' || q.text.back() == L'\n')) q.text.pop_back();
+    if (q.text.empty()) q.text = T(set == 0 ? S_TMR_DEFAULT_MSG : S_TMR_PRE_DEFAULT_MSG);
+    return q;
+}
+
+// 預先準備：建立語音物件、開啟音效檔，真正要提醒時可以立刻播放 (已經準備好的不會重做)
 static void TmrWarm(int i) {
-    TmrRun& r = g_tmrRun[i];
-    const TmrCfg& c = g_tmr[i];
-    if (!r.hwnd || c.mode == 1) return;   // 正計時 (碼錶) 沒有提醒
-    for (int s = 0; s < 2; ++s) {
-        const TmrSnd& sn = c.snd[s];
-        if (sn.tts) TmrEnsureVoice(r, s, sn.voice);
-        if (sn.file && !sn.path.empty()) TmrMciEnsure(i, s);
+    if (!g_tmrRun[i].hwnd || g_tmr[i].mode == 1) return;   // 正計時 (碼錶) 沒有提醒
+    for (int k = 0; k < 2; ++k) {
+        SndReq q = TmrSndReq(i, k);
+        SndPost([i, k, q] {
+            if (q.tts) SndEnsureVoice(i, k, q.voice);
+            if (q.file && !q.path.empty()) SndEnsureFile(i, k, q.path);
+        });
     }
 }
 
@@ -1557,87 +1410,10 @@ static void SndDbgDumpTimers() {
 }
 
 static void TmrSoundPlay(int i, int set, bool loop) {
-    TmrRun& r = g_tmrRun[i];
-    const TmrSnd& sn = g_tmr[i].snd[set];
-    TmrMciStop(i);
-    r.loopNow = loop;
-    r.playSet = set;
-    bool fallback = false;
+    SndReq q = TmrSndReq(i, set);
     SndDbgLog(L"TmrSoundPlay 計時器%d 音效組=%d(%ls) loop=%d file=%d path=[%ls] tts=%d", i + 1, set, set == 0 ? L"結束" : L"預先提醒", loop ? 1 : 0,
-              sn.file ? 1 : 0, sn.path.c_str(), sn.tts ? 1 : 0);
-    if (sn.file) {
-        if (sn.path.empty()) {
-            SndBeep(set == 0 ? MB_ICONEXCLAMATION : MB_ICONASTERISK, L"TmrSoundPlay (路徑留空)");   // 沒有指定檔案：系統預設提示音
-        } else if (!TmrMciPlay(i, set)) {
-            fallback = true;                   // 檔案遺失或無法讀取：改用系統提示音並提示
-        }
-    }
-    if (sn.tts) TmrSpeak(i, set);
-    if (fallback) {
-        SndBeep(set == 0 ? MB_ICONEXCLAMATION : MB_ICONASTERISK, L"TmrSoundPlay (檔案無法播放的備援)");
-        ShowToast(T(S_TMR_SND_FALLBACK));
-    }
-}
-
-
-// ---------------------------------------------------------------------------
-//  預熱：第一次播放音效檔 (MCI / DirectShow) 與 SAPI 朗讀時，系統要載入一堆元件，會讓主執行緒卡住一下 (計時器的數字會停頓)。
-//  程式啟動、開始計時、改音效設定時，在背景執行緒先把這些元件載入記憶體，真正要播放時就不會卡了。
-// ---------------------------------------------------------------------------
-struct TmrPrimeData {
-    std::vector<std::wstring> files, voices;
-};
-
-static volatile LONG g_tmrPrimeBusy = 0;
-
-static DWORD WINAPI TmrPrimeProc(LPVOID param) {
-    TmrPrimeData* d = (TmrPrimeData*)param;
-    SndDbgLog(L"TmrPrime 背景預熱開始 (語音 %d 個、音效檔 %d 個)", (int)d->voices.size(), (int)d->files.size());
-    HRESULT hrInit = CoInitializeEx(NULL, COINIT_MULTITHREADED);
-    for (size_t k = 0; k < d->voices.size(); ++k) {
-        ISpVoice* v = NULL;
-        if (SUCCEEDED(CoCreateInstance(__uuidof(SpVoice), NULL, CLSCTX_ALL, __uuidof(ISpVoice), (void**)&v)) && v) {
-            if (!d->voices[k].empty()) {
-                ISpObjectToken* tok = NULL;
-                if (SUCCEEDED(CoCreateInstance(__uuidof(SpObjectToken), NULL, CLSCTX_ALL, __uuidof(ISpObjectToken), (void**)&tok)) && tok) {
-                    if (SUCCEEDED(tok->SetId(NULL, d->voices[k].c_str(), FALSE))) v->SetVoice(tok);
-                    tok->Release();
-                }
-            }
-            v->Release();
-        }
-    }
-    for (size_t k = 0; k < d->files.size(); ++k) {
-        std::wstring cmd = L"open \"" + d->files[k] + L"\" type mpegvideo alias cmprime";
-        if (mciSendStringW(cmd.c_str(), NULL, 0, NULL) == 0) mciSendStringW(L"close cmprime", NULL, 0, NULL);
-    }
-    if (SUCCEEDED(hrInit)) CoUninitialize();
-    delete d;
-    InterlockedExchange(&g_tmrPrimeBusy, 0);
-    SndDbgLog(L"TmrPrime 背景預熱結束");
-    return 0;
-}
-
-static void TmrPrime() {
-    TmrPrimeData* d = new TmrPrimeData();
-    for (int i = 0; i < g_tmrCount; ++i) {
-        for (int k = 0; k < 2; ++k) {
-            const TmrSnd& s = g_tmr[i].snd[k];
-            if (s.tts && std::find(d->voices.begin(), d->voices.end(), s.voice) == d->voices.end()) d->voices.push_back(s.voice);
-            if (s.file && !s.path.empty() && std::find(d->files.begin(), d->files.end(), s.path) == d->files.end()) d->files.push_back(s.path);
-        }
-    }
-    if ((d->voices.empty() && d->files.empty()) || InterlockedCompareExchange(&g_tmrPrimeBusy, 1, 0) != 0) {
-        delete d;
-        return;
-    }
-    HANDLE h = CreateThread(NULL, 0, TmrPrimeProc, d, 0, NULL);
-    if (h) {
-        CloseHandle(h);
-    } else {
-        delete d;
-        InterlockedExchange(&g_tmrPrimeBusy, 0);
-    }
+              q.file ? 1 : 0, q.path.c_str(), q.tts ? 1 : 0);
+    SndPost([i, set, q, loop] { SndDoPlay(i, set, q, loop); });
 }
 
 // 音效 / 朗讀列舉：回傳 (語音代碼, 顯示名稱)
@@ -1665,6 +1441,17 @@ static void TmrEnumVoices(std::vector<std::pair<std::wstring, std::wstring> >& o
         }
     }
     cat->Release();
+}
+
+static void TmrPublishHot() {
+    std::vector<RECT> rects;
+    for (int i = 0; i < g_tmrCount; ++i) {
+        RECT wr;
+        HWND h = g_tmrRun[i].hwnd;
+        if (h && g_tmr[i].locked && IsWindowVisible(h) && GetWindowRect(h, &wr)) rects.push_back(wr);
+    }
+    std::lock_guard<std::mutex> lk(g_tmrHotMx);
+    g_tmrHot.swap(rects);
 }
 
 // ---------------------------------------------------------------------------
@@ -1697,13 +1484,11 @@ static void TmrRescheduleTick() {
     }
     if (lockedAny) {
         SetTimer(g_hWnd, TIMER_TMRHOVER, 100, NULL);   // 鎖定位置的視窗：備援的定時檢查 (平常靠滑鼠勾點即時處理)
-        if (!g_tmrHook) g_tmrHook = SetWindowsHookExW(WH_MOUSE_LL, TmrMouseHook, g_hInst, 0);
+        TmrPublishHot();
+        InputHook(&g_tmrHook, WH_MOUSE_LL, TmrMouseHook, true);
     } else {
         KillTimer(g_hWnd, TIMER_TMRHOVER);
-        if (g_tmrHook) {
-            UnhookWindowsHookEx(g_tmrHook);
-            g_tmrHook = NULL;
-        }
+        InputHook(&g_tmrHook, WH_MOUSE_LL, TmrMouseHook, false);
         for (int i = 0; i < kTmrCount; ++i) {
             if (g_tmrRun[i].passThrough) {
                 g_tmrRun[i].passThrough = false;
@@ -1846,7 +1631,6 @@ static void TmrStart(int i) {
     r.state = 1;
     r.miniSuspended = false;
     TmrApplyStyle(i);
-    TmrPrime();
     TmrWarm(i);
     TmrRescheduleTick();
     TmrCoverTimer();
@@ -2052,7 +1836,6 @@ static void TmrTick() {
             r.lastSig.clear();
             TmrRescheduleTick();
         }
-        if (r.loopNow) TmrTtsLoop(i);
         if (r.hwnd) TmrRender(i, false);
     }
 }
@@ -2161,15 +1944,27 @@ static void TmrHoverAt(POINT p, bool ctrl) {
 static void TmrHoverPoll() {   // 備援：視窗被移動 / 重繪時，滑鼠沒有動也要更新
     POINT p;
     GetCursorPos(&p);
+    TmrPublishHot();
     TmrHoverAt(p, (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0);
 }
 
 // 全域的滑鼠勾點 (只在有鎖定位置的計時器視窗時才安裝)：滑鼠一移進圖示，就在這次滑鼠事件送到視窗之前取消穿透，
-// 所以再快的點擊也不會穿過去；滑鼠離開圖示時馬上恢復穿透
+// 所以再快的點擊也不會穿過去；滑鼠離開圖示時馬上恢復穿透。
+// 在輸入執行緒上執行：只有滑鼠在鎖定的計時器上 (或剛離開) 時才停下來等介面執行緒處理，其他時候立刻放行
 static LRESULT CALLBACK TmrMouseHook(int code, WPARAM wp, LPARAM lp) {
     if (code == HC_ACTION && (wp == WM_MOUSEMOVE || wp == WM_LBUTTONDOWN || wp == WM_LBUTTONUP || wp == WM_MOUSEWHEEL)) {
+        static bool wasInside = false;   // 只有輸入執行緒使用
         const MSLLHOOKSTRUCT* ms = (const MSLLHOOKSTRUCT*)lp;
-        TmrHoverAt(ms->pt, (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0);
+        bool inside = false;
+        {
+            std::lock_guard<std::mutex> lk(g_tmrHotMx);
+            for (size_t i = 0; i < g_tmrHot.size() && !inside; ++i) inside = PtInRect(&g_tmrHot[i], ms->pt) != 0;
+        }
+        if (inside || wasInside) {
+            DWORD_PTR res = 0;
+            SendMessageTimeoutW(g_hWnd, WM_IN_TMRHOVER, (WPARAM)(LONG_PTR)ms->pt.x, (LPARAM)ms->pt.y, SMTO_NORMAL, 200, &res);
+        }
+        wasInside = inside;
     }
     return CallNextHookEx(NULL, code, wp, lp);
 }
@@ -2359,13 +2154,6 @@ static void TmrDestroy(int i) {
     r.hot = r.down = 0;
     TmrStopAlarm(i);
     TmrMciClose(i);
-    for (int s = 0; s < 2; ++s) {
-        if (r.voice[s]) {
-            r.voice[s]->Release();
-            r.voice[s] = NULL;
-        }
-        r.voiceId[s].clear();
-    }
     if (r.hwnd) {
         DestroyWindow(r.hwnd);
         r.hwnd = NULL;
@@ -2396,7 +2184,6 @@ static void TmrSync(int i) {
 
 static void TmrSyncAll() {
     for (int i = 0; i < g_tmrCount; ++i) TmrSync(i);
-    TmrPrime();   // 背景預熱音效 / 朗讀元件，避免第一次播放時卡住
 }
 
 static void TmrDisplayChange() {   // 螢幕解析度 / 數量改變：重新修正位置
@@ -2541,10 +2328,7 @@ static void TmrShutdown() {
         KillTimer(g_hWnd, TIMER_TMRCOVER);
         KillTimer(g_hWnd, TIMER_TMRHOVER);
     }
-    if (g_tmrHook) {
-        UnhookWindowsHookEx(g_tmrHook);
-        g_tmrHook = NULL;
-    }
+    InputHook(&g_tmrHook, WH_MOUSE_LL, TmrMouseHook, false);
     for (int i = 0; i < kTmrCount; ++i) TmrDestroy(i);
 }
 

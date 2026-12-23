@@ -286,7 +286,8 @@ static void UpdateFpsSession() {
 static std::mutex g_dbgMtx;
 static std::string g_cpuDbg;   // CPU / PDH 診斷 (監控執行緒寫入，設定視窗讀取)
 static std::string g_latDbg;   // 網路延遲診斷
-static std::vector<std::string> g_mkDbgLines;   // 滑鼠鍵診斷：最近的按鍵事件 (只在 UI 執行緒讀寫，最多 60 行，不寫入檔案)
+static std::mutex g_mkDbgMx;   // 保護 g_mkDbgLines (輸入執行緒寫、介面執行緒讀)
+static std::vector<std::string> g_mkDbgLines;   // 滑鼠鍵診斷：最近的按鍵事件 (最多 60 行，不寫入檔案)
 
 // 目前的診斷記錄 (不寫入檔案，只顯示在監控設定視窗，可按「複製」)
 static std::wstring BuildDebugText() {
@@ -296,6 +297,7 @@ static std::wstring BuildDebugText() {
         out += g_cpuDbg;
         out += g_latDbg;
     }
+    std::lock_guard<std::mutex> mkLock(g_mkDbgMx);
     if (!g_mkDbgLines.empty()) {   // 滑鼠鍵診斷 (設定：滑鼠鍵 (輸入方式) > 記錄按鍵事件)
         out += "mouse keys: recent key events\r\n";
         for (size_t i = 0; i < g_mkDbgLines.size(); ++i) out += "  " + g_mkDbgLines[i] + "\r\n";

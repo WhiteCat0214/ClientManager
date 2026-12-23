@@ -365,7 +365,6 @@ static void TmrSndCommand(HWND dlg, SetCtx* c, int set, int idx, int code) {
         break;
     }
     if (click || sel) {   // 音效設定有變：背景預熱新的檔案 / 語音，並預先準備好
-        TmrPrime();
         TmrWarm(i);
     }
 }

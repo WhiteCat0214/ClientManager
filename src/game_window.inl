@@ -626,6 +626,26 @@ static bool IsGameForeground(HWND fg) {
     return pid != 0 && pid == g_gamePid;
 }
 
+// 給輸入執行緒用：介面執行緒每次同步後複製一份遊戲視窗清單
+static std::mutex g_fgMx;
+static std::vector<HWND> g_fgWins;
+static DWORD g_fgPid = 0;
+
+static void GameFgPublish() {
+    std::lock_guard<std::mutex> lk(g_fgMx);
+    g_fgWins.clear();
+    for (auto it = g_wins.begin(); it != g_wins.end(); ++it) g_fgWins.push_back(it->first);
+    g_fgPid = g_gamePid;
+}
+
+static bool IsGameForegroundShared(HWND fg) {
+    if (!fg) return false;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(fg, &pid);
+    std::lock_guard<std::mutex> lk(g_fgMx);
+    return std::find(g_fgWins.begin(), g_fgWins.end(), fg) != g_fgWins.end() || (pid != 0 && pid == g_fgPid);
+}
+
 // 放掉本工具設定的滑鼠限制 (不處理計時器)
 static void ReleaseClipOnly() {
     if (!g_clipActive) return;
@@ -721,6 +741,7 @@ static void UpdateMouseClip() {
 }
 
 static void SyncWindows() {
+    struct FgPublish { ~FgPublish() { GameFgPublish(); } } fgPublish;
     ULONGLONG now = GetTickCount64();
     std::vector<DWORD> pids = GetClientPids();
     RememberClientInfo(pids);

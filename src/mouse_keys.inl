@@ -93,6 +93,12 @@ static void MkSaveMissing() {
     if (!IniHasS(L"Settings", L"MouseKeyDebug")) SaveInt(L"MouseKeyDebug", g_mk.debug ? 1 : 0);
 }
 
+// 以下的引擎 (攔截 / Raw Input / 計時器) 在輸入執行緒上執行，讀的是這份副本；g_mk 改完要呼叫 MkPublish
+static MkCfg g_mkRun = g_mk;
+static void MkPublish() {
+    InputCall([] { g_mkRun = g_mk; });
+}
+
 static HHOOK g_mkHook = NULL;
 static UINT_PTR g_mkTimer = 0;
 static bool g_mkDown[4] = { false, false, false, false };   // 目前按住的方向：上、下、左、右
@@ -127,22 +133,22 @@ static void MkReset() {
 // 這個按鍵是哪個方向 (0 上、1 下、2 左、3 右)；不是所選按鍵組的按鍵回傳 -1
 // ext = 「擴充」旗標；injected = 其他程式 / 遠端軟體模擬的按鍵
 static int MkDirOf(DWORD vk, bool ext, bool injected) {
-    if (g_mk.keySet == 1) {
+    if (g_mkRun.keySet == 1) {
         if (vk == 'W') return 0;
         if (vk == 'S') return 1;
         if (vk == 'A') return 2;
         if (vk == 'D') return 3;
         return -1;
     }
-    if (g_mk.keySet == 2) {
+    if (g_mkRun.keySet == 2) {
         if (vk == VK_NUMPAD8) return 0;
         if (vk == VK_NUMPAD2) return 1;
         if (vk == VK_NUMPAD4) return 2;
         if (vk == VK_NUMPAD6) return 3;
     }
     // 方向鍵：獨立的方向鍵有「擴充」旗標；NumLock 關閉時，右方數字鍵 8 2 4 6 會變成沒有擴充旗標的方向鍵
-    bool extOk = (ext == (g_mk.keySet != 2));
-    if (!extOk && injected && g_mk.looseExt && g_mk.keySet != 2) extOk = true;   // 部分遠端軟體送出的方向鍵沒有擴充旗標：模擬的按鍵不檢查
+    bool extOk = (ext == (g_mkRun.keySet != 2));
+    if (!extOk && injected && g_mkRun.looseExt && g_mkRun.keySet != 2) extOk = true;   // 部分遠端軟體送出的方向鍵沒有擴充旗標：模擬的按鍵不檢查
     if (extOk) {
         if (vk == VK_UP) return 0;
         if (vk == VK_DOWN) return 1;
@@ -162,16 +168,16 @@ static bool MkShouldPass() {
         GetWindowThreadProcessId(fg, &pid);
         if (pid == GetCurrentProcessId()) return true;
     }
-    if (g_mk.gameOnly && !IsGameForeground(fg)) return true;
+    if (g_mkRun.gameOnly && !IsGameForegroundShared(fg)) return true;
     return false;
 }
 
 // 長按超過門檻後經過 t 秒的速度 (像素 / 秒)。指數曲線的起始加速度與線性相同，之後越來越快
 static double MkSpeedAt(double t) {
-    double v0 = (double)g_mk.startSpeed, a = (double)g_mk.accel;
+    double v0 = (double)g_mkRun.startSpeed, a = (double)g_mkRun.accel;
     double v = v0 + a * t;
-    if (g_mk.curve == 1) v = v0 * std::exp(std::min(50.0, a * t / v0));
-    return std::min(v, (double)std::max(g_mk.maxSpeed, g_mk.startSpeed));
+    if (g_mkRun.curve == 1) v = v0 * std::exp(std::min(50.0, a * t / v0));
+    return std::min(v, (double)std::max(g_mkRun.maxSpeed, g_mkRun.startSpeed));
 }
 
 // 游標移動：0 = SetCursorPos (精準)；1 = SendInput 的絕對座標移動 (會產生真的滑鼠輸入事件，部分遠端軟體 / 遊戲才看得到)
@@ -179,7 +185,7 @@ static void MkMoveBy(int dx, int dy) {
     POINT p;
     if (!GetCursorPos(&p)) return;
     int nx = p.x + dx, ny = p.y + dy;
-    if (g_mk.moveMode == 1) {
+    if (g_mkRun.moveMode == 1) {
         int vx = GetSystemMetrics(SM_XVIRTUALSCREEN), vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
         int vw = GetSystemMetrics(SM_CXVIRTUALSCREEN), vh = GetSystemMetrics(SM_CYVIRTUALSCREEN);
         if (vw > 0 && vh > 0) {
@@ -208,7 +214,7 @@ static void CALLBACK MkTimerProc(HWND, UINT, UINT_PTR, DWORD) {
         return;
     }
     HWND fg = GetForegroundWindow();
-    if (!fg || (g_mk.gameOnly && !IsGameForeground(fg))) {   // 沒有前景視窗 = 在安全桌面 (UAC / Ctrl+Alt+Del)，收不到放開按鍵的事件，所以直接停止
+    if (!fg || (g_mkRun.gameOnly && !IsGameForegroundShared(fg))) {   // 沒有前景視窗 = 在安全桌面 (UAC / Ctrl+Alt+Del)，收不到放開按鍵的事件，所以直接停止
         MkReset();
         return;
     }
@@ -216,8 +222,8 @@ static void CALLBACK MkTimerProc(HWND, UINT, UINT_PTR, DWORD) {
     double dt = std::min(0.1, now - g_mkLast);
     g_mkLast = now;
     double heldMs = (now - g_mkHoldStart) * 1000.0;
-    if (heldMs < (double)g_mk.holdMs) return;   // 還在判定門檻內：只有按下時的 1 像素
-    double over = (heldMs - (double)g_mk.holdMs) / 1000.0;
+    if (heldMs < (double)g_mkRun.holdMs) return;   // 還在判定門檻內：只有按下時的 1 像素
+    double over = (heldMs - (double)g_mkRun.holdMs) / 1000.0;
     if (!g_mkMoving) {
         g_mkMoving = true;
         dt = std::min(dt, over);
@@ -226,9 +232,9 @@ static void CALLBACK MkTimerProc(HWND, UINT, UINT_PTR, DWORD) {
     int dy = (g_mkDown[1] ? 1 : 0) - (g_mkDown[0] ? 1 : 0);
     if (dx == 0 && dy == 0) return;
     double v = MkSpeedAt(over);
-    if (g_mk.mods) {   // 倍率套用在最後的速度上，所以 Ctrl 不受最大速度限制
-        if (GetAsyncKeyState(VK_SHIFT) & 0x8000) v *= g_mk.slowPct / 100.0;
-        else if (GetAsyncKeyState(VK_CONTROL) & 0x8000) v *= g_mk.fastPct / 100.0;
+    if (g_mkRun.mods) {   // 倍率套用在最後的速度上，所以 Ctrl 不受最大速度限制
+        if (GetAsyncKeyState(VK_SHIFT) & 0x8000) v *= g_mkRun.slowPct / 100.0;
+        else if (GetAsyncKeyState(VK_CONTROL) & 0x8000) v *= g_mkRun.fastPct / 100.0;
     }
     double len = std::sqrt((double)(dx * dx + dy * dy));   // 斜向時速度和單向相同
     g_mkAccX += dx / len * v * dt;
@@ -250,6 +256,7 @@ static void MkDbgLog(const char* src, DWORD vk, DWORD scan, bool ext, bool injec
     char b[200];
     snprintf(b, sizeof(b), "t=%llu %s vk=0x%02X scan=0x%02X ext=%d injected=%d %s -> %s", (unsigned long long)(GetTickCount64() % 1000000ULL), src, (unsigned)vk,
              (unsigned)scan, ext ? 1 : 0, injected ? 1 : 0, down ? "down" : "up", result);
+    std::lock_guard<std::mutex> lk(g_mkDbgMx);
     g_mkDbgLines.push_back(b);
     if (g_mkDbgLines.size() > 60) g_mkDbgLines.erase(g_mkDbgLines.begin(), g_mkDbgLines.begin() + (g_mkDbgLines.size() - 60));
 }
@@ -259,7 +266,7 @@ static bool MkKeyEvent(DWORD vk, DWORD scan, bool ext, bool injected, bool down,
     const char* why = "ignored: not a mouse key (key set / extended flag)";
     bool taken = false, repeat = false;
     int d = -1;
-    if (injected && !g_mk.acceptSim) {
+    if (injected && !g_mkRun.acceptSim) {
         why = "ignored: simulated key (option off)";
     } else {
         d = MkDirOf(vk, ext, injected);
@@ -298,7 +305,7 @@ static bool MkKeyEvent(DWORD vk, DWORD scan, bool ext, bool injected, bool down,
             }
         }
     }
-    if (g_mk.debug && !repeat && MkIsCandidateVk(vk)) MkDbgLog(src, vk, scan, ext, injected, down, why);
+    if (g_mkRun.debug && !repeat && MkIsCandidateVk(vk)) MkDbgLog(src, vk, scan, ext, injected, down, why);
     return taken;
 }
 
@@ -375,10 +382,10 @@ static void MkRawStop() {
 }
 
 // 把目前的設定套用：沒啟用就移除勾點 / Raw Input (不佔 CPU)；攔截模式用低階勾點，旁聽模式用 Raw Input
-static void MkSync() {
+static void MkSyncOnInput() {
     MkReset();
-    bool wantHook = g_mk.master && g_mk.intercept;
-    bool wantRaw = g_mk.master && !g_mk.intercept;
+    bool wantHook = g_mkRun.master && g_mkRun.intercept;
+    bool wantRaw = g_mkRun.master && !g_mkRun.intercept;
     if (wantHook) {
         if (!g_mkHook) g_mkHook = SetWindowsHookExW(WH_KEYBOARD_LL, MkKeyboardProc, g_hInst, 0);
     } else if (g_mkHook) {
@@ -389,13 +396,20 @@ static void MkSync() {
     else MkRawStop();
 }
 
+static void MkSync() {
+    MkPublish();
+    InputCall(MkSyncOnInput);
+}
+
 static void MkShutdown() {
-    MkReset();
-    if (g_mkHook) {
-        UnhookWindowsHookEx(g_mkHook);
-        g_mkHook = NULL;
-    }
-    MkRawStop();
+    InputCall([] {
+        MkReset();
+        if (g_mkHook) {
+            UnhookWindowsHookEx(g_mkHook);
+            g_mkHook = NULL;
+        }
+        MkRawStop();
+    });
 }
 
 // 設定視窗的頁面 (左側選單)
@@ -405,6 +419,7 @@ static const int kSpNavCount = SP_MKX;   // 左側分類清單的項目數
 #define WM_SD_MAGCHANGED (WM_APP + 14)   // 放大鏡：總開關在視窗外被變更 (選單)，重新載入此頁
 #define WM_SD_MKCHANGED (WM_APP + 15)   // 滑鼠鍵：總開關在視窗外被變更 (選單)，重新載入此頁
 #define WM_SD_TMRCHANGED (WM_APP + 13)   // 倒數/計時器：總開關等在視窗外被變更 (選單)，重新載入此頁
+#define WM_SD_MKPUB (WM_APP + 20)   // 滑鼠鍵：頁面的控制項處理完後，把設定交給輸入執行緒
 #define WM_SD_LANG (WM_APP + 19)   // 介面語言在視窗外被變更 (選單)，以新語言重新建立視窗
 #define WM_SD_IMGCHANGED (WM_APP + 11)   // 圖片置頂：圖片被拖曳 / 縮放 / 微調 (wp = 組別，-1 = 全部重新載入)
 
@@ -553,7 +568,10 @@ static bool ReadMonDlg(HWND dlg, OvSettings& s) {
 }
 
 static void ClearDebugText() {
-    g_mkDbgLines.clear();
+    {
+        std::lock_guard<std::mutex> lk(g_mkDbgMx);
+        g_mkDbgLines.clear();
+    }
     {
         std::lock_guard<std::mutex> lk(g_dbgMtx);
         g_cpuDbg.clear();

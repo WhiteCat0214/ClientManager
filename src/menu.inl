@@ -898,6 +898,14 @@ static void HandleCommand(int id) {
 }
 
 static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg == WM_IN_TMRHOVER) {   // 輸入執行緒：滑鼠在鎖定的計時器上
+        POINT p;
+        p.x = (LONG)(LONG_PTR)wp;
+        p.y = (LONG)lp;
+        TmrHoverAt(p, (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0);
+        return 0;
+    }
+    if (msg == WM_IN_MAGMID) return MagPickMiddle() ? 1 : 0;
     if (g_wmTaskbarCreated && msg == g_wmTaskbarCreated) {
         Shell_NotifyIconW(NIM_ADD, &g_nid);   // explorer 重啟後補回通知區域圖示
         ReleaseTaskbarList();                 // 舊的 COM 物件已失效，下一次偵測時重新建立並再次隱藏
@@ -944,8 +952,11 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         g_magDirty = true;
         TmrDisplayChange();
         return 0;
-    case MM_MCINOTIFY:
-        TmrOnMci(wp, lp);   // 倒數/計時器：音效檔播放結束 (循環播放時重新播放)
+    case WM_SND_DONE:       // 聲音執行緒：音效檔播放完畢
+        if (wp < (WPARAM)kTmrCount) g_tmrRun[wp].sndTest = false;
+        return 0;
+    case WM_SND_FAILED:     // 聲音執行緒：檔案無法播放
+        ShowToast(T(S_TMR_SND_FALLBACK));
         return 0;
     case WM_TMR_OPENSET:    // 計時器視窗的設定按鈕
         g_tmrSelReq = (int)wp;

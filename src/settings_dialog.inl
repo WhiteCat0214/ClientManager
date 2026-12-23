@@ -510,7 +510,11 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
             return TRUE;
         }
         break;
+    case WM_SD_MKPUB:
+        MkPublish();
+        return TRUE;
     case WM_COMMAND: {
+        PostMessageW(dlg, WM_SD_MKPUB, 0, 0);   // 這次操作處理完後，更新輸入執行緒用的滑鼠鍵設定
         int id = LOWORD(wp);
         int code = HIWORD(wp);
         if (c && ImgPageCommand(dlg, c, id, code)) return TRUE;   // 圖片置頂頁

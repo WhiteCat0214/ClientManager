@@ -824,9 +824,9 @@ static void MagPickEnter() {
 static LRESULT CALLBACK MagPickMouseHook(int code, WPARAM wp, LPARAM lp) {
     if (code == HC_ACTION) {
         if (wp == WM_MBUTTONDOWN) {
-            if (g_magPick || MagPickCanStart()) {
+            DWORD_PTR eat = 0;   // 能不能取色要問介面執行緒 (只有中鍵會走到這裡)
+            if (SendMessageTimeoutW(g_hWnd, WM_IN_MAGMID, 0, 0, SMTO_NORMAL, 200, &eat) && eat) {
                 g_magPickEatUp = true;
-                if (g_magHwnd) PostMessageW(g_magHwnd, WM_MAG_PICKTOGGLE, 0, 0);
                 return 1;
             }
         } else if (wp == WM_MBUTTONUP && g_magPickEatUp) {
@@ -837,14 +837,20 @@ static LRESULT CALLBACK MagPickMouseHook(int code, WPARAM wp, LPARAM lp) {
     return CallNextHookEx(NULL, code, wp, lp);
 }
 
+// 中鍵按下 (輸入執行緒詢問)：可以取色時切換取色模式，回傳 true = 吃掉這次按鍵
+static bool MagPickMiddle() {
+    if (!g_magPick && !MagPickCanStart()) return false;
+    if (g_magHwnd) PostMessageW(g_magHwnd, WM_MAG_PICKTOGGLE, 0, 0);
+    return true;
+}
+
 // 只有「放大鏡啟用 + 顯示座標與色碼 + 中鍵取色」時才安裝勾點，其餘時間不佔資源
 static void MagPickHookSync() {
     bool want = g_mag.master && g_mag.pick && g_mag.info && g_magHwnd;
     if (want) {
-        if (!g_magPickHook) g_magPickHook = SetWindowsHookExW(WH_MOUSE_LL, MagPickMouseHook, g_hInst, 0);
+        InputHook(&g_magPickHook, WH_MOUSE_LL, MagPickMouseHook, true);
     } else if (g_magPickHook) {
-        UnhookWindowsHookEx(g_magPickHook);
-        g_magPickHook = NULL;
+        InputHook(&g_magPickHook, WH_MOUSE_LL, MagPickMouseHook, false);
         g_magPickEatUp = false;
     }
 }
@@ -929,8 +935,7 @@ static bool MagEnsureWindow() {
 static void MagDestroy() {
     MagPickExit(false);
     if (g_magPickHook) {
-        UnhookWindowsHookEx(g_magPickHook);
-        g_magPickHook = NULL;
+        InputHook(&g_magPickHook, WH_MOUSE_LL, MagPickMouseHook, false);
     }
     g_magPickEatUp = false;
     MagInfoDestroy();

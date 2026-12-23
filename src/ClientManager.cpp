@@ -15,6 +15,7 @@
 #include <atomic>
 #include <set>
 #include <mutex>
+#include <functional>
 #include <algorithm>
 #include <cstring>
 #include <intrin.h>
@@ -319,6 +320,7 @@ static bool FileExists(const std::wstring& p) {
 #include "lang.inl"
 #include "timer_ids.inl"
 #include "core_config.inl"
+#include "input.inl"
 #include "stage.inl"
 #include "process.inl"
 #include "autostart.inl"
@@ -330,6 +332,7 @@ static bool FileExists(const std::wstring& p) {
 #include "image_pin.inl"
 #include "note.inl"
 #include "pin_windows.inl"
+#include "tmr_sound.inl"
 #include "timer.inl"
 #include "monitor_settings.inl"
 #include "magnifier.inl"
@@ -433,6 +436,8 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     MkLoadSettings();
     MirLoadSettings();
     DyeLoadSettings();
+    InputStart();        // 輸入攔截專用的執行緒 (input.inl)
+    SndThreadStart();   // 計時工具的聲音執行緒 (tmr_sound.inl)
     MkSync();
     SndDbgStart();       // 聲音除錯 (ini 的 SoundDebug=1 才會啟用)
 
@@ -520,6 +525,8 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     MagShutdown();
     TmrShutdown();
     ImgShutdown();
+    InputStop();
+    SndThreadStop();
     ReleaseMouseClip();                              // 結束本工具前先放掉滑鼠範圍限制
     if (g_menuTip) DestroyWindow(g_menuTip);
     if (g_toastTip) DestroyWindow(g_toastTip);
