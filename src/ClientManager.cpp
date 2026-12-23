@@ -46,6 +46,7 @@ using std::max;
 #include <audiopolicy.h>
 #include <endpointvolume.h>
 #include <cstdarg>
+#include <dwmapi.h>      // 畫面鏡像的 DWM thumbnail
 #include <taskschd.h>    // 開機自動啟動 (工作排程器)
 #include "version.h"
 
@@ -64,6 +65,7 @@ using std::max;
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "oleaut32.lib")
 #pragma comment(lib, "taskschd.lib")
+#pragma comment(lib, "dwmapi.lib")
 #pragma comment(lib, "ws2_32.lib")
 
 #ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION

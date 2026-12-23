@@ -2,8 +2,9 @@
 // 由 ClientManager.cpp 依序 #include 組成同一個編譯單元，不可單獨編譯，也不可任意調換 #include 的順序。
 // ===========================================================================
 //  畫面鏡像：把遊戲視窗客戶區裡的「來源區塊」即時複製到螢幕上的「目的位置」，最多 10 組
-//  * 擷取：GDI BitBlt (不含分層視窗：本工具所有疊加視窗都是分層視窗，所以不會被擷取到)；
-//    目的視窗另外用 SetWindowDisplayAffinity 排除在擷取之外 (目的視窗落在來源範圍內也不會無限鏡像)
+//  * 最近鄰 / 平滑：GDI BitBlt 擷取螢幕，蓋在來源上的視窗 (含本工具的疊加視窗) 可能一起被拍到；
+//    目的視窗會嘗試用 SetWindowDisplayAffinity 排除在擷取之外，但部分環境沒有作用
+//  * DWM：由系統把遊戲視窗的一塊合成到目的視窗，只有遊戲畫面
 //  * 繪製：GDI+ 縮放到逐像素 Alpha 的分層視窗 (UpdateLayeredWindow)，不透明度用 SourceConstantAlpha
 //  * 只有「總開關開啟 + 該組啟用 + 遊戲為前景」時才有計時器、擷取緩衝區與視窗，其餘時間不佔 CPU 與記憶體
 //  * 座標：來源以遊戲視窗「客戶區」(不含標題列與邊框) 左上角為原點；目的位置是螢幕絕對座標
@@ -28,6 +29,8 @@ static const int kMirFpsPresetCount = (int)(sizeof(kMirFpsPresets) / sizeof(kMir
 static const int kMirOpacityPresets[] = { 100, 90, 80, 70, 60, 50, 40, 30, 20, 10 };
 static const int kMirOpacityPresetCount = (int)(sizeof(kMirOpacityPresets) / sizeof(kMirOpacityPresets[0]));
 
+static const int kMirDwm = 2;
+
 struct MirCfg {
     bool enabled;
     std::wstring name;
@@ -36,7 +39,7 @@ struct MirCfg {
     int scaleMode;           // 視窗縮放時：0 = 固定像素，1 = 依比例
     int dx, dy;              // 目的端左上角 (螢幕絕對座標，不含邊框)
     int zoom100;             // 放大比例 x 100
-    int smooth;              // 0 = 最近鄰 (無模糊)，1 = 平滑
+    int smooth;              // 縮放演算法：0 = 最近鄰 (無模糊)，1 = 平滑，2 = DWM (系統合成的平滑縮放，kMirDwm)
     bool topmost, through, border, onlyChanged;
     int opacity;             // 5 ~ 100 (%)
     int fps;                 // 1 ~ 60
@@ -130,7 +133,7 @@ static void MirLoadSettings() {
         g.dx = IniIntS(s, L"DestX", g.dx, -100000, 100000);
         g.dy = IniIntS(s, L"DestY", g.dy, -100000, 100000);
         g.zoom100 = MirParseZoom(IniStrS(s, L"Zoom", 16).c_str(), 100);
-        g.smooth = IniIntS(s, L"Smooth", 0, 0, 1);
+        g.smooth = IniIntS(s, L"Smooth", 0, 0, 2);
         g.topmost = IniIntS(s, L"Topmost", 1, 0, 1) != 0;
         g.through = IniIntS(s, L"ClickThrough", 1, 0, 1) != 0;
         g.border = IniIntS(s, L"Border", 1, 0, 1) != 0;
@@ -256,8 +259,12 @@ struct MirRun {
     void* winBits;
     int winW, winH;
     double last;               // 上次更新的時間 (毫秒)
+    bool dwm;                  // 目的視窗是 DWM thumbnail 用的 (和自己繪製的視窗不能互換，切換演算法時重建)
+    HTHUMBNAIL thumb;
+    HWND thumbSrc;             // 註冊時的遊戲視窗
+    RECT thumbRect, thumbWin;  // 目前設定的來源範圍與視窗位置：沒變就不用更新
     MirRun() : hwnd(NULL), shown(false), affOk(false), dirty(true), havePrev(false), capDc(NULL), capDib(NULL), capOld(NULL), capBits(NULL),
-               capW(0), capH(0), winDc(NULL), winDib(NULL), winOld(NULL), winBits(NULL), winW(0), winH(0), last(0.0) {}
+               capW(0), capH(0), winDc(NULL), winDib(NULL), winOld(NULL), winBits(NULL), winW(0), winH(0), last(0.0), dwm(false), thumb(NULL), thumbSrc(NULL), thumbRect(), thumbWin() {}
 };
 
 static MirRun g_mirRun[kMirGroups];
@@ -364,6 +371,17 @@ static LRESULT CALLBACK MirProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_MOUSEACTIVATE:
         return MA_NOACTIVATE;
+    case WM_PAINT:
+        if (GetWindowLongPtrW(hwnd, GWLP_USERDATA) == kMirDwm) {   // DWM 模式：整個視窗塗邊框色，內部由 thumbnail 蓋住
+            PAINTSTRUCT ps;
+            HDC dc = BeginPaint(hwnd, &ps);
+            HBRUSH br = CreateSolidBrush(RGB(30, 30, 30));
+            FillRect(dc, &ps.rcPaint, br);
+            DeleteObject(br);
+            EndPaint(hwnd, &ps);
+            return 0;
+        }
+        break;
     }
     return DefWindowProcW(hwnd, msg, wp, lp);
 }
@@ -399,10 +417,13 @@ static bool MirEnsureWindow(int i) {
     HWND h = CreateWindowExW(ex, L"MabinogiClientManagerMirror", L"ClientManagerMirror", WS_POPUP, 0, 0, 1, 1, NULL, NULL, g_hInst, NULL);
     if (!h) return false;
     r.hwnd = h;
+    r.dwm = g.smooth == kMirDwm;
+    if (r.dwm) SetWindowLongPtrW(h, GWLP_USERDATA, kMirDwm);
     r.shown = false;
     r.dirty = true;
     r.havePrev = false;
-    r.affOk = MagSetAffinity(h);   // 排除在擷取之外 (不會鏡像到自己)
+    // DWM 視窗不能排除擷取 (設了之後畫面上看不到)；它的來源是遊戲視窗本身，不會鏡像到自己
+    r.affOk = r.dwm ? true : MagSetAffinity(h);   // 嘗試排除在擷取之外 (部分環境沒有作用)
     ExcludeFromPeek(h);
     return true;
 }
@@ -433,6 +454,11 @@ static void MirHideAll() {
 
 static void MirDestroyGroup(int i) {
     MirRun& r = g_mirRun[i];
+    if (r.thumb) {
+        DwmUnregisterThumbnail(r.thumb);
+        r.thumb = NULL;
+        r.thumbSrc = NULL;
+    }
     if (r.hwnd) {
         DestroyWindow(r.hwnd);
         r.hwnd = NULL;
@@ -508,15 +534,70 @@ static void MirRender(int i, const RECT& ideal, const RECT& vis) {
     if (!r.affOk) r.affOk = MagSetAffinity(r.hwnd);   // 建立視窗時可能失敗，之後再試一次
 }
 
-static void MirTickGroup(int i, POINT org, int cw, int ch, double now) {
+// DWM 模式：不擷取、不繪製，只告訴系統「把遊戲視窗的哪一塊放到目的視窗」；畫面更新由系統合成
+static void MirUpdateThumb(int i, HWND gh, const RECT& ideal, const RECT& vis) {
+    const MirCfg& g = g_mir[i];
+    MirRun& r = g_mirRun[i];
+    int dw, dh;
+    MirDestSize(g.sw, g.sh, g.zoom100, &dw, &dh);
+    int iw = std::max(1, (int)(ideal.right - ideal.left)), ih = std::max(1, (int)(ideal.bottom - ideal.top));
+    int rx = (int)floor((double)(vis.left - ideal.left) * dw / iw + 0.5);
+    int ry = (int)floor((double)(vis.top - ideal.top) * dh / ih + 0.5);
+    int rr = (int)floor((double)(vis.right - ideal.left) * dw / iw + 0.5);
+    int rb = (int)floor((double)(vis.bottom - ideal.top) * dh / ih + 0.5);
+    int b = g.border ? 1 : 0;
+    RECT win = { g.dx + rx - b, g.dy + ry - b, g.dx + std::max(rx + 1, rr) + b, g.dy + std::max(ry + 1, rb) + b };   // 只蓋住可見部分
+    if (r.thumb && r.thumbSrc != gh) {
+        DwmUnregisterThumbnail(r.thumb);
+        r.thumb = NULL;
+    }
+    bool fresh = !r.thumb;
+    if (fresh) {
+        if (FAILED(DwmRegisterThumbnail(r.hwnd, gh, &r.thumb))) {
+            r.thumb = NULL;
+            MirHideGroup(i);
+            return;
+        }
+        r.thumbSrc = gh;
+    }
+    if (!fresh && !r.dirty && r.shown && EqualRect(&r.thumbRect, &vis) && EqualRect(&r.thumbWin, &win)) return;
+    r.thumbRect = vis;
+    r.thumbWin = win;
+    r.dirty = false;
+    int ww = win.right - win.left, wh = win.bottom - win.top;
+    SetLayeredWindowAttributes(r.hwnd, 0, (BYTE)(std::max(5, std::min(100, g.opacity)) * 255 / 100), LWA_ALPHA);
+    SetWindowPos(r.hwnd, NULL, win.left, win.top, ww, wh, SWP_NOZORDER | SWP_NOACTIVATE);
+    DWM_THUMBNAIL_PROPERTIES p;
+    ZeroMemory(&p, sizeof(p));
+    p.dwFlags = DWM_TNP_RECTDESTINATION | DWM_TNP_RECTSOURCE | DWM_TNP_VISIBLE | DWM_TNP_SOURCECLIENTAREAONLY;
+    p.rcDestination.left = b;
+    p.rcDestination.top = b;
+    p.rcDestination.right = ww - b;
+    p.rcDestination.bottom = wh - b;
+    p.rcSource = vis;
+    p.fVisible = TRUE;
+    p.fSourceClientAreaOnly = TRUE;
+    DwmUpdateThumbnailProperties(r.thumb, &p);
+    InvalidateRect(r.hwnd, NULL, TRUE);
+    MirApplyStyle(i);
+    if (!r.shown) {
+        ShowWindow(r.hwnd, SW_SHOWNA);
+        SetWindowPos(r.hwnd, g.topmost ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        r.shown = true;
+    }
+}
+
+static void MirTickGroup(int i, HWND gh, POINT org, int cw, int ch, double now) {
     const MirCfg& g = g_mir[i];
     MirRun& r = g_mirRun[i];
     if (!g.enabled || (g_mirEditing && i == g_mirEditGroup)) {   // 編輯中的那一組由編輯框取代
         MirHideGroup(i);
         return;
     }
+    bool dwm = g.smooth == kMirDwm;
+    if (r.hwnd && r.dwm != dwm) MirDestroyGroup(i);
     if (!MirEnsureWindow(i)) return;
-    double interval = 1000.0 / (double)std::max(1, g.fps);
+    double interval = 1000.0 / (double)(dwm ? 10 : std::max(1, g.fps));   // DWM 只需要偶爾檢查遊戲視窗大小
     if (r.shown && !r.dirty && now - r.last < interval * 0.9) return;
     r.last = now;
     RECT ideal = MirIdealSrc(g, cw, ch);
@@ -528,6 +609,10 @@ static void MirTickGroup(int i, POINT org, int cw, int ch, double now) {
     RECT vis;
     if (!IntersectRect(&vis, &ideal, &cl)) {   // 來源完全在客戶區外
         MirHideGroup(i);
+        return;
+    }
+    if (dwm) {
+        MirUpdateThumb(i, gh, ideal, vis);
         return;
     }
     int vw = (int)(vis.right - vis.left), vh = (int)(vis.bottom - vis.top);
@@ -580,7 +665,7 @@ static void MirTick() {
         return;
     }
     double now = MirNowMs();
-    for (int i = 0; i < g_mirCount; ++i) MirTickGroup(i, org, cw, ch, now);
+    for (int i = 0; i < g_mirCount; ++i) MirTickGroup(i, gh, org, cw, ch, now);
 }
 
 static bool MirAnyEnabled() {
@@ -622,7 +707,7 @@ static void MirActivate() {
     if (!ImgEnsureGdip() || !MirEnsureCtl()) return;
     int maxFps = 1;
     for (int i = 0; i < g_mirCount; ++i) {
-        if (g_mir[i].enabled) maxFps = std::max(maxFps, g_mir[i].fps);
+        if (g_mir[i].enabled) maxFps = std::max(maxFps, g_mir[i].smooth == kMirDwm ? 10 : g_mir[i].fps);
     }
     if (maxFps > 30 && !g_mirPeriod) {   // 高更新率時才提高系統計時器精度 (否則 Windows 的計時器只有約 15 毫秒的解析度)
         timeBeginPeriod(1);

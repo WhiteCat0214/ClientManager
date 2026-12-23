@@ -60,6 +60,12 @@ static void MirPageLoadInfo(HWND dlg, SetCtx* c) {
     NoteFitLayout(dlg);
 }
 
+// DWM 由系統合成：更新率與「僅畫面變化時更新」沒有作用，停用
+static void MirPageEnableAlgo(HWND dlg, const MirCfg& g) {
+    EnableWindow(GetDlgItem(dlg, SD_R_FPS), g.smooth != kMirDwm);
+    EnableWindow(GetDlgItem(dlg, SD_R_ONLYCHG), g.smooth != kMirDwm);
+}
+
 static void MirPageLoad(HWND dlg, SetCtx* c, bool refillSel = true) {
     const MirCfg& g = MirPG(c);
     DlgSetChecked(dlg, SD_R_MASTER, g_mirMaster);
@@ -86,6 +92,7 @@ static void MirPageLoad(HWND dlg, SetCtx* c, bool refillSel = true) {
     wsprintfW(ob, L"%d fps", g.fps);
     ImgSetEditText(dlg, SD_R_FPS, ob);
     DlgSetChecked(dlg, SD_R_ONLYCHG, g.onlyChanged);
+    MirPageEnableAlgo(dlg, g);
     MirPageLoadInfo(dlg, c);
 }
 
@@ -207,7 +214,10 @@ static bool MirPageControl(HWND dlg, SetCtx* c, int id, int code) {
         }
         break;
     case SD_R_ALGO:
-        if (sel) g.smooth = ComboValue(dlg, id, g.smooth) == 1 ? 1 : 0;
+        if (sel) {
+            g.smooth = std::max(0, std::min(kMirDwm, ComboValue(dlg, id, g.smooth)));
+            MirPageEnableAlgo(dlg, g);
+        }
         break;
     case SD_R_OPACITY:
         if (sel) g.opacity = std::max(5, std::min(100, ComboValue(dlg, id, g.opacity)));
@@ -285,6 +295,7 @@ static void MirPageInit(HWND dlg, SetCtx* c) {
     ComboAdd(dlg, SD_R_SCALEMODE, T(S_MIR_SM_PROP), 1);
     ComboAdd(dlg, SD_R_ALGO, T(S_MAG_ALGO_NN), 0);
     ComboAdd(dlg, SD_R_ALGO, T(S_MAG_ALGO_SMOOTH), 1);
+    ComboAdd(dlg, SD_R_ALGO, T(S_MIR_ALGO_DWM), kMirDwm);
     for (int k = 0; k < kMirOpacityPresetCount; ++k) {
         wchar_t b[16];
         wsprintfW(b, L"%d%%", kMirOpacityPresets[k]);
