@@ -125,6 +125,15 @@ static void TestAutoStart() {
     CHECK(x.find(L"<UserId>PC\\user</UserId>") != std::wstring::npos);
 }
 
+static void TestGuard() {
+    DWORD pid = 0;
+    unsigned seq = 0;
+    CHECK(GuardParseArgs(L"\"C:\\x\\ClientManager.exe\" /guard 1234 2", &pid, &seq) && pid == 1234 && seq == 2);
+    CHECK(!GuardParseArgs(L"\"C:\\x\\ClientManager.exe\" /resume", &pid, &seq));
+    CHECK(!GuardParseArgs(L"ClientManager.exe /guard abc", &pid, &seq));
+    CHECK(GuardEventName(1234, 2) == L"Local\\MabinogiClientManager_Guard_1234_2");
+}
+
 int main() {
     wchar_t dir[MAX_PATH], path[MAX_PATH];
     GetTempPathW(MAX_PATH, dir);
@@ -137,6 +146,7 @@ int main() {
     TestImageStage();
     TestMirrorStage();
     TestAutoStart();
+    TestGuard();
     DeleteFileW(path);
     printf("%d checks, %d failed\n", g_total, g_fail);
     return g_fail ? 1 : 0;

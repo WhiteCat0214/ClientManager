@@ -324,6 +324,7 @@ static bool FileExists(const std::wstring& p) {
 #include "autostart.inl"
 #include "game_window.inl"
 #include "cpu_limit.inl"
+#include "guard.inl"
 #include "tray.inl"
 #include "monitor.inl"
 #include "image_pin.inl"
@@ -370,6 +371,14 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         g_D3dkmtGetPrio = (pfnD3dkmtGetPriority)GetProcAddress(hGdi, "D3DKMTGetProcessSchedulingPriorityClass");
     }
 
+    // 守護行程：ClientManager.exe /guard 主行程ID 序號 (由本程式自己啟動，見 guard.inl)
+    DWORD guardPid = 0;
+    unsigned guardSeq = 0;
+    if (GuardParseArgs(GetCommandLineW(), &guardPid, &guardSeq)) {
+        GuardRun(guardPid, guardSeq);
+        return 0;
+    }
+
     // 救援參數：ClientManager.exe /resume  只解除遊戲暫停後離開
     // 結束參數：ClientManager.exe /exit  要求正在執行的本工具正常結束 (讓它先還原遊戲的圖示、優先權與暫停狀態) 後離開；
     // 給 build.bat 重新建置前使用，避免強制終止造成遊戲狀態殘留
@@ -390,6 +399,8 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     if (wcsstr(GetCommandLineW(), L"/resume") != NULL) {
         ResumeAllClients();
         RecoverStaleIcons();   // 遊戲視窗若還留著藍色圖示也一併換回去
+        LoadSettings();
+        RecoverStalePriority();
         return 0;
     }
 
@@ -470,6 +481,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
 
     ResumeAllClients();   // 上次若被強制關閉，遊戲可能還停在暫停狀態
     RecoverStaleIcons();  // 以及還留著藍色圖示
+    RecoverStalePriority();   // 以及停在低優先權 / 節能模式
     InitialSync();
     SaveAllSettings();
     AutoStartRefresh();
@@ -482,6 +494,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     g_hook4 = SetWinEventHook(EVENT_SYSTEM_MENUSTART, EVENT_SYSTEM_MENUPOPUPSTART, NULL, WinEventProc, 0, 0, WINEVENT_OUTOFCONTEXT);
 
     g_engine = std::thread(EngineThread);
+    GuardSync();
     CreateOverlayWindow();
     ImgSyncAll();
     TmrSyncAll();

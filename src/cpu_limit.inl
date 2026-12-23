@@ -21,6 +21,7 @@ struct Target {
     HICON restBig, restSmall;   // 還原時使用的圖示 (原本沒有自己的圖示時，改用視窗類別的圖示)
     int oldGpu, oldIo;          // 限制前的 GPU 優先權 (0..5) / I/O 優先權 (0..3)，-1 = 未知
     bool blueBigOwned, blueSmallOwned;
+    HWND lowWnd;                // 記著「已降低優先權」屬性的視窗
 };
 
 static void WaitMs(double ms) {
@@ -92,6 +93,9 @@ static void WriteIoHint(HANDLE h, int v) {
     }
 }
 
+// 降低優先權時在遊戲視窗上做記號：本工具被強制結束後，靠它知道哪些遊戲要還原 (RecoverStalePriority)
+static const wchar_t* const kPropLowered = L"ClientManager.Lowered";
+
 // 限制生效時：CPU 優先權降為 Idle、GPU 優先權降為 Idle、I/O 優先權降為極低，並啟用節能模式
 static void LowerT(Target& t) {
     DWORD p = GetPriorityClass(t.h);
@@ -104,6 +108,10 @@ static void LowerT(Target& t) {
     SetEco(t.h, true);
     t.lowered = true;
     MarkLowered(t.pid, true);
+    if (t.wnd) {
+        SetPropW(t.wnd, kPropLowered, (HANDLE)1);
+        t.lowWnd = t.wnd;
+    }
 }
 
 // 解除限制：有設定值就還原成設定值，否則還原成限制前的值
@@ -121,6 +129,8 @@ static void RestoreT(Target& t) {
     t.oldGpu = -1;
     t.oldIo = -1;
     MarkLowered(t.pid, false);
+    if (t.lowWnd && IsWindow(t.lowWnd)) RemovePropW(t.lowWnd, kPropLowered);
+    t.lowWnd = NULL;
 }
 
 // 限制中若優先權被其他工具 (例如 Process Lasso) 改回去，再降低一次
@@ -157,15 +167,26 @@ static bool SetWndIcon(HWND w, WPARAM type, HICON ic) {
     return SendMessageTimeoutW(w, WM_SETICON, type, (LPARAM)ic, SMTO_ABORTIFHUNG | SMTO_BLOCK, 300, &res) != 0;
 }
 
+// 還原用：遊戲剛解除暫停時可能還沒開始處理訊息 (被系統判定沒有回應)，所以不用 SMTO_ABORTIFHUNG，等久一點並重試
+static bool SetWndIconRetry(HWND w, WPARAM type, HICON ic) {
+    for (int i = 0; i < 3; ++i) {
+        DWORD_PTR res = 0;
+        if (SendMessageTimeoutW(w, WM_SETICON, type, (LPARAM)ic, SMTO_BLOCK, 1500, &res)) return true;
+        Sleep(200);
+    }
+    return false;
+}
+
 static BOOL CALLBACK RecoverIconEnum(HWND w, LPARAM lp) {
     StaleIconCtx* c = (StaleIconCtx*)lp;
     if (!GetPropW(w, kPropIconBlue)) return TRUE;
     DWORD pid = 0;
     GetWindowThreadProcessId(w, &pid);
     if (std::find(c->pids.begin(), c->pids.end(), pid) == c->pids.end()) return TRUE;
-    SetWndIcon(w, ICON_BIG, (HICON)GetPropW(w, kPropIconBig));
-    SetWndIcon(w, ICON_SMALL, (HICON)GetPropW(w, kPropIconSmall));
-    ClearIconProps(w);
+    if (SetWndIconRetry(w, ICON_BIG, (HICON)GetPropW(w, kPropIconBig)) &&
+        SetWndIconRetry(w, ICON_SMALL, (HICON)GetPropW(w, kPropIconSmall))) {
+        ClearIconProps(w);   // 換不回去就留著記錄，下次再試
+    }
     return TRUE;
 }
 
@@ -217,8 +238,13 @@ static void SetClientIconBlue(Target& t, bool blue) {
     }
     if (t.iconBlue) return;
     if (!t.blueBig) {
-        t.origBig = QueryWndIcon(t.wnd, ICON_BIG);
-        t.origSmall = QueryWndIcon(t.wnd, ICON_SMALL);
+        if (GetPropW(t.wnd, kPropIconBlue)) {   // 上次沒換回去：目前的圖示是藍色的，原本的圖示以記錄為準
+            t.origBig = (HICON)GetPropW(t.wnd, kPropIconBig);
+            t.origSmall = (HICON)GetPropW(t.wnd, kPropIconSmall);
+        } else {
+            t.origBig = QueryWndIcon(t.wnd, ICON_BIG);
+            t.origSmall = QueryWndIcon(t.wnd, ICON_SMALL);
+        }
         HICON baseBig = t.origBig ? t.origBig : (HICON)GetClassLongPtrW(t.wnd, GCLP_HICON);
         HICON baseSmall = t.origSmall ? t.origSmall : (HICON)GetClassLongPtrW(t.wnd, GCLP_HICONSM);
         if (!baseBig) baseBig = baseSmall;
@@ -416,6 +442,36 @@ static void EngineThread() {
     ReleaseTargets(ts);
 }
 
+static BOOL CALLBACK RecoverPriorityEnum(HWND w, LPARAM lp) {
+    StaleIconCtx* c = (StaleIconCtx*)lp;
+    if (!GetPropW(w, kPropLowered)) return TRUE;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(w, &pid);
+    if (std::find(c->pids.begin(), c->pids.end(), pid) == c->pids.end()) return TRUE;
+    HANDLE h = OpenProcess(PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!h) return TRUE;
+    Target t;
+    ZeroMemory(&t, sizeof(t));
+    t.pid = pid;
+    t.h = h;
+    t.lowWnd = w;
+    t.oldPrio = NORMAL_PRIORITY_CLASS;   // 沒有設定值時還原成「一般」
+    t.oldGpu = 2;                        // GPU 一般
+    t.oldIo = 2;                         // I/O 一般
+    RestoreT(t);                         // 有設定值就用設定值；同時關閉節能模式
+    CloseHandle(h);
+    return TRUE;
+}
+
+// 上次若在限制中被強制結束，遊戲會停在低優先權與節能模式：還原。要先讀過設定
+static void RecoverStalePriority() {
+    StaleIconCtx c;
+    c.pids = GetClientPids();
+    if (c.pids.empty()) return;
+    EnablePrivilege(L"SeIncreaseBasePriorityPrivilege");   // 設定值是即時優先權 / 高 I/O 優先權時需要
+    EnumWindows(RecoverPriorityEnum, (LPARAM)&c);
+}
+
 // 保險：解除所有 Client.exe 的暫停 (多呼叫幾次以清掉殘留的暫停計數)
 static void ResumeAllClients() {
     if (!g_NtResume) return;
@@ -429,12 +485,15 @@ static void ResumeAllClients() {
     }
 }
 
+static void GuardStop();   // 守護行程 (guard.inl)
+
 static void ShutdownEngine() {
     if (g_run.exchange(false)) {
         WakeEngine();
         if (g_engine.joinable()) g_engine.join();
     }
     ResumeAllClients();
+    GuardStop();   // 暫停已解除，守護行程可以離開了
 }
 
 static LONG WINAPI CrashFilter(EXCEPTION_POINTERS*) {

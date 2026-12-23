@@ -913,6 +913,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_TIMER:
         if (wp == TIMER_SYNC) {
             SyncWindows();
+            GuardSync();
         } else if (wp == TIMER_REGRAY) {
             RegrayAllLocked();
             if (--g_regrayLeft <= 0) KillTimer(hwnd, TIMER_REGRAY);
