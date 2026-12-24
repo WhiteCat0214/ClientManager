@@ -759,21 +759,6 @@ static void ShowMenu(HWND hwnd) {
     AppendMenuW(m, MF_POPUP, (UINT_PTR)rs, T(S_M_RESTARTMENU));
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
 
-    HMENU dbl = CreatePopupMenu();
-    int da = g_dblAction;
-    AppendMenuW(dbl, MF_STRING | (da == 0 ? MF_CHECKED : 0), ID_DBL_BASE + 0, T(S_DBL_SETTINGS));
-    AppendMenuW(dbl, MF_STRING | (da == 1 ? MF_CHECKED : 0), ID_DBL_BASE + 1, T(S_M_TOGGLE));
-    AppendMenuW(dbl, MF_STRING | (da == 2 ? MF_CHECKED : 0), ID_DBL_BASE + 2, T(S_DBL_TASKBAR));
-    AppendMenuW(dbl, MF_STRING | (da == 3 ? MF_CHECKED : 0), ID_DBL_BASE + 3, T(S_DBL_CPU));
-    AppendMenuW(dbl, MF_STRING | (da == 4 ? MF_CHECKED : 0), ID_DBL_BASE + 4, T(S_DBL_MON));
-    AppendMenuW(dbl, MF_STRING | (da == 5 ? MF_CHECKED : 0), ID_DBL_BASE + 5, T(S_DBL_IMG));
-    AppendMenuW(dbl, MF_STRING | (da == 6 ? MF_CHECKED : 0), ID_DBL_BASE + 6, T(S_DBL_TMR));
-    AppendMenuW(dbl, MF_STRING | (da == 7 ? MF_CHECKED : 0), ID_DBL_BASE + 7, T(S_DBL_MAG));
-    AppendMenuW(dbl, MF_STRING | (da == 8 ? MF_CHECKED : 0), ID_DBL_BASE + 8, T(S_DBL_MK));
-    AppendMenuW(dbl, MF_STRING | (da == 9 ? MF_CHECKED : 0), ID_DBL_BASE + 9, T(S_DBL_MIR));
-    AppendMenuW(dbl, MF_STRING | (da == 10 ? MF_CHECKED : 0), ID_DBL_BASE + 10, T(S_DBL_DYE));
-    AppendMenuW(m, MF_POPUP, (UINT_PTR)dbl, T(S_M_DBLCLICK));
-
     HMENU lang = CreatePopupMenu();
     int sel = g_langSetting;
     AppendMenuW(lang, MF_STRING | (sel == UL_AUTO ? MF_CHECKED : 0), ID_LANG_BASE + UL_AUTO, T(S_L_AUTO));

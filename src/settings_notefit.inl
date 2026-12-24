@@ -12,10 +12,12 @@ struct NoteFit {
     WORD below;                          // 緊接在說明框下方的一行文字 (0 = 沒有)
     std::vector<NoteCtl> above;          // 有「實際數值」框的頁面：說明框以外的控制項 (一起重新排列)
     NoteCtl cBox, cText, cResBox, cResText, cBelow;
+    std::wstring pending;                // 還沒填入的說明文字 (建立控制項時先留空，第一次排版才填)
 };
 static std::vector<NoteFit> g_noteFits;
 static bool g_noteReady = false;
 static SetCtx* g_noteCtx = NULL;
+static std::wstring g_aboutPending;   // 「關於」頁還沒填入的說明文字
 
 static NoteCtl NoteCtlOf(HWND dlg, WORD id) {
     NoteCtl n;
@@ -65,6 +67,7 @@ static void NoteFitLayout(HWND dlg) {
     const int gap = NoteDluY(dlg, Lay::Gap);       // 框與框的間距 (與其他群組框相同)
     for (size_t i = 0; i < g_noteFits.size(); ++i) {
         NoteFit& f = g_noteFits[i];
+        if (f.page < 1000 && f.page != g_noteCtx->page) continue;   // 只排目前這一頁，其他頁切換過去時 (SelectPage) 才排
         int above = 0;   // 有「實際數值」框的頁面：排版後說明框上方內容的下緣
         if (f.resBox) {
             wchar_t buf[1024];
@@ -162,6 +165,10 @@ static void NoteFitLayout(HWND dlg) {
                 top = frameBottom + gap;
             }
         }
+        if (!f.pending.empty()) {   // 這個說明框第一次顯示
+            SetWindowTextW(f.cText.h, f.pending.c_str());
+            f.pending.clear();
+        }
         const int head = f.cText.r.top - f.cBox.r.top;
         const int room = NoteDluY(dlg, f.maxBottom) - top - head - pad;
         HWND h = f.cText.h;
@@ -179,6 +186,10 @@ static void NoteFitLayout(HWND dlg) {
         moved |= NotePlace(dlg, f.cBox, top, head + textH + pad);
         if (f.below) moved |= NotePlace(dlg, f.cBelow, top + head + textH + pad + gap, f.cBelow.r.bottom - f.cBelow.r.top);
         if (scroll) ShowScrollBar(h, SB_VERT, TRUE);
+    }
+    if (g_noteCtx->page == SP_ABOUT && !g_aboutPending.empty()) {
+        SetDlgItemTextW(dlg, AB_TEXT, g_aboutPending.c_str());
+        g_aboutPending.clear();
     }
     AboutTextFit(dlg);
     if (moved) RedrawWindow(dlg, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);

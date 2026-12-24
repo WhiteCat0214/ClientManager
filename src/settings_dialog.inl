@@ -758,9 +758,10 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         f.resBox = resBox;
         f.resText = resText;
         f.page = page;
+        f.pending = NoteBullets(text);
         g_noteFits.push_back(f);
         pg(page, BS_GROUPBOX, x, top, cx, bottom - top, f.box, BTN, T(S_NOTE_GROUP));
-        pg(page, ES_MULTILINE | ES_READONLY | WS_VSCROLL, x + 6, top + 12, cx - 10, bottom - top - 19, id, EDT, NoteBullets(text).c_str());
+        pg(page, ES_MULTILINE | ES_READONLY | WS_VSCROLL, x + 6, top + 12, cx - 10, bottom - top - 19, id, EDT, L"");
     };
 
     // 左側選單
@@ -1291,7 +1292,6 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
 
     // ---- 畫面鏡像 ----
     auto mir = [&](DWORD st, int x, int y, int cx, int cy, WORD id, WORD cls, const wchar_t* text) { pg(SP_MIR, st, x, y, cx, cy, id, cls, text); };
-    const DWORD COMBOEDIT = WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWN | CBS_AUTOHSCROLL;
     {
         using namespace Lay;
         const int rCtlX = 80;                   // 輸入欄位的 x (標籤欄寬 60)
@@ -1312,13 +1312,11 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         const int d2 = d1 + Row;                // 縮放
         const int d3 = d2 + Row;                // 縮放演算法
         const int d4 = d3 + Row;                // 不透明度
-        const int d5 = d4 + Row;                // 置頂 / 穿透 / 邊框
-        const int re3 = d5 + ChkH + BotPad;
-        const int rg4 = re3 + Gap;              // 群組框「更新」
-        const int u1 = rg4 + Top;               // 更新頻率
-        const int u2 = u1 + Row;                // 只在畫面有變化時更新
-        const int re4 = u2 + ChkH + BotPad;
-        const int rg5 = re4 + Gap;              // 群組框「實際數值」(高度依文字行數自動調整)
+        const int d5 = d4 + Row;                // 更新頻率
+        const int d6 = d5 + Row;                // 置頂 / 穿透 / 邊框
+        const int d7 = d6 + Row;                // 只在畫面有變化時更新
+        const int re3 = d7 + ChkH + BotPad;
+        const int rg5 = re3 + Gap;              // 群組框「實際數值」(高度依文字行數自動調整)
         const int resT = rg5 + Top;
         const int resH = 30;                    // 文字高度的初始值 (實際高度在 NoteFitLayout 依內容計算)
         const int re5 = resT + resH + BotPad;
@@ -1350,19 +1348,17 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         mir(SS_LEFT, InX + colW, d1 + LblDY, 12, LblH, NOID, STC, L"Y");
         mir(HEXEDIT_PLAIN, InX + colW + 16, d1, numW, ChkH, SD_R_DY, EDT, L"");
         mir(SS_LEFT, InX, d2 + LblDY, 62, LblH, NOID, STC, T(S_MAG_ZOOM));
-        mir(COMBOEDIT, rCtlX, d2, 60, 120, SD_R_ZOOM, CMB, L"");
+        mir(COMBO, rCtlX, d2, 60, 120, SD_R_ZOOM, CMB, L"");
         mir(SS_LEFT, InX, d3 + LblDY, 62, LblH, NOID, STC, T(S_MAG_ALGO));
         mir(COMBO, rCtlX, d3, 140, 60, SD_R_ALGO, CMB, L"");
         mir(SS_LEFT, InX, d4 + LblDY, 62, LblH, NOID, STC, T(S_IMG_OPACITY));
         mir(COMBO, rCtlX, d4, 60, 120, SD_R_OPACITY, CMB, L"");
-        mir(CHK, InX, d5, cw3, ChkH, SD_R_TOPMOST, BTN, T(S_MIR_TOPMOST));
-        mir(CHK, InX + cw3 + Gap, d5, cw3, ChkH, SD_R_THROUGH, BTN, T(S_MIR_THROUGH));
-        mir(CHK, InX + (cw3 + Gap) * 2, d5, InR - (InX + (cw3 + Gap) * 2), ChkH, SD_R_BORDER, BTN, T(S_MIR_BORDER));
-        mir(BS_GROUPBOX, PageX, rg4, PageW, re4 - rg4, NOID, BTN, T(S_MIR_G_UPD));
-        mir(SS_LEFT, InX, u1 + LblDY, 60, LblH, NOID, STC, T(S_MAG_FPS));
-        mir(COMBOEDIT, rCtlX, u1, 60, 120, SD_R_FPS, CMB, L"");
-        mir(SS_LEFT, rCtlX + 66, u1 + LblDY, 80, LblH, NOID, STC, L"(1 ~ 60)");
-        mir(CHK, InX, u2, InW, ChkH, SD_R_ONLYCHG, BTN, T(S_MIR_ONLYCHG));
+        mir(SS_LEFT, InX, d5 + LblDY, 62, LblH, NOID, STC, T(S_MAG_FPS));
+        mir(COMBO, rCtlX, d5, 60, 120, SD_R_FPS, CMB, L"");
+        mir(CHK, InX, d6, cw3, ChkH, SD_R_TOPMOST, BTN, T(S_MIR_TOPMOST));
+        mir(CHK, InX + cw3 + Gap, d6, cw3, ChkH, SD_R_THROUGH, BTN, T(S_MIR_THROUGH));
+        mir(CHK, InX + (cw3 + Gap) * 2, d6, InR - (InX + (cw3 + Gap) * 2), ChkH, SD_R_BORDER, BTN, T(S_MIR_BORDER));
+        mir(CHK, InX, d7, InW, ChkH, SD_R_ONLYCHG, BTN, T(S_MIR_ONLYCHG));
         mir(BS_GROUPBOX, PageX, rg5, PageW, re5 - rg5, SD_RES_MIR, BTN, T(S_MAG_G_RESULT));
         mir(SS_LEFT, InX, resT, InW, resH, SD_R_INFO, STC, L"");
         noteBox(SP_MIR, PageX, re5 + Gap, PageW, PageBottom, NOID, T(S_MIR_NOTE), SD_RES_MIR, SD_R_INFO);
@@ -1436,16 +1432,16 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         using namespace Lay;
         const int labW = Ctl2X - InX - 4;       // 標籤的寬
         const int og1 = PageTop;                // 群組框「其他」
-        const int oa1 = og1 + Top;              // 連點兩下圖示的動作
-        const int oa2 = oa1 + Row;              // 開機自動啟動
+        const int oa1 = og1 + Top;              // 開機自動啟動
+        const int oa2 = oa1 + Row;              // 連點兩下圖示的動作
         const int oe1 = oa2 + ChkH + BotPad;
         const int og2 = oe1 + Gap;              // 群組框「語言」
         const int ob1 = og2 + Top;              // 語言
         const int oe2 = ob1 + ChkH + BotPad;
         oth(BS_GROUPBOX, PageX, og1, PageW, oe1 - og1, NOID, BTN, T(S_CAT_OTHER));
-        oth(SS_LEFT, InX, oa1 + LblDY, labW, LblH, NOID, STC, T(S_M_DBLCLICK));
-        oth(COMBO, Ctl2X, oa1, InR - Ctl2X, 100, SD_O_DBL, CMB, L"");
-        oth(CHK, InX, oa2, InW, ChkH, SD_O_AUTOSTART, BTN, T(S_AUTOSTART));
+        oth(CHK, InX, oa1, InW, ChkH, SD_O_AUTOSTART, BTN, T(S_AUTOSTART));
+        oth(SS_LEFT, InX, oa2 + LblDY, labW, LblH, NOID, STC, T(S_M_DBLCLICK));
+        oth(COMBO, Ctl2X, oa2, InR - Ctl2X, 100, SD_O_DBL, CMB, L"");
         oth(BS_GROUPBOX, PageX, og2, PageW, oe2 - og2, NOID, BTN, T(S_M_LANG));
         oth(SS_LEFT, InX, ob1 + LblDY, labW, LblH, NOID, STC, T(S_M_LANG));
         oth(COMBO, Ctl2X, ob1, InR - Ctl2X, 100, SD_O_LANG, CMB, L"");
@@ -1473,7 +1469,8 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         abt(BS_GROUPBOX, PageX, ag1, PageW, ae1 - ag1, NOID, BTN, T(S_ABOUT_GROUP));
         abt(SS_LEFT, InX, aVer, InW, LblH, NOID, STC, verText.c_str());
         abt(SS_LEFT | SS_NOTIFY, InX, aLnk, 175, LblH, AB_LINK, STC, APP_URL_WSTR);   // 版本號下一行：GitHub 連結 (點了開啟網址)
-        abt(ES_MULTILINE | ES_READONLY | WS_VSCROLL, InX, aTxt, InW, txtH, AB_TEXT, EDT, aboutText.c_str());
+        abt(ES_MULTILINE | ES_READONLY | WS_VSCROLL, InX, aTxt, InW, txtH, AB_TEXT, EDT, L"");
+        g_aboutPending = aboutText;
         abt(BS_GROUPBOX, PageX, ag2, PageW, ae2 - ag2, NOID, BTN, T(S_MON_DEBUG));
         abt(LOGEDIT, InX, aLog, InW, logH, AB_LOG, EDT, L"");
         abt(BS_PUSHBUTTON | WS_TABSTOP, InX, aBtn, 50, BtnH, AB_COPY, BTN, T(S_DLG_COPY));

@@ -10,14 +10,6 @@ static MirCfg& MirPG(SetCtx* c) {
     return g_mir[c->mirSel];
 }
 
-static std::wstring MirComboSelText(HWND dlg, int id) {
-    LRESULT sel = SendDlgItemMessageW(dlg, id, CB_GETCURSEL, 0, 0);
-    wchar_t b[64];
-    b[0] = 0;
-    if (sel >= 0) SendDlgItemMessageW(dlg, id, CB_GETLBTEXT, (WPARAM)sel, (LPARAM)b);
-    return b;
-}
-
 static void MirPageFillSel(HWND dlg, SetCtx* c) {
     c->mirSel = std::max(0, std::min(g_mirCount - 1, c->mirSel));
     HWND cb = GetDlgItem(dlg, SD_R_SEL);
@@ -81,7 +73,7 @@ static void MirPageLoad(HWND dlg, SetCtx* c, bool refillSel = true) {
     ComboSelectValue(dlg, SD_R_SCALEMODE, g.scaleMode, L"?");
     ImgSetEditInt(dlg, SD_R_DX, g.dx, true);
     ImgSetEditInt(dlg, SD_R_DY, g.dy, true);
-    ImgSetEditText(dlg, SD_R_ZOOM, MirZoomText(g.zoom100) + L"x");
+    ComboSelectValue(dlg, SD_R_ZOOM, g.zoom100, MirZoomText(g.zoom100) + L"x");
     ComboSelectValue(dlg, SD_R_ALGO, g.smooth, L"?");
     wchar_t ob[32];
     wsprintfW(ob, L"%d%%", g.opacity);
@@ -90,7 +82,7 @@ static void MirPageLoad(HWND dlg, SetCtx* c, bool refillSel = true) {
     DlgSetChecked(dlg, SD_R_THROUGH, g.through);
     DlgSetChecked(dlg, SD_R_BORDER, g.border);
     wsprintfW(ob, L"%d fps", g.fps);
-    ImgSetEditText(dlg, SD_R_FPS, ob);
+    ComboSelectValue(dlg, SD_R_FPS, g.fps, ob);
     DlgSetChecked(dlg, SD_R_ONLYCHG, g.onlyChanged);
     MirPageEnableAlgo(dlg, g);
     MirPageLoadInfo(dlg, c);
@@ -121,15 +113,6 @@ static void MirPageApplyEdits(HWND dlg, SetCtx* c) {
     num(SD_R_SH, &g.sh, 1, 7680, false, true);
     num(SD_R_DX, &g.dx, -100000, 100000, true, false);
     num(SD_R_DY, &g.dy, -100000, 100000, true, false);
-    buf[0] = 0;
-    GetDlgItemTextW(dlg, SD_R_ZOOM, buf, 32);
-    g.zoom100 = MirParseZoom(buf, g.zoom100);
-    buf[0] = 0;
-    GetDlgItemTextW(dlg, SD_R_FPS, buf, 32);
-    {
-        int f = _wtoi(buf);
-        if (f >= 1) g.fps = std::min(60, f);
-    }
     if (srcChanged) {
         HWND gh = MirGameWindow();
         POINT org;
@@ -236,19 +219,12 @@ static bool MirPageControl(HWND dlg, SetCtx* c, int id, int code) {
         break;
     case SD_R_ZOOM:
         if (sel) {
-            g.zoom100 = MirParseZoom(MirComboSelText(dlg, id).c_str(), g.zoom100);
+            g.zoom100 = ComboValue(dlg, id, g.zoom100);
             MirPageLoadInfo(dlg, c);
-        } else if (code == CBN_KILLFOCUS) {
-            MirPageApplyEdits(dlg, c);
         }
         break;
     case SD_R_FPS:
-        if (sel) {
-            int f = _wtoi(MirComboSelText(dlg, id).c_str());
-            if (f >= 1) g.fps = std::min(60, f);
-        } else if (code == CBN_KILLFOCUS) {
-            MirPageApplyEdits(dlg, c);
-        }
+        if (sel) g.fps = std::max(1, std::min(60, ComboValue(dlg, id, g.fps)));
         break;
     default:   // 輸入欄位：離開欄位時套用
         if (code == EN_KILLFOCUS) MirPageApplyEdits(dlg, c);
@@ -301,11 +277,11 @@ static void MirPageInit(HWND dlg, SetCtx* c) {
         wsprintfW(b, L"%d%%", kMirOpacityPresets[k]);
         ComboAdd(dlg, SD_R_OPACITY, b, kMirOpacityPresets[k]);
     }
-    for (int k = 0; k < kMirZoomPresetCount; ++k) SendDlgItemMessageW(dlg, SD_R_ZOOM, CB_ADDSTRING, 0, (LPARAM)(MirZoomText(kMirZoomPresets[k]) + L"x").c_str());
+    for (int k = 0; k < kMirZoomPresetCount; ++k) ComboAdd(dlg, SD_R_ZOOM, (MirZoomText(kMirZoomPresets[k]) + L"x").c_str(), kMirZoomPresets[k]);
     for (int k = 0; k < kMirFpsPresetCount; ++k) {
         wchar_t b[24];
         wsprintfW(b, L"%d fps", kMirFpsPresets[k]);
-        SendDlgItemMessageW(dlg, SD_R_FPS, CB_ADDSTRING, 0, (LPARAM)b);
+        ComboAdd(dlg, SD_R_FPS, b, kMirFpsPresets[k]);
     }
     SendDlgItemMessageW(dlg, SD_R_NAME, EM_LIMITTEXT, 40, 0);
     SendDlgItemMessageW(dlg, SD_R_SX, EM_LIMITTEXT, 6, 0);
@@ -314,8 +290,6 @@ static void MirPageInit(HWND dlg, SetCtx* c) {
     SendDlgItemMessageW(dlg, SD_R_SH, EM_LIMITTEXT, 4, 0);
     SendDlgItemMessageW(dlg, SD_R_DX, EM_LIMITTEXT, 7, 0);
     SendDlgItemMessageW(dlg, SD_R_DY, EM_LIMITTEXT, 7, 0);
-    SendDlgItemMessageW(dlg, SD_R_ZOOM, CB_LIMITTEXT, 8, 0);
-    SendDlgItemMessageW(dlg, SD_R_FPS, CB_LIMITTEXT, 8, 0);
     MirPageLoad(dlg, c);
 }
 
