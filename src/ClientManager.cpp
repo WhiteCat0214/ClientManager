@@ -342,6 +342,8 @@ static bool FileExists(const std::wstring& p) {
 #include "mouse_keys.inl"
 #include "settings_layout.inl"
 #include "settings_core.inl"
+#include "settings_scroll.inl"
+#include "settings_check.inl"
 #include "settings_image.inl"
 #include "settings_notefit.inl"
 #include "settings_magnifier.inl"

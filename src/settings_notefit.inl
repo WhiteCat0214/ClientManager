@@ -61,6 +61,7 @@ static void AboutTextFit(HWND dlg) {
 
 static void NoteFitLayout(HWND dlg) {
     if (!g_noteReady) return;
+    SdScrollHold hold(true);
     bool moved = false;
     const int pad = NoteDluY(dlg, 7);   // 說明框：框內最後一個元件到下緣 (與上緣到第一個元件視覺上等距)
     const int rpad = NoteDluY(dlg, Lay::BotPad);   // 「實際數值」框：文字到下緣 (與其他群組框的底部留白相同)

@@ -133,6 +133,7 @@ static void NoteFitLayout(HWND dlg);
 
 static void ImgPageApplySource(HWND dlg, SetCtx* c) {
     if (c->page != SP_IMG) return;
+    SdScrollHold hold;
     int src = g_img[c->imgSel].source;
     bool note = (src == 4);
     static const int imgOnly[] = { SD_I_SCALE, SD_I_LSCALE, SD_I_KEEPRATIO, SD_I_FLIP, SD_I_ROT, SD_I_LROT, SD_I_GIFPAUSE, SD_I_GIFSPEED, SD_I_LGIF };

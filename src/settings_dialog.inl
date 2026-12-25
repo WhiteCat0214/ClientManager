@@ -2,6 +2,11 @@
 // 由 ClientManager.cpp 依序 #include 組成同一個編譯單元，不可單獨編譯，也不可任意調換 #include 的順序。
 static void SelectPage(HWND dlg, SetCtx* c, int page) {
     if (page < 0 || page >= SP_COUNT) page = 0;
+    SdScrollHold hold;
+    if (page != c->page) {   // 換頁時回到最上面
+        SdScrollStop();
+        g_sdScPos = 0;
+    }
     c->page = page;
     SendDlgItemMessageW(dlg, SD_NAV, LB_SETCURSEL, (WPARAM)(page == SP_MKX ? SP_MK : page), 0);   // 進階頁沒有自己的分類項目：維持「滑鼠鍵」反白
     for (size_t i = 0; i < c->pageOf.size(); ++i) {
@@ -199,7 +204,7 @@ static void SetupSettingsDlg(HWND dlg, SetCtx* c) {
     MkxPageInit(dlg);
     MirPageInit(dlg, c);
     // 關於：診斷記錄用等寬字型、連結用底線字型
-    c->font = CreateFontW(-MulDiv(9, OverlayDpi(), 72), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+    c->font = CreateFontW(-MulDiv(9, WindowDpi(dlg), 72), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
                           OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, FIXED_PITCH | FF_MODERN, L"Consolas");
     if (c->font) SendDlgItemMessageW(dlg, AB_LOG, WM_SETFONT, (WPARAM)c->font, TRUE);
     SendDlgItemMessageW(dlg, AB_TEXT, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, 0);   // 說明文字的左邊和上方的版本、連結對齊
@@ -281,7 +286,7 @@ static void SettingsApplyGearBadge(HWND dlg) {
     g_tbl3->SetOverlayIcon(dlg, g_gearIcon, title);
 }
 
-// 以新語言重新建立設定視窗 (保留位置、目前頁面、選擇的組別與尚未套用的內容)
+// 重新建立設定視窗：變更語言、顯示縮放或解析度改變時使用 (保留位置、目前頁面、選擇的組別與尚未套用的內容)
 static void SettingsReopen(HWND dlg, SetCtx* c) {
     RECT r;
     if (!IsIconic(dlg) && GetWindowRect(dlg, &r)) {
@@ -299,9 +304,9 @@ static void SettingsReopen(HWND dlg, SetCtx* c) {
     EndDialog(dlg, IDRETRY);
 }
 
-static void SettingsLangChanged(HWND dlg, SetCtx* c) {
-    // 開著子對話框 (選色、訊息框等) 或正在畫面上編輯時，等結束後再重新建立
-    if (!IsWindowVisible(dlg) || !IsWindowEnabled(dlg)) {
+static void SettingsRebuild(HWND dlg, SetCtx* c) {
+    // 開著子對話框 (選色、訊息框等)、正在畫面上編輯，或還按著滑鼠 (拖曳視窗中) 時，等結束後再重新建立
+    if (!IsWindowVisible(dlg) || !IsWindowEnabled(dlg) || GetAsyncKeyState(VK_LBUTTON) < 0) {
         SetTimer(dlg, TIMER_SD_LANG, 300, NULL);
         return;
     }
@@ -317,6 +322,7 @@ static void SettingsLangChanged(HWND dlg, SetCtx* c) {
 
 static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp) {
     SetCtx* c = (SetCtx*)GetWindowLongPtrW(dlg, GWLP_USERDATA);
+    if (SdScrollMsg(dlg, msg, wp, lp)) return TRUE;
     if (g_msgTaskbarBtn && msg == g_msgTaskbarBtn) {   // 工作列按鈕建立好了：疊上齒輪圖示
         SettingsApplyGearBadge(dlg);
         return TRUE;
@@ -368,6 +374,10 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         c = (SetCtx*)lp;
         SetWindowLongPtrW(dlg, GWLP_USERDATA, (LONG_PTR)c);
         g_setDlg = dlg;
+        g_sdReady = false;
+        // 先移到原本的位置 (換到不同縮放的螢幕時系統會先自動放大)，之後的排版才用正確的大小
+        if (c->hasPos) SetWindowPos(dlg, NULL, c->pos.x, c->pos.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+        SendDlgItemMessageW(dlg, SD_NAV, LB_SETITEMHEIGHT, 0, MulDiv(24, WindowDpi(dlg), 96));
         g_monDlgHwnd = dlg;
         {   // 工作列 / Alt+Tab / 標題列使用程式圖示 (和通知區域圖示同一個圖示檔，依大小各載入一次，共用的圖示不需要釋放)
             HICON big = g_iconNormal;   // 大圖示 (工作列 / Alt+Tab) 和通知區域用同一張 32x32 的圖，顏色才會一致 (圖示檔裡 48 / 64 的版本顏色比較深)
@@ -387,11 +397,17 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         g_gearTries = 0;
         SettingsApplyGearBadge(dlg);
         SetTimer(dlg, TIMER_SD_GEAR, 250, NULL);
-        if (c->hasPos) SetWindowPos(dlg, NULL, c->pos.x, c->pos.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+        SdCheckInit(dlg);
+        SdScrollFit(dlg, c);   // 螢幕放不下時改成可捲動
+        g_sdReady = true;
         return FALSE;   // 焦點已自行設定
     case WM_SD_LANG:
-        if (c) SettingsLangChanged(dlg, c);
+        if (c) SettingsRebuild(dlg, c);
         return TRUE;
+    case WM_DPICHANGED:      // 顯示縮放改變 (或拖到縮放不同的螢幕)
+    case WM_DISPLAYCHANGE:   // 解析度改變
+        if (c && g_sdReady) SetTimer(dlg, TIMER_SD_LANG, 300, NULL);   // 稍後整個重新排版
+        break;               // 系統的預設處理照常進行
     case WM_SD_SELPAGE:
         if (c) {
             SelectPage(dlg, c, (int)wp);
@@ -441,7 +457,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
     case WM_MEASUREITEM: {   // 左側選單：每一項的高度
         MEASUREITEMSTRUCT* mi = (MEASUREITEMSTRUCT*)lp;
         if (mi->CtlID != SD_NAV) break;
-        mi->itemHeight = (UINT)MulDiv(24, OverlayDpi(), 96);
+        mi->itemHeight = (UINT)MulDiv(24, WindowDpi(dlg), 96);
         return TRUE;
     }
     case WM_DRAWITEM: {   // 左側選單：選取項目用反白色，文字垂直置中
@@ -457,8 +473,8 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         SetBkMode(di->hDC, TRANSPARENT);
         SetTextColor(di->hDC, GetSysColor(sel ? COLOR_HIGHLIGHTTEXT : COLOR_WINDOWTEXT));
         RECT tr = di->rcItem;
-        tr.left += MulDiv(8, OverlayDpi(), 96);
-        tr.right -= MulDiv(4, OverlayDpi(), 96);
+        tr.left += MulDiv(8, WindowDpi(dlg), 96);
+        tr.right -= MulDiv(4, WindowDpi(dlg), 96);
         DrawTextW(di->hDC, txt, -1, &tr, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_NOPREFIX | DT_END_ELLIPSIS);
         if (old) SelectObject(di->hDC, old);
         // 左側選單不畫鍵盤焦點框 (選取的項目已經用反白顯示)
@@ -470,8 +486,8 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
             if (++g_gearTries >= 12) KillTimer(dlg, TIMER_SD_GEAR);
             return TRUE;
         }
-        if (wp == TIMER_SD_LANG) {   // 等子對話框結束後套用新語言
-            if (c) SettingsLangChanged(dlg, c);
+        if (wp == TIMER_SD_LANG) {   // 重新建立視窗 (新語言 / 新縮放)
+            if (c) SettingsRebuild(dlg, c);
             return TRUE;
         }
         if (c && c->page == SP_ABOUT) UpdateAboutLog(dlg, c);
@@ -517,6 +533,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         PostMessageW(dlg, WM_SD_MKPUB, 0, 0);   // 這次操作處理完後，更新輸入執行緒用的滑鼠鍵設定
         int id = LOWORD(wp);
         int code = HIWORD(wp);
+        if (lp && (code == CBN_CLOSEUP || code == CBN_SELCHANGE)) InvalidateRect((HWND)lp, NULL, FALSE);   // 清單收合後重畫箭頭
         if (c && ImgPageCommand(dlg, c, id, code)) return TRUE;   // 圖片置頂頁
         if (c && TmrPageCommand(dlg, c, id, code)) return TRUE;   // 倒數/計時器頁
         if (c && MagPageCommand(dlg, c, id, code)) return TRUE;   // 放大鏡頁
@@ -639,6 +656,8 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         break;
     }
     case WM_DESTROY:
+        g_sdReady = false;
+        SdScrollEnd();
         KillTimer(dlg, TIMER_SD_LOG);
         if (c) {
             for (int i = 0; i < 3; ++i) {

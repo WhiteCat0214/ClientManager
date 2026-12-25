@@ -14,7 +14,7 @@ enum {   // 主視窗 g_hWnd
     TIMER_TMRHOVER = 22,     // 計時工具：鎖定位置時的滑鼠偵測
     TIMER_NOTEHOVER = 23     // 文字便利貼：鎖定時的滑鼠偵測
 };
-enum { TIMER_SD_LOG = 1, TIMER_SD_GEAR = 2, TIMER_SD_LANG = 3 };            // 設定視窗
+enum { TIMER_SD_LOG = 1, TIMER_SD_GEAR = 2, TIMER_SD_LANG = 3, TIMER_SD_SCROLL = 4 };            // 設定視窗
 enum { TIMER_DYE_TOPMOST = 1, TIMER_DYE_TIP = 2, TIMER_DYE_BADGE = 3 };     // 染色小幫手視窗
 enum { TIMER_DYEEDIT_REDRAW = 1 };                                          // 染色小幫手的座標編輯
 enum { TIMER_MAG_FRAME = 1, TIMER_MAG_PICKTIP = 2 };                        // 放大鏡 (畫面 / 「已複製」提示)

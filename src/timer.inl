@@ -2405,6 +2405,12 @@ static void TmrTabsRegion(HWND hwnd, TmrTabs* d) {
         CombineRgn(rg, rg, p, RGN_OR);
         DeleteObject(p);
     }
+    const INT_PTR top = (INT_PTR)GetPropW(hwnd, L"SdTop"), bot = (INT_PTR)GetPropW(hwnd, L"SdBot");   // 設定視窗捲動時的可見範圍 (值 + 1；沒有設定 = 0)
+    if (top && bot) {
+        HRGN v = CreateRectRgn(0, (int)top - 1, W, (int)bot - 1);
+        CombineRgn(rg, rg, v, RGN_AND);
+        DeleteObject(v);
+    }
     SetWindowRgn(hwnd, rg, TRUE);   // 區域交給系統管理，不需要自己釋放
 }
 
