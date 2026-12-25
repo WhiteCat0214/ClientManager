@@ -10,11 +10,13 @@ GitHub：<https://github.com/WhiteCat0214/ClientManager>
 
 這是一套專為瑪奇 (Mabinogi) 設計的小工具集合，把原本需要分別下載、各自執行的多個小程式整合在同一個常駐程式中，省去逐一下載與管理的麻煩。
 
-本程式以 Vibe coding 的方式開發：由作者提出需求、實機測試並回報問題，程式碼由 Claude Code 免費版 (Sonnet 5.5, 在v1.3.0之後改為Sonnet 5.6) 撰寫。
+本程式以 Vibe coding 的方式開發：由作者提出需求、實機測試並回報問題，程式碼由 Claude Code 免費版 (Sonnet 5.5), 在v1.3.0之後改為 Sonnet 5.6 撰寫。
 
 設計上以效率與節能為主軸，盡量不佔用過高的記憶體與CPU，避免影響遊戲本身的效能；沒有啟用的功能不會執行，遊戲未啟動時幾乎不做任何事。
 
-程式是原生的 Windows 應用程式 (C++)，只針對 `Client.exe` 運作並常駐於通知區域，不需要另外安裝 Visual C++ 執行階段；設定存放在同一個資料夾的 `ClientManager.ini`，介面支援繁體中文、简体中文、English、日本語、한국어。
+程式是原生的 Windows 應用程式 (C++)，只針對 `Client.exe` 運作並常駐於通知區域，不需要另外安裝 Visual C++ 執行階段。
+
+設定存放在同一個資料夾的 `ClientManager.ini`，介面支援繁體中文、简体中文、English、日本語、한국어。
 
 ## 主要功能
 
