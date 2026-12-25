@@ -5,8 +5,6 @@
 //  上方：全域開關與計時器選擇；下方用標籤頁分成「基本」「預先提醒」「結束通知」「結束音效」
 //  音效設定有兩組 (結束音效、預先提醒音效)，各自獨立，控制項的編號為 TSND(組別, 項目)
 // ---------------------------------------------------------------------------
-static const int kTmrMsgSizes[] = { 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 64, 72 };
-static const int kTmrMsgSizeCount = (int)(sizeof(kTmrMsgSizes) / sizeof(kTmrMsgSizes[0]));
 static const int kTmrRateText[8] = { S_TMR_RATE_N2, S_TMR_RATE_N1, S_TMR_RATE_0, S_TMR_RATE_1, S_TMR_RATE_2, S_TMR_RATE_3, S_TMR_RATE_4, S_TMR_RATE_5 };   // 語速 -2 ~ 5
 
 static void SelectPage(HWND dlg, SetCtx* c, int page);
@@ -440,9 +438,11 @@ static bool TmrPageCommand(HWND dlg, SetCtx* c, int id, int code) {
     case SD_T_AS:
         if (sel) {
             int v = ComboValue(dlg, id, 0);
+            if (v == (id == SD_T_AH ? g.alarmH : id == SD_T_AM ? g.alarmM : g.alarmS)) break;
             if (id == SD_T_AH) g.alarmH = std::max(0, std::min(23, v));
             else if (id == SD_T_AM) g.alarmM = std::max(0, std::min(59, v));
             else g.alarmS = std::max(0, std::min(59, v));
+            TmrAlarmTimeChanged(i);
             TmrSaveAll(i);
             TmrAlarmRearm(i, true);
             TmrSync(i);
@@ -456,11 +456,13 @@ static bool TmrPageCommand(HWND dlg, SetCtx* c, int id, int code) {
         }
         break;
     case SD_T_AREP:
-        if (sel) {
+        if (sel && ComboValue(dlg, id, g.alarmRepeat) != g.alarmRepeat) {
             g.alarmRepeat = ComboValue(dlg, id, g.alarmRepeat);
             if (g.alarmRepeat == 1 && g.alarmDays == 0) g.alarmDays = 0x7F;   // 指定星期但一天都沒勾：預設每天
+            TmrAlarmTimeChanged(i);
             TmrSaveAll(i);
             TmrAlarmRearm(i, true);
+            TmrSync(i);
             TmrPageLoad(dlg, c);
         }
         break;
@@ -583,8 +585,10 @@ static bool TmrPageCommand(HWND dlg, SetCtx* c, int id, int code) {
                 int bit = 1 << (id - SD_T_AD0);
                 if (DlgChecked(dlg, id)) g.alarmDays |= bit;
                 else g.alarmDays &= ~bit;
+                TmrAlarmTimeChanged(i);
                 TmrSaveAll(i);
                 TmrAlarmRearm(i, true);
+                TmrSync(i);
             }
         } else if (id >= SD_T_PRE0 && id <= SD_T_PRE4) {   // 預設時間：一鍵套用
             if (click) {
@@ -633,7 +637,7 @@ static void TmrPageInit(HWND dlg, SetCtx* c) {
         for (std::set<std::wstring>::const_iterator it = faces.begin(); it != faces.end(); ++it)
             SendDlgItemMessageW(dlg, SD_T_MFACE, CB_ADDSTRING, 0, (LPARAM)it->c_str());
     }
-    for (int k = 0; k < kTmrMsgSizeCount; ++k) ComboAdd(dlg, SD_T_MSIZE, ComboLabel(0, kTmrMsgSizes[k]).c_str(), kTmrMsgSizes[k]);
+    for (int k = 0; k < kOvFontCount; ++k) ComboAdd(dlg, SD_T_MSIZE, ComboLabel(0, kOvFontSizes[k]).c_str(), kOvFontSizes[k]);
     ComboAdd(dlg, SD_T_MOL, T(S_TMR_OL_NONE), 0);
     ComboAdd(dlg, SD_T_MOL, T(S_TMR_OL_THIN), 1);
     ComboAdd(dlg, SD_T_MOL, T(S_TMR_OL_THICK), 2);

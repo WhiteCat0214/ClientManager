@@ -12,7 +12,7 @@ static const int kMagMinRange = 10, kMagMaxRange = 200;
 static const int kMagMinZoom10 = 15, kMagMaxZoom10 = 160;   // 倍率以 10 倍的整數儲存：1.5x ~ 16x
 static const int kMagZoomPresets[] = { 15, 20, 25, 30, 40, 50, 60, 80, 100, 120, 160 };
 static const int kMagZoomPresetCount = (int)(sizeof(kMagZoomPresets) / sizeof(kMagZoomPresets[0]));
-static const int kMagFpsPresets[] = { 15, 30, 60 };
+static const int kMagFpsPresets[] = { 5, 10, 15, 30, 60 };
 static const int kMagFpsPresetCount = (int)(sizeof(kMagFpsPresets) / sizeof(kMagFpsPresets[0]));
 
 struct MagCfg {

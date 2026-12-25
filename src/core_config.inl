@@ -493,7 +493,7 @@ static void LoadOverlaySettings() {
     g_ovLocked = IniBool(L"OvLocked", 0);
     g_ovLockNoBg = IniBool(L"OvLockNoBg", 1);
     g_ovIntervalMs = IniInt(L"OvInterval", 1000, 250, 5000);
-    g_ovFontSize = IniInt(L"OvFontSize", 14, 8, 48);
+    g_ovFontSize = IniInt(L"OvFontSize", 14, 8, 72);
     g_ovOpacity = IniInt(L"OvOpacity", 100, 20, 100);
     g_ovTextColor = IniColor(L"OvTextColor", 0xFFFFFF);
     g_ovOutlineColor = IniColor(L"OvOutlineColor", 0x000000);

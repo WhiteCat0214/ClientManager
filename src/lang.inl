@@ -391,7 +391,6 @@ enum StrId {
     S_MIR_SM_FIXED,
     S_MIR_SM_PROP,
     S_MIR_EDIT,
-    S_MIR_TOPMOST,
     S_MIR_THROUGH,
     S_MIR_BORDER,
     S_MIR_ONLYCHG,
@@ -589,7 +588,7 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"實心圖示", L"实心图标", L"Solid icon", L"塗りつぶしアイコン", L"채운 아이콘" },   // MON_LS_SOLID
     { L"空心圖示", L"空心图标", L"Outline icon", L"輪郭アイコン", L"윤곽 아이콘" },   // MON_LS_HOLLOW
     { L"外觀", L"外观", L"Appearance", L"外観", L"모양" },   // MON_STYLE
-    { L"字體大小", L"字体大小", L"Font size", L"フォントサイズ", L"글꼴 크기" },   // MON_FONTSIZE
+    { L"文字大小", L"文字大小", L"Font size", L"フォントサイズ", L"글꼴 크기" },   // MON_FONTSIZE
     { L"不透明度", L"不透明度", L"Opacity", L"不透明度", L"불투명도" },   // MON_OPACITY
     { L"鎖定時無背景", L"锁定时无背景", L"No background when locked", L"固定時は背景なし", L"고정 시 배경 없음" },   // MON_LOCKNOBG
     { L"重置位置", L"重置位置", L"Reset position", L"位置をリセット", L"위치 초기화" },   // MON_RESETPOS
@@ -598,7 +597,7 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"取消", L"取消", L"Cancel", L"キャンセル", L"취소" },   // DLG_CANCEL
     { L"設定", L"设置", L"Settings", L"設定", L"설정" },   // SET_TITLE
     { L"套用", L"应用", L"Apply", L"適用", L"적용" },   // DLG_APPLY
-    { L"字體顏色", L"字体颜色", L"Text color", L"文字の色", L"글꼴 색" },   // LBL_TEXTCOLOR
+    { L"文字顏色", L"文字颜色", L"Text color", L"文字の色", L"글꼴 색" },   // LBL_TEXTCOLOR
     { L"文字外框顏色", L"文字外框颜色", L"Text outline color", L"文字の縁取りの色", L"글자 외곽선 색" },   // LBL_OUTLINECOLOR
     { L"背景顏色", L"背景颜色", L"Background color", L"背景色", L"배경색" },   // LBL_BGCOLOR
     { L"只在遊戲前景時顯示 (僅在設定視窗關閉後生效)", L"仅在游戏前台时显示 (仅在设置窗口关闭后生效)", L"Show only when the game is in the foreground (takes effect after this window is closed)", L"ゲームが前面のときのみ表示 (この画面を閉じた後に有効)", L"게임이 전면일 때만 표시 (이 창을 닫은 후 적용)" },   // MON_FGONLY_DLG
@@ -711,7 +710,7 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"背景顏色", L"背景颜色", L"Background", L"背景色", L"배경색" },   // NOTE_BG
     { L"文字顏色", L"文字颜色", L"Text color", L"文字色", L"글자색" },   // NOTE_FG
     { L"字型", L"字体", L"Font", L"フォント", L"글꼴" },   // NOTE_FONT
-    { L"大小", L"大小", L"Size", L"サイズ", L"크기" },   // NOTE_FSIZE
+    { L"文字大小", L"文字大小", L"Font size", L"文字サイズ", L"글꼴 크기" },   // NOTE_FSIZE
     { L"自動換行", L"自动换行", L"Wrap text", L"折り返し", L"자동 줄바꿈" },   // NOTE_WRAP
     { L"邊框", L"边框", L"Border", L"枠", L"테두리" },   // NOTE_BORDER
     { L"粗細", L"粗细", L"Width", L"太さ", L"두께" },   // NOTE_BWIDTH
@@ -763,7 +762,7 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"重複次數 (0 = 無限)", L"重复次数 (0 = 无限)", L"Repeat count (0 = infinite)", L"繰り返し回数 (0 = 無制限)", L"반복 횟수 (0 = 무한)" },   // TMR_REPEAT
     { L"每次結束都通知", L"每次结束都通知", L"Notify at the end of every cycle", L"毎回の終了時に通知", L"매 주기 종료 시 알림" },   // TMR_NOTIFYEACH
     { L"預先提醒：剩餘幾秒時提示 (0 = 關閉)", L"预先提醒：剩余几秒时提示 (0 = 关闭)", L"Pre-alert: when this many seconds are left (0 = off)", L"事前通知：残り何秒で通知 (0 = オフ)", L"사전 알림: 남은 초 (0 = 끔)" },   // TMR_PRESEC
-    { L"字體大小", L"字体大小", L"Font size", L"文字サイズ", L"글꼴 크기" },   // TMR_FONT
+    { L"文字大小", L"文字大小", L"Font size", L"文字サイズ", L"글꼴 크기" },   // TMR_FONT
     { L"計時開始後微型化 (只顯示時間) 並滑鼠穿透", L"开始计时后微型化 (只显示时间) 并鼠标穿透", L"Shrink to time only and click-through while running", L"計測開始後は時間のみ表示し、マウスを透過", L"시작 후 시간만 표시하고 마우스 통과" },   // TMR_MINI
     { L"微型化期間，可從選單「恢復計時器互動」，或按住 Ctrl 暫時恢復操作。", L"微型化期间，可从菜单「恢复计时器交互」，或按住 Ctrl 暂时恢复操作。", L"While in mini mode, use the menu item \"Restore timer interaction\", or hold Ctrl to interact temporarily.", L"ミニ表示中は、メニューの「タイマーの操作を戻す」を使うか、Ctrl キーを押している間だけ操作できます。", L"미니 모드 중에는 메뉴의 '타이머 조작 복원'을 사용하거나 Ctrl 키를 누르는 동안 조작할 수 있습니다." },   // TMR_MININOTE
     { L"基本", L"基本", L"Basic", L"基本", L"기본" },   // TMR_TAB_BASIC
@@ -775,7 +774,7 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"自訂螢幕位置", L"自定义屏幕位置", L"Custom screen position", L"画面上の任意の位置", L"화면의 지정 위치" },   // TMR_POS_CUSTOM
     { L"重置位置", L"重置位置", L"Reset position", L"位置をリセット", L"위치 초기화" },   // TMR_POS_RESET
     { L"字型", L"字体", L"Font", L"フォント", L"글꼴" },   // TMR_M_FACE
-    { L"字體大小", L"字体大小", L"Font size", L"文字サイズ", L"글꼴 크기" },   // TMR_M_SIZE
+    { L"文字大小", L"文字大小", L"Font size", L"文字サイズ", L"글꼴 크기" },   // TMR_M_SIZE
     { L"文字顏色", L"文字颜色", L"Text color", L"文字色", L"글자 색" },   // TMR_M_TEXTC
     { L"文字外框", L"文字外框", L"Outline", L"縁取り", L"글자 테두리" },   // TMR_M_OUTLINE
     { L"無", L"无", L"None", L"なし", L"없음" },   // TMR_OL_NONE
@@ -902,7 +901,6 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"固定像素", L"固定像素", L"Fixed pixels", L"固定ピクセル", L"고정 픽셀" },   // MIR_SM_FIXED
     { L"依比例", L"按比例", L"Proportional", L"比率に合わせる", L"비율에 맞춤" },   // MIR_SM_PROP
     { L"在畫面上編輯...", L"在画面上编辑...", L"Edit on screen...", L"画面上で編集...", L"화면에서 편집..." },   // MIR_EDIT
-    { L"置頂", L"置顶", L"Always on top", L"最前面", L"항상 위" },   // MIR_TOPMOST
     { L"滑鼠穿透", L"鼠标穿透", L"Click-through", L"クリック透過", L"클릭 통과" },   // MIR_THROUGH
     { L"深色邊框", L"深色边框", L"Dark border", L"濃い枠線", L"어두운 테두리" },   // MIR_BORDER
     { L"僅畫面有變化時才更新 (省資源)", L"仅画面有变化时才刷新 (省资源)", L"Update only when the picture changes (saves resources)", L"画面が変化したときのみ更新 (省リソース)", L"화면이 바뀔 때만 업데이트 (리소스 절약)" },   // MIR_ONLYCHG

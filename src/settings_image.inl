@@ -157,36 +157,45 @@ static void ImgPageApplySource(HWND dlg, SetCtx* c) {
     SetDlgItemTextW(dlg, SD_I_RESETSIZE, note ? T(S_NOTE_RESETSIZE) : T(S_IMG_RESETSIZE));
     // 圖片與便利貼共用的控制項，位置不同 (便利貼多了文字 / 背景 / 邊框，層級與重設往下排)；單位是對話框單位，第 k 列的 y 是 Lay::ImgRow(k)。
     // x 要加上頁面內容的位移 86 (見建立控制項處的 OX)
-    struct Mv { int id, x, w, h, yImg, yNote; };
+    struct Mv { int id, h, x, w, y, xNote, wNote, yNote; };
+    const int aW = Lay::ImgColR - 80, noteW = 130 + 14 - 80;
     const Mv mv[] = {
-        { SD_I_LZ, Lay::InX, 52, Lay::ChkH, Lay::ImgRow(9), Lay::ImgRow(12) },
-        { SD_I_Z, 80, 64, 120, Lay::ImgRow(9), Lay::ImgRow(12) },
-        { SD_I_LZH, 150, Lay::InR - 150, Lay::ChkH, Lay::ImgRow(9), Lay::ImgRow(12) },
-        { SD_I_FGONLY, Lay::InX, Lay::InW, Lay::ChkH, Lay::ImgRow(10), Lay::ImgRow(13) },
-        { SD_I_RESETSIZE, Lay::InX, 130, Lay::BtnH, Lay::ImgRow(11), Lay::ImgRow(14) },
+        { SD_I_LOPACITY, Lay::ChkH, Lay::InX, 62, Lay::ImgRow(6), Lay::InX, 62, Lay::ImgRow(12) },
+        { SD_I_OPACITY, Lay::ChkH, 80, aW, Lay::ImgRow(6), 80, noteW, Lay::ImgRow(12) },
+        { SD_I_LOPHINT, Lay::ChkH, Lay::ImgColB, 36, Lay::ImgRow(6), Lay::ImgNoteB, 36, Lay::ImgRow(12) },
+        { SD_I_LZ, Lay::ChkH, Lay::InX, 52, Lay::ImgRow(10), Lay::InX, 52, Lay::ImgRow(13) },
+        { SD_I_Z, 120, 80, aW, Lay::ImgRow(10), 80, noteW, Lay::ImgRow(13) },
+        { SD_I_LZH, Lay::ChkH, Lay::ImgColB, Lay::InR - Lay::ImgColB, Lay::ImgRow(10), Lay::ImgNoteB, Lay::InR - Lay::ImgNoteB, Lay::ImgRow(13) },
+        { SD_I_FGONLY, Lay::ChkH, Lay::InX, Lay::InW, Lay::ImgRow(11), Lay::InX, Lay::InW, Lay::ImgRow(14) },
+        { SD_I_RESETSIZE, Lay::BtnH, Lay::InX, 130, Lay::ImgRow(12), Lay::InX, 130, Lay::ImgRow(15) },
     };
     bool moved = false;
     for (size_t k = 0; k < sizeof(mv) / sizeof(mv[0]); ++k) {
         HWND h = GetDlgItem(dlg, mv[k].id);
         if (!h) continue;
-        int y = note ? mv[k].yNote : mv[k].yImg;
+        const int y = note ? mv[k].yNote : mv[k].y;
         RECT want;
-        want.left = mv[k].x + 86;
+        want.left = (note ? mv[k].xNote : mv[k].x) + 86;
         want.top = y;
-        want.right = want.left + mv[k].w;
+        want.right = want.left + (note ? mv[k].wNote : mv[k].w);
         want.bottom = y + mv[k].h;
         MapDialogRect(dlg, &want);
         RECT cur;
         GetWindowRect(h, &cur);
         MapWindowPoints(NULL, dlg, (POINT*)&cur, 2);
-        if (cur.left == want.left && cur.top == want.top) continue;
+        if (cur.left == want.left && cur.top == want.top && cur.right - cur.left == want.right - want.left) continue;
         SetWindowPos(h, NULL, want.left, want.top, want.right - want.left, want.bottom - want.top, SWP_NOZORDER | SWP_NOACTIVATE);
         moved = true;
     }
+    // Tab 順序跟著畫面上的位置：便利貼的不透明度 / 層級 / 前景 / 重設排在邊框之後
+    const int chain[] = { SD_I_OPACITY, SD_I_Z, SD_I_FGONLY, SD_I_RESETSIZE };
+    const int after[] = { note ? SD_I_NL8 : SD_I_H, note ? SD_I_OPACITY : SD_I_GIFSPEED, SD_I_Z, SD_I_FGONLY };
+    for (int k = 0; k < 4; ++k)
+        SetWindowPos(GetDlgItem(dlg, chain[k]), GetDlgItem(dlg, after[k]), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOREDRAW);
     // 群組框高度：剛好包住最下面的重設按鈕 (便利貼的欄位較多，框較高)
     HWND grp = GetDlgItem(dlg, SD_IMG_GROUP);
     if (grp) {
-        RECT want = { 0, Lay::ImgG, 0, (note ? Lay::ImgRow(14) : Lay::ImgRow(11)) + Lay::BtnH + Lay::BotPad };
+        RECT want = { 0, Lay::ImgG, 0, (note ? Lay::ImgRow(15) : Lay::ImgRow(12)) + Lay::BtnH + Lay::BotPad };
         MapDialogRect(dlg, &want);
         RECT cur;
         GetWindowRect(grp, &cur);
@@ -659,8 +668,7 @@ static void ImgPageInit(HWND dlg, SetCtx* c) {
         ReleaseDC(NULL, fdc);
         for (std::set<std::wstring>::const_iterator it = faces.begin(); it != faces.end(); ++it)
             SendDlgItemMessageW(dlg, SD_I_NFONT, CB_ADDSTRING, 0, (LPARAM)it->c_str());
-        static const int sizes[] = { 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72 };
-        for (size_t k = 0; k < sizeof(sizes) / sizeof(sizes[0]); ++k) ComboAdd(dlg, SD_I_NSIZE, ComboLabel(0, sizes[k]).c_str(), sizes[k]);
+        for (int k = 0; k < kOvFontCount; ++k) ComboAdd(dlg, SD_I_NSIZE, ComboLabel(0, kOvFontSizes[k]).c_str(), kOvFontSizes[k]);
         const StrId bs[8] = { S_NOTE_BS0, S_NOTE_BS1, S_NOTE_BS2, S_NOTE_BS3, S_NOTE_BS4, S_NOTE_BS5, S_NOTE_BS6, S_NOTE_BS7 };
         for (int k = 0; k < 8; ++k) ComboAdd(dlg, SD_I_NBORDER, T(bs[k]), k);
         ComboAdd(dlg, SD_I_NBWIDTH, T(S_NOTE_BS0), 0);   // 0 = 無

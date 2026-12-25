@@ -78,7 +78,6 @@ static void MirPageLoad(HWND dlg, SetCtx* c, bool refillSel = true) {
     wchar_t ob[32];
     wsprintfW(ob, L"%d%%", g.opacity);
     ComboSelectValue(dlg, SD_R_OPACITY, g.opacity, ob);
-    DlgSetChecked(dlg, SD_R_TOPMOST, g.topmost);
     DlgSetChecked(dlg, SD_R_THROUGH, g.through);
     DlgSetChecked(dlg, SD_R_BORDER, g.border);
     wsprintfW(ob, L"%d fps", g.fps);
@@ -204,9 +203,6 @@ static bool MirPageControl(HWND dlg, SetCtx* c, int id, int code) {
         break;
     case SD_R_OPACITY:
         if (sel) g.opacity = std::max(5, std::min(100, ComboValue(dlg, id, g.opacity)));
-        break;
-    case SD_R_TOPMOST:
-        if (click) g.topmost = DlgChecked(dlg, id);
         break;
     case SD_R_THROUGH:
         if (click) g.through = DlgChecked(dlg, id);

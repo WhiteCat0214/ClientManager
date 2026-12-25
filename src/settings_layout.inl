@@ -44,6 +44,9 @@ namespace Lay {
     const int ImgG = PageTop + Row;         // 群組框頂端 (在最上面的「啟用」核取方塊下面)
     const int ImgR0 = ImgG + Top;           // 第 1 列
     inline int ImgRow(int k) { return ImgR0 + k * Row; }
+    const int ImgColR = 130;            // 第一欄輸入框的右緣 (和 Y 輸入框對齊)
+    const int ImgColB = 142;            // 第二欄的左緣 (和「寬」對齊)
+    const int ImgNoteB = 154;           // 便利貼右側項目的左緣 (和「自動換行」對齊)
     // ---- 計時工具頁：分頁標籤 (自己畫的) 的框與裡面的內容 ----
     const int TmrFrameY = PageTop + Row * 2;    // 分頁框頂端 (在組別選單那一列的下面)
     const int TmrBody = TmrFrameY + 22;         // 分頁內容的第 1 列 (標籤列的高度約 13 + 留白)

@@ -443,7 +443,7 @@ struct MonDlgCtx {
 
 static const int kOvIntervals[] = { 500, 1000, 2000 };
 static const int kOvIntervalCount = (int)(sizeof(kOvIntervals) / sizeof(kOvIntervals[0]));
-static const int kOvFontSizes[] = { 10, 12, 14, 16, 18, 20, 24 };
+static const int kOvFontSizes[] = { 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 64, 72 };   // 所有「文字大小」選單共用
 static const int kOvFontCount = (int)(sizeof(kOvFontSizes) / sizeof(kOvFontSizes[0]));
 static const int kOvOpacities[] = { 100, 90, 80, 70, 60, 50, 40 };
 static const int kOvOpacityCount = (int)(sizeof(kOvOpacities) / sizeof(kOvOpacities[0]));

@@ -40,7 +40,7 @@ struct MirCfg {
     int dx, dy;              // 目的端左上角 (螢幕絕對座標，不含邊框)
     int zoom100;             // 放大比例 x 100
     int smooth;              // 縮放演算法：0 = 最近鄰 (無模糊)，1 = 平滑，2 = DWM (系統合成的平滑縮放，kMirDwm)
-    bool topmost, through, border, onlyChanged;
+    bool through, border, onlyChanged;
     int opacity;             // 5 ~ 100 (%)
     int fps;                 // 1 ~ 60
     int uid;                 // 只存在記憶體：設定視窗開啟期間新增 / 刪除組別後，靠它對回原本的組別
@@ -61,7 +61,6 @@ static void MirSetDefaults(MirCfg& g) {
     g.dy = 100;
     g.zoom100 = 100;
     g.smooth = 0;
-    g.topmost = true;
     g.through = true;
     g.border = true;
     g.onlyChanged = true;
@@ -72,7 +71,7 @@ static void MirSetDefaults(MirCfg& g) {
 static bool MirCfgEqual(const MirCfg& a, const MirCfg& b) {
     return a.enabled == b.enabled && a.name == b.name && a.sx == b.sx && a.sy == b.sy && a.sw == b.sw && a.sh == b.sh &&
            a.refW == b.refW && a.refH == b.refH && a.scaleMode == b.scaleMode && a.dx == b.dx && a.dy == b.dy &&
-           a.zoom100 == b.zoom100 && a.smooth == b.smooth && a.topmost == b.topmost && a.through == b.through &&
+           a.zoom100 == b.zoom100 && a.smooth == b.smooth && a.through == b.through &&
            a.border == b.border && a.onlyChanged == b.onlyChanged && a.opacity == b.opacity && a.fps == b.fps;
 }
 
@@ -134,7 +133,6 @@ static void MirLoadSettings() {
         g.dy = IniIntS(s, L"DestY", g.dy, -100000, 100000);
         g.zoom100 = MirParseZoom(IniStrS(s, L"Zoom", 16).c_str(), 100);
         g.smooth = IniIntS(s, L"Smooth", 0, 0, 2);
-        g.topmost = IniIntS(s, L"Topmost", 1, 0, 1) != 0;
         g.through = IniIntS(s, L"ClickThrough", 1, 0, 1) != 0;
         g.border = IniIntS(s, L"Border", 1, 0, 1) != 0;
         g.opacity = IniIntS(s, L"Opacity", 100, 5, 100);
@@ -159,7 +157,6 @@ static void MirSaveGroup(int i) {
     SaveIntS(s, L"DestY", g.dy);
     SaveStringS(s, L"Zoom", MirZoomText(g.zoom100));
     SaveIntS(s, L"Smooth", g.smooth);
-    SaveIntS(s, L"Topmost", g.topmost ? 1 : 0);
     SaveIntS(s, L"ClickThrough", g.through ? 1 : 0);
     SaveIntS(s, L"Border", g.border ? 1 : 0);
     SaveIntS(s, L"Opacity", g.opacity);
@@ -411,8 +408,7 @@ static bool MirEnsureWindow(int i) {
     if (r.hwnd) return true;
     if (!MirRegisterClass()) return false;
     const MirCfg& g = g_mir[i];
-    DWORD ex = WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
-    if (g.topmost) ex |= WS_EX_TOPMOST;
+    DWORD ex = WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
     if (g.through) ex |= WS_EX_TRANSPARENT;   // 滑鼠穿透
     HWND h = CreateWindowExW(ex, L"MabinogiClientManagerMirror", L"ClientManagerMirror", WS_POPUP, 0, 0, 1, 1, NULL, NULL, g_hInst, NULL);
     if (!h) return false;
@@ -436,8 +432,6 @@ static void MirApplyStyle(int i) {
     if (g.through) want |= (LONG_PTR)WS_EX_TRANSPARENT;
     else want &= ~(LONG_PTR)WS_EX_TRANSPARENT;
     if (want != ex) SetWindowLongPtrW(r.hwnd, GWL_EXSTYLE, want);
-    bool isTop = (ex & WS_EX_TOPMOST) != 0;
-    if (g.topmost != isTop) SetWindowPos(r.hwnd, g.topmost ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
 }
 
 static void MirHideGroup(int i) {
@@ -528,7 +522,7 @@ static void MirRender(int i, const RECT& ideal, const RECT& vis) {
     MirApplyStyle(i);
     if (!r.shown) {
         ShowWindow(r.hwnd, SW_SHOWNA);
-        SetWindowPos(r.hwnd, g.topmost ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        SetWindowPos(r.hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         r.shown = true;
     }
     if (!r.affOk) r.affOk = MagSetAffinity(r.hwnd);   // 建立視窗時可能失敗，之後再試一次
@@ -582,7 +576,7 @@ static void MirUpdateThumb(int i, HWND gh, const RECT& ideal, const RECT& vis) {
     MirApplyStyle(i);
     if (!r.shown) {
         ShowWindow(r.hwnd, SW_SHOWNA);
-        SetWindowPos(r.hwnd, g.topmost ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        SetWindowPos(r.hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         r.shown = true;
     }
 }

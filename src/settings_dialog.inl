@@ -944,7 +944,7 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         // 外觀
         mon(BS_GROUPBOX, PageX, mg3, PageW, me3 - mg3, NOID, BTN, T(S_MON_STYLE));
         mon(SS_LEFT, InX, s1 + LblDY, sCtlX - InX - 4, LblH, NOID, STC, T(S_MON_FONTSIZE));
-        mon(COMBO, sCtlX, s1, 90, 80, MD_FONT, CMB, L"");
+        mon(COMBO, sCtlX, s1, 72, 80, MD_FONT, CMB, L"");
         mon(SS_LEFT, InX, s1 + Row + LblDY, sCtlX - InX - 4, LblH, NOID, STC, T(S_LBL_TEXTCOLOR));
         mon(HEXEDIT, sCtlX, s1 + Row, 52, ChkH, MD_TEXTCOLOR, EDT, L"");
         mon(WS_BORDER | SS_LEFT, sCtlX + 58, s1 + Row, 14, ChkH, MD_TEXTSWATCH, STC, L"");
@@ -952,7 +952,7 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         mon(HEXEDIT, sCtlX, s1 + 2 * Row, 52, ChkH, MD_OUTLINE, EDT, L"");
         mon(WS_BORDER | SS_LEFT, sCtlX + 58, s1 + 2 * Row, 14, ChkH, MD_OUTSWATCH, STC, L"");
         mon(SS_LEFT, InX, s1 + 3 * Row + LblDY, sCtlX - InX - 4, LblH, NOID, STC, T(S_MON_OPACITY));
-        mon(COMBO, sCtlX, s1 + 3 * Row, 90, 80, MD_OPACITY, CMB, L"");
+        mon(COMBO, sCtlX, s1 + 3 * Row, 72, 80, MD_OPACITY, CMB, L"");
         mon(SS_LEFT, InX, s1 + 4 * Row + LblDY, sCtlX - InX - 4, LblH, NOID, STC, T(S_LBL_BGCOLOR));
         mon(HEXEDIT, sCtlX, s1 + 4 * Row, 52, ChkH, MD_BGCOLOR, EDT, L"");
         mon(WS_BORDER | SS_LEFT, sCtlX + 58, s1 + 4 * Row, 14, ChkH, MD_BGSWATCH, STC, L"");
@@ -970,8 +970,10 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
     {
         using namespace Lay;
         const int iCtlX = 80;                   // 輸入欄位的 x (標籤欄寬 60)
+        const int aW = ImgColR - iCtlX;         // 圖片模式下不透明度 / 縮放 / 層級的寬：右緣和 Y 輸入框對齊
+        const int noteW = 130 + 14 - iCtlX;     // 便利貼的文字大小 / 不透明度 / 層級：右緣和顏色色塊對齊
         const DWORD LBL = SS_LEFT | SS_CENTERIMAGE;   // 標籤與同一列的輸入欄位同高，文字垂直置中
-        const int imgBottom = ImgRow(11) + BtnH + BotPad;   // 圖片模式的群組框下緣 (便利貼模式在 ImgPageApplySource 調整)
+        const int imgBottom = ImgRow(12) + BtnH + BotPad;   // 圖片模式的群組框下緣 (便利貼模式在 ImgPageApplySource 調整)
         const int swX = InR - 14;               // 顏色色塊靠右對齊
         const int edX = swX - 4 - 46;           // 顏色輸入框
         const int hashX = edX - 2 - 8;          // 「#」
@@ -1005,43 +1007,43 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         img(NUMEDIT, 166, ImgRow(5), 40, ChkH, SD_I_W, EDT, L"");
         img(LBL, 216, ImgRow(5), 22, ChkH, NOID, STC, T(S_IMG_H));
         img(NUMEDIT, 240, ImgRow(5), 40, ChkH, SD_I_H, EDT, L"");
-        img(LBL, InX, ImgRow(6), 62, ChkH, NOID, STC, T(S_IMG_OPACITY));
-        img(NUMEDIT, iCtlX, ImgRow(6), 32, ChkH, SD_I_OPACITY, EDT, L"");
-        img(LBL, 114, ImgRow(6), 36, ChkH, NOID, STC, L"(5 ~ 100)");
-        img(LBL, 152, ImgRow(6), 56, ChkH, SD_I_LSCALE, STC, T(S_IMG_SCALE));
-        img(NUMEDIT, 210, ImgRow(6), 34, ChkH, SD_I_SCALE, EDT, L"");
-        img(CHK, 256, ImgRow(6), InR - 256, ChkH, SD_I_KEEPRATIO, BTN, T(S_IMG_KEEPRATIO));
-        img(CHK, InX, ImgRow(7), 94, ChkH, SD_I_FLIP, BTN, T(S_IMG_FLIP));
-        img(LBL, 112, ImgRow(7), 48, ChkH, SD_I_LROT, STC, T(S_IMG_ROT));
-        img(COMBO, 166, ImgRow(7), 56, 80, SD_I_ROT, CMB, L"");
-        img(LBL, InX, ImgRow(7), 52, ChkH, SD_I_NL3, STC, T(S_NOTE_FONT));
-        img(COMBO, iCtlX, ImgRow(7), 104, 120, SD_I_NFONT, CMB, L"");
-        img(LBL, 190, ImgRow(7), 26, ChkH, SD_I_NL4, STC, T(S_NOTE_FSIZE));
-        img(COMBO, 218, ImgRow(7), 60, 120, SD_I_NSIZE, CMB, L"");
-        img(CHK, InX, ImgRow(8), 94, ChkH, SD_I_GIFPAUSE, BTN, T(S_IMG_GIFPAUSE));
-        img(LBL, 112, ImgRow(8), 50, ChkH, SD_I_LGIF, STC, T(S_IMG_GIFSPEED));
-        img(COMBO, 166, ImgRow(8), 98, 100, SD_I_GIFSPEED, CMB, L"");
+        img(LBL, InX, ImgRow(6), 62, ChkH, SD_I_LOPACITY, STC, T(S_IMG_OPACITY));
+        img(NUMEDIT, iCtlX, ImgRow(6), aW, ChkH, SD_I_OPACITY, EDT, L"");
+        img(LBL, ImgColB, ImgRow(6), 36, ChkH, SD_I_LOPHINT, STC, L"(5 ~ 100)");
+        img(LBL, InX, ImgRow(7), 62, ChkH, SD_I_LSCALE, STC, T(S_IMG_SCALE));
+        img(NUMEDIT, iCtlX, ImgRow(7), aW, ChkH, SD_I_SCALE, EDT, L"");
+        img(CHK, ImgColB, ImgRow(7), InR - ImgColB, ChkH, SD_I_KEEPRATIO, BTN, T(S_IMG_KEEPRATIO));
+        img(CHK, InX, ImgRow(8), 94, ChkH, SD_I_FLIP, BTN, T(S_IMG_FLIP));
+        img(LBL, ImgColB, ImgRow(8), 48, ChkH, SD_I_LROT, STC, T(S_IMG_ROT));
+        img(COMBO, ImgColB + 54, ImgRow(8), 56, 80, SD_I_ROT, CMB, L"");
+        img(LBL, InX, ImgRow(6), 52, ChkH, SD_I_NL3, STC, T(S_NOTE_FONT));
+        img(COMBO, iCtlX, ImgRow(6), 150, 120, SD_I_NFONT, CMB, L"");     // 和「圖片來源」同寬
+        img(LBL, InX, ImgRow(7), 52, ChkH, SD_I_NL4, STC, T(S_NOTE_FSIZE));
+        img(COMBO, iCtlX, ImgRow(7), noteW, 120, SD_I_NSIZE, CMB, L"");
+        img(CHK, InX, ImgRow(9), 94, ChkH, SD_I_GIFPAUSE, BTN, T(S_IMG_GIFPAUSE));
+        img(LBL, ImgColB, ImgRow(9), 52, ChkH, SD_I_LGIF, STC, T(S_IMG_GIFSPEED));
+        img(COMBO, ImgColB + 54, ImgRow(9), 56, 100, SD_I_GIFSPEED, CMB, L"");
         img(LBL, InX, ImgRow(8), 52, ChkH, SD_I_NL2, STC, T(S_NOTE_FG));
         img(HEXEDIT_PLAIN, iCtlX, ImgRow(8), 46, ChkH, SD_I_NFG, EDT, L"");
         img(WS_BORDER | SS_LEFT, 130, ImgRow(8), 14, ChkH, SD_I_NFGSW, STC, L"");
-        img(CHK, 154, ImgRow(8), InR - 154, ChkH, SD_I_NWRAP, BTN, T(S_NOTE_WRAP));
-        img(LBL, InX, ImgRow(9), 52, ChkH, SD_I_LZ, STC, T(S_IMG_Z));
-        img(COMBO, iCtlX, ImgRow(9), 64, 120, SD_I_Z, CMB, L"");
-        img(LBL, 150, ImgRow(9), InR - 150, ChkH, SD_I_LZH, STC, T(S_IMG_ZHINT));
+        img(CHK, ImgNoteB, ImgRow(8), InR - ImgNoteB, ChkH, SD_I_NWRAP, BTN, T(S_NOTE_WRAP));
+        img(LBL, InX, ImgRow(10), 52, ChkH, SD_I_LZ, STC, T(S_IMG_Z));
+        img(COMBO, iCtlX, ImgRow(10), aW, 120, SD_I_Z, CMB, L"");
+        img(LBL, ImgColB, ImgRow(10), InR - ImgColB, ChkH, SD_I_LZH, STC, T(S_IMG_ZHINT));
         img(LBL, InX, ImgRow(9), 52, ChkH, SD_I_NL1, STC, T(S_NOTE_BG));
         img(HEXEDIT_PLAIN, iCtlX, ImgRow(9), 46, ChkH, SD_I_NBG, EDT, L"");
         img(WS_BORDER | SS_LEFT, 130, ImgRow(9), 14, ChkH, SD_I_NBGSW, STC, L"");
-        img(BS_PUSHBUTTON | WS_TABSTOP, 154, ImgRow(9), 60, BtnH, SD_I_NRAND, BTN, T(S_NOTE_RANDOM));
-        img(CHK, InX, ImgRow(10), InW, ChkH, SD_I_FGONLY, BTN, T(S_IMG_FGONLY));
+        img(BS_PUSHBUTTON | WS_TABSTOP, ImgNoteB, ImgRow(9), 60, BtnH, SD_I_NRAND, BTN, T(S_NOTE_RANDOM));
+        img(CHK, InX, ImgRow(11), InW, ChkH, SD_I_FGONLY, BTN, T(S_IMG_FGONLY));
         img(LBL, InX, ImgRow(10), 52, ChkH, SD_I_NL5, STC, T(S_NOTE_BORDER));
-        img(COMBO, iCtlX, ImgRow(10), 74, 120, SD_I_NBORDER, CMB, L"");
-        img(LBL, 160, ImgRow(10), 26, ChkH, SD_I_NL6, STC, T(S_NOTE_BWIDTH));
-        img(COMBO, 188, ImgRow(10), 44, 120, SD_I_NBWIDTH, CMB, L"");
-        img(BS_PUSHBUTTON | WS_TABSTOP, InX, ImgRow(11), 130, BtnH, SD_I_RESETSIZE, BTN, T(S_IMG_RESETSIZE));
+        img(COMBO, iCtlX, ImgRow(10), noteW, 120, SD_I_NBORDER, CMB, L"");
+        img(LBL, ImgNoteB, ImgRow(10), 26, ChkH, SD_I_NL6, STC, T(S_NOTE_BWIDTH));
+        img(COMBO, ImgNoteB + 28, ImgRow(10), 44, 120, SD_I_NBWIDTH, CMB, L"");
+        img(BS_PUSHBUTTON | WS_TABSTOP, InX, ImgRow(12), 130, BtnH, SD_I_RESETSIZE, BTN, T(S_IMG_RESETSIZE));
         img(LBL, InX, ImgRow(11), 52, ChkH, SD_I_NL7, STC, T(S_NOTE_BCOLOR));
         img(HEXEDIT_PLAIN, iCtlX, ImgRow(11), 46, ChkH, SD_I_NBCOLOR, EDT, L"");
         img(WS_BORDER | SS_LEFT, 130, ImgRow(11), 14, ChkH, SD_I_NBCSW, STC, L"");
-        img(LBL, 150, ImgRow(11), InR - 150, ChkH, SD_I_NL8, STC, T(S_NOTE_BAUTO));
+        img(LBL, ImgNoteB, ImgRow(11), InR - ImgNoteB, ChkH, SD_I_NL8, STC, T(S_NOTE_BAUTO));
         noteBox(SP_IMG, PageX, imgBottom + Gap, PageW, PageBottom, SD_I_LNOTE, T(S_IMG_NOTE));
         g_noteFits.back().follow = SD_IMG_GROUP;
     }
@@ -1154,7 +1156,7 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         tb(2, COMBO, tCtlX, TR(1), 150, 60, SD_T_MPOS, CMB, L"");
         tb(2, BS_PUSHBUTTON | WS_TABSTOP, InR - 78, TR(1), 78, BtnH, SD_T_MRESET, BTN, T(S_TMR_POS_RESET));
         tb(2, SS_LEFT, InX, TR(2) + LblDY, 60, LblH, NOID, STC, T(S_TMR_M_SIZE));
-        tb(2, COMBO, tCtlX, TR(2), 100, 120, SD_T_MSIZE, CMB, L"");
+        tb(2, COMBO, tCtlX, TR(2), 130 + 14 - tCtlX, 120, SD_T_MSIZE, CMB, L"");
         tb(2, SS_LEFT, InX, TR(3) + LblDY, 60, LblH, NOID, STC, T(S_TMR_M_TEXTC));
         tb(2, HEXEDIT_PLAIN, tCtlX, TR(3), 46, ChkH, SD_T_MTEXT, EDT, L"");
         tb(2, WS_BORDER | SS_LEFT, 130, TR(3), 14, ChkH, SD_T_MTEXTSW, STC, L"");
@@ -1166,7 +1168,7 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         tb(2, HEXEDIT_PLAIN, tCtlX, TR(5), 46, ChkH, SD_T_MBG, EDT, L"");
         tb(2, WS_BORDER | SS_LEFT, 130, TR(5), 14, ChkH, SD_T_MBGSW, STC, L"");
         tb(2, SS_LEFT, InX, TR(6) + LblDY, 60, LblH, NOID, STC, T(S_TMR_M_OPACITY));
-        tb(2, COMBO, tCtlX, TR(6), 100, 120, SD_T_MOPA, CMB, L"");
+        tb(2, COMBO, tCtlX, TR(6), 130 + 14 - tCtlX, 120, SD_T_MOPA, CMB, L"");
         tb(2, SS_LEFT, InX, TR(7) + LblDY, 132, Chk2H - LblDY, NOID, STC, T(S_TMR_M_DUR));
         tb(2, NUMEDIT, 152, TR(7), 36, ChkH, SD_T_MDUR, EDT, L"");
         tb(2, BS_PUSHBUTTON | WS_TABSTOP, InX, TR(7) + Chk2H + Space, 100, BtnH, SD_T_MTEST, BTN, T(S_TMR_M_TEST));
@@ -1182,6 +1184,7 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         using namespace Lay;
         const int labW = Ctl2X - InX - 4;       // 標籤的寬
         const int numW = 36;                    // 數字輸入框的寬
+        const int swR = 64;                     // 下拉選單的寬：右緣和顏色色塊對齊
         const int hintX = Ctl2X + numW + 6;     // 輸入框右邊的範圍提示
         const int ag1 = PageTop;                // 群組框「放大鏡」
         const int a1 = ag1 + Top;               // 啟用 (共 7 列)
@@ -1199,7 +1202,7 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         mag(HEXEDIT_PLAIN | ES_NUMBER, Ctl2X, a1 + Row, numW, ChkH, SD_M_RANGE, EDT, L"");
         mag(SS_LEFT, hintX, a1 + Row + LblDY, 60, LblH, NOID, STC, L"(10 ~ 200)");
         mag(SS_LEFT, InX, a1 + 2 * Row + LblDY, labW, LblH, NOID, STC, T(S_MAG_ZOOM));
-        mag(COMBO, Ctl2X, a1 + 2 * Row, 60, 120, SD_M_ZOOM, CMB, L"");
+        mag(COMBO, Ctl2X, a1 + 2 * Row, swR, 120, SD_M_ZOOM, CMB, L"");
         mag(SS_LEFT, InX, a1 + 3 * Row + LblDY, labW, LblH, NOID, STC, T(S_MAG_GAP));
         mag(HEXEDIT_PLAIN | ES_NUMBER, Ctl2X, a1 + 3 * Row, numW, ChkH, SD_M_GAP, EDT, L"");
         mag(SS_LEFT, hintX, a1 + 3 * Row + LblDY, 60, LblH, NOID, STC, L"(0 ~ 200)");
@@ -1207,16 +1210,16 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         mag(SS_LEFT, InX, a1 + 5 * Row + LblDY, labW, LblH, NOID, STC, T(S_MAG_ALGO));
         mag(COMBO, Ctl2X, a1 + 5 * Row, InR - Ctl2X, 60, SD_M_ALGO, CMB, L"");
         mag(SS_LEFT, InX, a1 + 6 * Row + LblDY, labW, LblH, NOID, STC, T(S_MAG_FPS));
-        mag(COMBO, Ctl2X, a1 + 6 * Row, 60, 60, SD_M_FPS, CMB, L"");
+        mag(COMBO, Ctl2X, a1 + 6 * Row, swR, 60, SD_M_FPS, CMB, L"");
         mag(BS_GROUPBOX, PageX, ag2, PageW, ae2 - ag2, SD_RES_MAG, BTN, T(S_MAG_G_RESULT));
         mag(SS_LEFT, InX, resT, InW, resH, SD_M_SIZE, STC, L"");
         mag(BS_GROUPBOX, PageX, ag3, PageW, ae3 - ag3, NOID, BTN, T(S_MAG_G_AID));
         mag(CHK, InX, b1, InW, ChkH, SD_M_CROSS, BTN, T(S_MAG_CROSS));
         mag(SS_LEFT, InX + 10, b1 + Row + LblDY, labW - 10, LblH, NOID, STC, T(S_MAG_CROSS_COLOR));
         mag(HEXEDIT, Ctl2X, b1 + Row, 46, ChkH, SD_M_CROSSCOLOR, EDT, L"");
-        mag(WS_BORDER | SS_LEFT, Ctl2X + 50, b1 + Row, 14, ChkH, SD_M_CROSSSW, STC, L"");
+        mag(WS_BORDER | SS_LEFT, Ctl2X + swR - 14, b1 + Row, 14, ChkH, SD_M_CROSSSW, STC, L"");
         mag(SS_LEFT, InX + 10, b1 + 2 * Row + LblDY, labW - 10, LblH, NOID, STC, T(S_MAG_CROSS_WIDTH));
-        mag(COMBO, Ctl2X, b1 + 2 * Row, 60, 80, SD_M_CROSSW, CMB, L"");
+        mag(COMBO, Ctl2X, b1 + 2 * Row, swR, 80, SD_M_CROSSW, CMB, L"");
         mag(CHK, InX, b1 + 3 * Row, InW, ChkH, SD_M_INFO, BTN, T(S_MAG_INFO));
         mag(CHK, InX, b1 + 4 * Row, InW, ChkH, SD_M_PICK, BTN, T(S_MAG_PICK));
         noteBox(SP_MAG, PageX, ae3 + Gap, PageW, PageBottom, NOID, T(S_MAG_NOTE), SD_RES_MAG, SD_M_SIZE);
@@ -1332,14 +1335,13 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         const int d3 = d2 + Row;                // 縮放演算法
         const int d4 = d3 + Row;                // 不透明度
         const int d5 = d4 + Row;                // 更新頻率
-        const int d6 = d5 + Row;                // 置頂 / 穿透 / 邊框
-        const int d7 = d6 + Row;                // 只在畫面有變化時更新
+        const int d6 = d5 + Row;                // 只在畫面有變化時更新 (和上面兩項一樣受演算法影響)
+        const int d7 = d6 + Row;                // 穿透 / 邊框
         const int re3 = d7 + ChkH + BotPad;
         const int rg5 = re3 + Gap;              // 群組框「實際數值」(高度依文字行數自動調整)
         const int resT = rg5 + Top;
         const int resH = 30;                    // 文字高度的初始值 (實際高度在 NoteFitLayout 依內容計算)
         const int re5 = resT + resH + BotPad;
-        const int cw3 = (InW - Gap * 2) / 3;    // 三個核取方塊各自的寬
         mir(CHK, PageX, rm, PageW, ChkH, SD_R_MASTER, BTN, T(S_MIR_MASTER));
         mir(BS_GROUPBOX, PageX, rg1, PageW, re1 - rg1, NOID, BTN, T(S_MIR_G_GROUP));
         mir(SS_LEFT, InX, p1 + LblDY, 60, LblH, NOID, STC, T(S_IMG_SEL));
@@ -1374,10 +1376,9 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         mir(COMBO, rCtlX, d4, 60, 120, SD_R_OPACITY, CMB, L"");
         mir(SS_LEFT, InX, d5 + LblDY, 62, LblH, NOID, STC, T(S_MAG_FPS));
         mir(COMBO, rCtlX, d5, 60, 120, SD_R_FPS, CMB, L"");
-        mir(CHK, InX, d6, cw3, ChkH, SD_R_TOPMOST, BTN, T(S_MIR_TOPMOST));
-        mir(CHK, InX + cw3 + Gap, d6, cw3, ChkH, SD_R_THROUGH, BTN, T(S_MIR_THROUGH));
-        mir(CHK, InX + (cw3 + Gap) * 2, d6, InR - (InX + (cw3 + Gap) * 2), ChkH, SD_R_BORDER, BTN, T(S_MIR_BORDER));
-        mir(CHK, InX, d7, InW, ChkH, SD_R_ONLYCHG, BTN, T(S_MIR_ONLYCHG));
+        mir(CHK, InX, d6, InW, ChkH, SD_R_ONLYCHG, BTN, T(S_MIR_ONLYCHG));
+        mir(CHK, InX, d7, colW - Gap, ChkH, SD_R_THROUGH, BTN, T(S_MIR_THROUGH));
+        mir(CHK, InX + colW, d7, InR - (InX + colW), ChkH, SD_R_BORDER, BTN, T(S_MIR_BORDER));   // 和上面的 Y 對齊
         mir(BS_GROUPBOX, PageX, rg5, PageW, re5 - rg5, SD_RES_MIR, BTN, T(S_MAG_G_RESULT));
         mir(SS_LEFT, InX, resT, InW, resH, SD_R_INFO, STC, L"");
         noteBox(SP_MIR, PageX, re5 + Gap, PageW, PageBottom, NOID, T(S_MIR_NOTE), SD_RES_MIR, SD_R_INFO);

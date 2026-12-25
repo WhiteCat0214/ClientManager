@@ -390,7 +390,7 @@ static void TmrLoadSettings() {
         c.preSec = IniIntS(s, L"PreAlert", 0, 0, 3600);
         c.preFlash = IniIntS(s, L"PreFlash", 3, 0, 3600);
         c.preMsg = IniStrS(s, L"PreMessage", 200);
-        c.fontPt = IniIntS(s, L"FontSize", 14, 8, 48);
+        c.fontPt = IniIntS(s, L"FontSize", 14, 8, 72);
         c.bgTransp = IniIntS(s, L"BgTransparency", 20, 0, 100);
         c.mini = IniIntS(s, L"Mini", 0, 0, 1) != 0;
         c.monitor = IniStrS(s, L"Monitor", 60);
@@ -949,8 +949,9 @@ static void TmrRender(int i, bool force) {
                 g.DrawEllipse(&ip, cx - rr, cy - rr, rr * 2.0f, rr * 2.0f);
                 g.DrawLine(&ip, cx, cy, cx, cy - rr * 0.65f);
                 g.DrawLine(&ip, cx, cy, cx + rr * 0.45f, cy);
-                g.FillEllipse(&tb, x + icS * 0.04f, iy0 + icS * 0.06f, icS * 0.27f, icS * 0.22f);    // 左鈴
-                g.FillEllipse(&tb, x + icS * 0.69f, iy0 + icS * 0.06f, icS * 0.27f, icS * 0.22f);    // 右鈴
+                const float br = icS * 0.17f, off = rr * 1.22f * 0.7071f;   // 鈴的半徑、中心離鐘面中心的水平 / 垂直距離
+                g.FillPie(&tb, cx - off - br, cy - off - br, br * 2.0f, br * 2.0f, 135.0f, 180.0f);   // 左鈴：半圓，平的一邊朝向鐘面
+                g.FillPie(&tb, cx + off - br, cy - off - br, br * 2.0f, br * 2.0f, 225.0f, 180.0f);   // 右鈴
                 g.DrawLine(&ip, cx - rr * 0.62f, cy + rr * 0.8f, cx - rr * 0.9f, cy + rr * 1.14f);   // 左腳
                 g.DrawLine(&ip, cx + rr * 0.62f, cy + rr * 0.8f, cx + rr * 0.9f, cy + rr * 1.14f);   // 右腳
             }
@@ -1766,6 +1767,18 @@ static void TmrAlarmStop(int i) {
     TmrRender(i, true);
     TmrApplyStyle(i);
     TmrRescheduleTick();
+}
+
+// 設定頁改了鬧鐘的時間 / 重複 / 星期：清掉「響過」的狀態並開啟鬧鐘 (和手機鬧鐘一樣，改時間就開啟)。
+// 開啟狀態和時間一樣要按「套用 / 確定」才儲存，「取消」會一起還原
+static void TmrAlarmTimeChanged(int i) {
+    TmrRun& r = g_tmrRun[i];
+    if (r.ringing) {
+        r.ringing = false;
+        TmrStopAlarm(i);
+    }
+    g_tmr[i].alarmOn = true;
+    r.lastSig.clear();
 }
 
 // 開關按鈕 (鈴鐺)：綠色 = ON、紅色 = OFF
