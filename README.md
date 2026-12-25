@@ -248,6 +248,8 @@ GitHub：<https://github.com/WhiteCat0214/ClientManager>
 
 ### 染色小幫手
 
+<img width="560" height="415" alt="染色小幫手" src="https://github.com/user-attachments/assets/eb1b3f6f-6c7c-485e-bb0a-c0e44076b3f7" />
+
 在遊戲的染色視窗中，自動把游標移到「取樣點會落在目標顏色」的位置。右鍵選單的「染色小幫手」(位於「畫面鏡像」下方) 可開啟 / 關閉小幫手視窗。
 
 使用方式：
