@@ -614,6 +614,10 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
             OpenUrl(APP_URL_WSTR);
             return TRUE;
         }
+        if (id == SD_O_UPDCHK && code == BN_CLICKED) {
+            UpdCheckNow(true);
+            return TRUE;
+        }
         if (id == AB_COPY) {
             CopyTextToClipboard(dlg, BuildDebugText());   // 立即複製目前的記錄
             return TRUE;
@@ -1458,6 +1462,10 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         const int og2 = oe1 + Gap;              // 群組框「語言」
         const int ob1 = og2 + Top;              // 語言
         const int oe2 = ob1 + ChkH + BotPad;
+        const int og3 = oe2 + Gap;              // 群組框「自動更新」
+        const int oc1 = og3 + Top;              // 自動檢查更新
+        const int oc2 = oc1 + Row;              // 立即檢查 (按鈕)
+        const int oe3 = oc2 + BtnH + BotPad;
         oth(BS_GROUPBOX, PageX, og1, PageW, oe1 - og1, NOID, BTN, T(S_CAT_OTHER));
         oth(CHK, InX, oa1, InW, ChkH, SD_O_AUTOSTART, BTN, T(S_AUTOSTART));
         oth(SS_LEFT, InX, oa2 + LblDY, labW, LblH, NOID, STC, T(S_M_DBLCLICK));
@@ -1465,6 +1473,9 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         oth(BS_GROUPBOX, PageX, og2, PageW, oe2 - og2, NOID, BTN, T(S_M_LANG));
         oth(SS_LEFT, InX, ob1 + LblDY, labW, LblH, NOID, STC, T(S_M_LANG));
         oth(COMBO, Ctl2X, ob1, InR - Ctl2X, 100, SD_O_LANG, CMB, L"");
+        oth(BS_GROUPBOX, PageX, og3, PageW, oe3 - og3, NOID, BTN, T(S_UPD_GROUP));
+        oth(CHK, InX, oc1, InW, ChkH, SD_O_AUTOUPD, BTN, T(S_UPD_AUTO));
+        oth(BS_PUSHBUTTON | WS_TABSTOP, InX, oc2, 140, BtnH, SD_O_UPDCHK, BTN, T(S_UPD_CHECK));
     }
 
     // ---- 關於 ----

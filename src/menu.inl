@@ -677,6 +677,12 @@ static void ShowMenu(HWND hwnd) {
     int mode = g_mode;
     int ratio = g_ratio;
     HMENU m = CreatePopupMenu();
+    if (g_updAvail && !UpdSkipped()) {
+        wchar_t label[128];
+        wsprintfW(label, T(S_UPD_MENU), UpdVersionText(g_updMan.ver).c_str());
+        AppendMenuW(m, MF_STRING, ID_UPDATE, label);
+        AppendMenuW(m, MF_SEPARATOR, 0, NULL);
+    }
     // 遊戲正在執行但不是視窗模式 (全螢幕 / 無邊框全視窗)：切換無邊框與重置沒有作用，顯示為灰色 (沒有遊戲時維持可用，按下會顯示「遊戲未啟動」)
     bool inWindowedMode = true;
     {
@@ -776,6 +782,7 @@ static void ShowMenu(HWND hwnd) {
 
 static void HandleCommand(int id) {
     switch (id) {
+    case ID_UPDATE: UpdShowDialog(); break;
     case ID_TOGGLE: ToggleBorderless(); break;
     case ID_RESET: ResetWindow(); break;
     case ID_LOCK: ToggleLock(); break;
@@ -898,6 +905,12 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     switch (msg) {
+    case WM_UPD_CHECKED:
+        UpdOnChecked((UpdResult*)lp);
+        return 0;
+    case WM_UPD_DOWNLOADED:
+        UpdOnDownloaded((UpdResult*)lp);
+        return 0;
     case WM_TRAYICON:
         if (lp == WM_RBUTTONUP) ShowMenu(hwnd);
         else if (lp == WM_LBUTTONDBLCLK) OnTrayDoubleClick();
@@ -925,6 +938,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             NoteHoverPoll();     // 文字便利貼：鎖定時，滑鼠在捲動條上 (或按住 Ctrl) 才不穿透
         } else if (wp == TIMER_IMGCOVER) {
             ImgCheckCovered();   // 圖片置頂：被工作列 / 遊戲視窗蓋住時重新置頂
+        } else if (wp == TIMER_UPDATE || wp == TIMER_UPDAPPLY) {
+            UpdOnMainTimer(wp);
         } else if (wp == TIMER_TOAST) {
             HideToast();   // 圖示上方的提示顯示時間到
         } else if (wp == TIMER_TRAYHOVER) {

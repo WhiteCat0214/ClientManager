@@ -134,6 +134,37 @@ static void TestGuard() {
     CHECK(GuardEventName(1234, 2) == L"Local\\MabinogiClientManager_Guard_1234_2");
 }
 
+static const char* const kTestPub = "7353c4adebf3c000a80c1604c2cdf6c0d1072cd18adccfb4043e35c81bb121a9eb25c5ffaab22f8f49df4ca94a9b27dd1241650fc0416aa0e9473d549aa0ffde";
+static const char* const kTestManifest =
+    "ClientManager-Update 1\n"
+    "version=9.8.7\n"
+    "file=ClientManager.exe|3|ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\n"
+    "file=README.txt|3|ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\n"
+    "sig=1975393078f72e14ea951d914ee1c6e7602af3e6dea32bc1f1f2c3180352e0c282a3970427e6a9d64f6c132a0dffca89af801c0b3189c987be875b3b78b625cc\n";
+
+// 測試用金鑰簽的清單 (和發布腳本相同的格式)
+static void TestUpdate() {
+    int a[3], b[3];
+    CHECK(UpdParseVersion("1.3.0", a) && a[0] == 1 && a[1] == 3 && a[2] == 0);
+    CHECK(!UpdParseVersion("1.3", a) && !UpdParseVersion("1.3.0x", a) && !UpdParseVersion("", a));
+    CHECK(UpdParseVersion("1.3.0", a) && UpdParseVersion("1.10.0", b) && UpdCmpVersion(a, b) < 0 && UpdCmpVersion(b, a) > 0 && UpdCmpVersion(a, a) == 0);
+    unsigned char pub[64], h[32], want[32];
+    CHECK(UpdSha256("abc", 3, h) && UpdHexDecode("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", want, 32) && memcmp(h, want, 32) == 0);
+    CHECK(UpdHexDecode(kTestPub, pub, 64));
+    std::string m = kTestManifest;
+    UpdManifest u;
+    CHECK(UpdParseManifest(m, pub, u));
+    CHECK(u.ver[0] == 9 && u.ver[1] == 8 && u.ver[2] == 7 && u.has[0] && u.has[1] && !u.has[2] && u.size[0] == 3 && u.size[1] == 3);
+    std::string bad = m;
+    bad[bad.find("version=9") + 8] = '8';   // 內容被改
+    CHECK(!UpdParseManifest(bad, pub, u));
+    bad = m;
+    bad[bad.size() - 2] = bad[bad.size() - 2] == '0' ? '1' : '0';   // 簽章被改
+    CHECK(!UpdParseManifest(bad, pub, u));
+    pub[0] ^= 1;   // 不是這把公鑰
+    CHECK(!UpdParseManifest(m, pub, u));
+}
+
 int main() {
     wchar_t dir[MAX_PATH], path[MAX_PATH];
     GetTempPathW(MAX_PATH, dir);
@@ -147,6 +178,7 @@ int main() {
     TestMirrorStage();
     TestAutoStart();
     TestGuard();
+    TestUpdate();
     DeleteFileW(path);
     printf("%d checks, %d failed\n", g_total, g_fail);
     return g_fail ? 1 : 0;

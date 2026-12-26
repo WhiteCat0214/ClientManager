@@ -48,7 +48,10 @@ using std::max;
 #include <cstdarg>
 #include <dwmapi.h>      // 畫面鏡像的 DWM thumbnail
 #include <taskschd.h>    // 開機自動啟動 (工作排程器)
+#include <bcrypt.h>      // 自動更新：SHA-256 與簽章驗證
+#include <winhttp.h>     // 自動更新：下載
 #include "version.h"
+#include "update_key.h"
 
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "gdiplus.lib")
@@ -67,6 +70,8 @@ using std::max;
 #pragma comment(lib, "taskschd.lib")
 #pragma comment(lib, "dwmapi.lib")
 #pragma comment(lib, "ws2_32.lib")
+#pragma comment(lib, "bcrypt.lib")
+#pragma comment(lib, "winhttp.lib")
 
 #ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
 #define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
@@ -76,6 +81,8 @@ using std::max;
 #define WM_UI_THROTTLE (WM_APP + 2)
 #define WM_UI_OVERLAY  (WM_APP + 4)   // 取樣執行緒通知 UI 重繪監控視窗
 #define WM_UI_REAPPLY  (WM_APP + 3)   // 限制解除後，請 UI 執行緒再套用一次優先權 / 親和性設定
+#define WM_UPD_CHECKED    (WM_APP + 60)   // 自動更新：檢查完畢 (lp = UpdResult*)
+#define WM_UPD_DOWNLOADED (WM_APP + 61)   // 自動更新：下載完畢 (lp = UpdResult*)
 
 enum {
     ID_TOGGLE = 1001, ID_RESET, ID_LOCK,
@@ -114,7 +121,8 @@ enum {
     ID_MIR_SETTINGS,
     ID_MIR_GROUP_BASE = 2010,  // + 組別 0..9：啟用 / 關閉該組
     ID_MIR_LAST = 2099,
-    ID_DYE_TOGGLE = 2100       // 染色小幫手：開啟 / 關閉視窗
+    ID_DYE_TOGGLE = 2100,      // 染色小幫手：開啟 / 關閉視窗
+    ID_UPDATE = 2200           // 有新版本
 };
 
 static const int kRatios[] = { 30, 50, 70, 80, 90, 95, 98 };
@@ -155,6 +163,7 @@ static bool g_iconNormalOwned = false;
 static UINT g_wmTaskbarCreated = 0;
 static HANDLE g_mutex = NULL;
 static bool g_autoStart = false;   // 開機 (登入) 後自動啟動 (ini 的 AutoStart)
+static bool g_autoUpdate = true;   // 自動檢查更新 (ini 的 AutoUpdate)
 static HWINEVENTHOOK g_hook1 = NULL;
 static HWINEVENTHOOK g_hook2 = NULL;
 static HWINEVENTHOOK g_hook3 = NULL;
@@ -322,6 +331,7 @@ static bool FileExists(const std::wstring& p) {
 #include "lang.inl"
 #include "timer_ids.inl"
 #include "core_config.inl"
+#include "update_core.inl"
 #include "input.inl"
 #include "stage.inl"
 #include "process.inl"
@@ -356,6 +366,7 @@ static bool FileExists(const std::wstring& p) {
 #include "dye_edit.inl"
 #include "dye_search.inl"
 #include "dye_window.inl"
+#include "update.inl"
 #include "menu.inl"
 
 // ---------------------------------------------------------------------------
@@ -513,6 +524,10 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     StartMonitor();
     UpdateFpsSession();
     UpdateOverlayVisibility();
+    SetTimer(g_hWnd, TIMER_UPDATE, kUpdFirstMs, NULL);
+    UpdCleanupStart(GetCommandLineW());  // 要在回報之前：此時舊程序一定還在
+    UpdSignalReady(GetCommandLineW());   // 由更新啟動時：回報啟動完成
+    if (wcsstr(GetCommandLineW(), L"/updatefailed") != NULL) Notify(T(S_UPD_ROLLED));
 
     MSG msg;
     while (GetMessageW(&msg, NULL, 0, 0) > 0) {
@@ -556,6 +571,10 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     if (g_mutex) {
         ReleaseMutex(g_mutex);
         CloseHandle(g_mutex);
+    }
+    if (g_updApply) {   // 各功能都已正常結束，可以替換程式
+        DestroyWindow(g_hWnd);
+        UpdSwapAndRestart();
     }
     return 0;
 }

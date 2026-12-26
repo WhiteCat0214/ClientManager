@@ -24,3 +24,9 @@ ClientManager.ini
 *.suo
 Thumbs.db
 desktop.ini
+
+# Release output and signing keys
+release/
+*.key
+*.old
+*.new

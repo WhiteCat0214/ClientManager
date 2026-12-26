@@ -42,6 +42,10 @@ GitHub：<https://github.com/WhiteCat0214/ClientManager>
 - **下載：** 到本倉庫的 [Releases](https://github.com/WhiteCat0214/ClientManager/releases) 頁面下載壓縮檔，內含 `ClientManager.exe` 與含完整說明的預設設定檔 `ClientManager.default.ini` (壓縮檔不含 `ClientManager.ini`，避免覆蓋既有的設定)。
 - **自行建置：** 需要 Visual Studio 2022（工作負載：使用 C++ 的桌面開發）或 Build Tools。雙擊 `build.bat`（會自動要求管理員權限），完成後得到 `ClientManager.exe`。
 - **執行測試：** 雙擊 `tests\test.bat`，會編譯並執行自動化測試 (不需要管理員權限)。
+- **發布新版 (維護者)：**
+  1. 第一次先執行 `tools\make_release.bat` 產生簽章金鑰 (存在 `%USERPROFILE%\ClientManager-signing`，請備份；不要放進倉庫)，它會寫入 `src\update_key.h`。
+  2. 執行 `build.bat`，再執行一次 `tools\make_release.bat`。
+  3. 在 GitHub 建立 tag 為 `vX.Y.Z` 的 Release，把 `release\vX.Y.Z\` 裡的**所有檔案**附上。
 
 > **測試環境：** 本程式僅在 Windows 10 (22H2) 平台上進行建置及功能測試，且僅在台服遊戲端測試，不保證適用於其他 Windows 版本及其他國家版本的遊戲端。
 
@@ -277,6 +281,14 @@ GitHub：<https://github.com/WhiteCat0214/ClientManager>
 - 搬移資料夾後，請手動啟動一次以更新路徑。
 - 要停用請取消勾選並套用；刪除本工具前也請先取消勾選。
 - 排程工作會以系統管理員身分執行該路徑的 exe，請把本工具放在不會被他人或其他程式改寫的資料夾。
+
+### 自動更新
+
+程式啟動時、之後每 6 小時，向 GitHub 查詢是否有新版本；「設定...」的「其他」頁可取消「自動檢查更新」，或按「立即檢查」。有新版本時，右鍵選單最上方會出現「有新版本 vX.Y.Z...」，通知區域圖示上方提示一次；**不會自動安裝**。確認視窗可選「立即更新 / 查看更新內容 / 略過此版本 / 稍後」。下載及驗證完成後倒數 10 秒自動重新啟動，也可按「立即重啟」或「取消更新」。
+
+- 下載的檔案需通過作者的數位簽章與雜湊驗證；只接受比目前新的版本。
+- 更新時會自動重新啟動：計時中或暫停中的計時器會歸零，期間遊戲暫時不受 CPU 限制。
+- 新版啟動失敗時自動換回原版本。`ClientManager.ini` 沿用原本的設定；更新完成後不留下多餘的檔案。
 
 ### 連點兩下圖示的動作
 

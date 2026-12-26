@@ -506,6 +506,8 @@ enum StrId {
     S_DYE_STOPPED_N,
     S_NOTE_GROUP,
     S_NOTE_IMMEDIATE,
+    S_UPD_GROUP, S_UPD_AUTO, S_UPD_CHECK, S_UPD_MENU, S_UPD_TOAST, S_UPD_TITLE, S_UPD_LINE, S_UPD_NOTE, S_UPD_WARN_TMR, S_UPD_WARN_SET, S_UPD_NOW, S_UPD_NOTES, S_UPD_SKIP, S_UPD_LATER, S_UPD_DOWNLOADING, S_UPD_LATEST, S_UPD_E_NET, S_UPD_E_BAD, S_UPD_E_WRITE, S_UPD_E_NOKEY, S_UPD_E_BUSY, S_UPD_ROLLED,
+    S_UPD_READY, S_UPD_RESTART, S_UPD_CANCEL,
     S__COUNT
 };
 
@@ -1038,6 +1040,31 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"已停止 (共找了 %d 次)", L"已停止 (共找了 %d 次)", L"Stopped (%d tries)", L"停止しました (%d 回試行)", L"중지됨 (%d회 시도)" },   // DYE_STOPPED_N
     { L"說明", L"说明", L"Notes", L"説明", L"설명" },   // NOTE_GROUP
     { L"本頁的變更會即時預覽，按「套用」或「確定」才儲存。", L"本页的更改会即时预览，按「应用」或「确定」后才保存。", L"Changes on this page are previewed live and saved only when you click Apply or OK.", L"このページの変更はすぐにプレビューされ、「適用」か「OK」で保存されます。", L"이 페이지의 변경 사항은 바로 미리 보기되며 적용 또는 확인을 눌러야 저장됩니다." },   // NOTE_IMMEDIATE
+    { L"自動更新", L"自动更新", L"Automatic updates", L"自動更新", L"자동 업데이트" },   // UPD_GROUP
+    { L"自動檢查更新", L"自动检查更新", L"Check for updates automatically", L"更新を自動的に確認する", L"업데이트 자동 확인" },   // UPD_AUTO
+    { L"立即檢查", L"立即检查", L"Check now", L"今すぐ確認", L"지금 확인" },   // UPD_CHECK
+    { L"有新版本 v%ls...", L"有新版本 v%ls...", L"Update available: v%ls...", L"新しいバージョン v%ls...", L"새 버전 v%ls..." },   // UPD_MENU
+    { L"有新版本 v%ls，請從右鍵選單更新", L"有新版本 v%ls，请从右键菜单更新", L"Version %ls is available (right-click menu)", L"新しいバージョン v%ls (右クリックメニューから更新)", L"새 버전 v%ls (오른쪽 클릭 메뉴에서 업데이트)" },   // UPD_TOAST
+    { L"Mabinogi Client Manager 自動更新", L"Mabinogi Client Manager 自动更新", L"Mabinogi Client Manager - Automatic update", L"Mabinogi Client Manager 自動更新", L"Mabinogi Client Manager 자동 업데이트" },   // UPD_TITLE
+    { L"目前版本 v%ls，新版本 v%ls", L"当前版本 v%ls，新版本 v%ls", L"Installed: v%ls, new: v%ls", L"現在 v%ls、新バージョン v%ls", L"현재 v%ls, 새 버전 v%ls" },   // UPD_LINE
+    { L"是否要進行更新？", L"是否要进行更新？", L"Do you want to update?", L"更新しますか？", L"업데이트하시겠습니까?" },   // UPD_NOTE
+    { L"注意：計時中或暫停中的計時器會歸零。", L"注意：计时中或暂停中的计时器会归零。", L"Note: running or paused timers will be reset.", L"注意：計測中・一時停止中のタイマーはリセットされます。", L"주의: 실행 중이거나 일시정지한 타이머는 초기화됩니다." },   // UPD_WARN_TMR
+    { L"設定視窗中尚未套用的變更會放棄。", L"设置窗口中尚未应用的更改会放弃。", L"Unapplied changes in Settings will be discarded.", L"設定画面の未適用の変更は破棄されます。", L"설정 창의 적용하지 않은 변경 사항은 취소됩니다." },   // UPD_WARN_SET
+    { L"立即更新", L"立即更新", L"Update now", L"今すぐ更新", L"지금 업데이트" },   // UPD_NOW
+    { L"查看更新內容", L"查看更新内容", L"Release notes", L"更新内容を見る", L"변경 내용 보기" },   // UPD_NOTES
+    { L"略過此版本", L"跳过此版本", L"Skip version", L"この版を飛ばす", L"이 버전 건너뛰기" },   // UPD_SKIP
+    { L"稍後", L"稍后", L"Later", L"後で", L"나중에" },   // UPD_LATER
+    { L"下載並驗證中...", L"下载并验证中...", L"Downloading and verifying...", L"ダウンロードして検証中...", L"다운로드 및 검증 중..." },   // UPD_DOWNLOADING
+    { L"目前已是最新版本 (v%ls)。", L"当前已是最新版本 (v%ls)。", L"You have the latest version (v%ls).", L"最新バージョンです (v%ls)。", L"최신 버전입니다 (v%ls)." },   // UPD_LATEST
+    { L"無法取得更新資訊，請檢查網路連線後再試。", L"无法获取更新信息，请检查网络连接后再试。", L"Could not get the update. Check your connection and try again.", L"更新情報を取得できません。ネットワークを確認してください。", L"업데이트 정보를 가져올 수 없습니다. 네트워크를 확인해 주세요." },   // UPD_E_NET
+    { L"更新檔驗證失敗，已取消，原版本沒有變更。", L"更新文件验证失败，已取消，原版本没有变更。", L"Update verification failed. Nothing was changed.", L"更新ファイルの検証に失敗しました。変更はありません。", L"업데이트 파일 검증에 실패했습니다. 변경된 것은 없습니다." },   // UPD_E_BAD
+    { L"程式所在的資料夾無法寫入，無法更新。", L"程序所在的文件夹无法写入，无法更新。", L"The program folder is not writable; cannot update.", L"プログラムのフォルダーに書き込めないため更新できません。", L"프로그램 폴더에 쓸 수 없어 업데이트할 수 없습니다." },   // UPD_E_WRITE
+    { L"這個版本沒有內建更新公鑰，無法使用自動更新。", L"这个版本没有内置更新公钥，无法使用自动更新。", L"This build has no update key; updates are unavailable.", L"このビルドには更新用の公開鍵がないため、更新できません。", L"이 빌드에는 업데이트 공개 키가 없어 업데이트할 수 없습니다." },   // UPD_E_NOKEY
+    { L"請先關閉設定視窗上開啟中的對話框，再重新更新。", L"请先关闭设置窗口上打开的对话框，再重新更新。", L"Close the dialog that is open over Settings, then update again.", L"設定画面で開いているダイアログを閉じてから更新してください。", L"설정 창에서 열린 대화 상자를 닫은 뒤 다시 업데이트해 주세요." },   // UPD_E_BUSY
+    { L"更新失敗，已還原成原本的版本。", L"更新失败，已还原为原来的版本。", L"The update failed. The previous version has been restored.", L"更新に失敗したため、元のバージョンに戻しました。", L"업데이트에 실패하여 이전 버전으로 되돌렸습니다." },   // UPD_ROLLED
+    { L"下載及驗證完成，將在 %d 秒後自動重新啟動本程式。", L"下载及验证完成，将在 %d 秒后自动重新启动本程序。", L"Downloaded and verified. This program will restart in %d s.", L"ダウンロードと検証が完了しました。%d 秒後にこのプログラムを自動的に再起動します。", L"다운로드 및 검증 완료. %d초 후 이 프로그램을 자동으로 다시 시작합니다." },   // UPD_READY
+    { L"立即重啟", L"立即重启", L"Restart now", L"今すぐ再起動", L"지금 다시 시작" },   // UPD_RESTART
+    { L"取消更新", L"取消更新", L"Cancel update", L"更新を中止", L"업데이트 취소" },   // UPD_CANCEL
 };
 
 static inline const wchar_t* T(int id) { return kStr[id][g_lang - 1]; }
