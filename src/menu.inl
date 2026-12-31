@@ -930,6 +930,10 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             UpdateMouseClip();
         } else if (wp == TIMER_TMRTICK) {
             TmrTick();           // 倒數/計時器：計時中每 33 毫秒更新一次
+        } else if (wp == TIMER_CLOCK) {
+            TmrClockTick();      // 時鐘：更新畫面並排定下一次
+        } else if (wp == TIMER_TMRSIZE) {
+            TmrSizePoll();       // 計時工具：按住 Ctrl 時顯示縮放邊框
         } else if (wp == TIMER_TMRCOVER) {
             TmrCheckCovered();   // 計時工具：被工作列 / 遊戲視窗蓋住時重新置頂
         } else if (wp == TIMER_TMRHOVER) {
@@ -952,8 +956,17 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         g_magDirty = true;
         TmrDisplayChange();
         return 0;
+    case WM_TIMECHANGE:     // 系統時間被修改：重新計算報時與愛爾琳鬧鐘
+        TmrTimeChanged();
+        return 0;
+    case WM_POWERBROADCAST:
+        if (wp == PBT_APMRESUMEAUTOMATIC) TmrTimeChanged();   // 從睡眠 / 休眠恢復
+        return TRUE;
     case WM_SND_DONE:       // 聲音執行緒：音效檔播放完畢
         if (wp < (WPARAM)kTmrCount) g_tmrRun[wp].sndTest = false;
+        return 0;
+    case WM_SND_PREVIEW_DONE:   // 設定頁的試聽播完：按鈕名稱恢復
+        TmrPreviewDone(wp);
         return 0;
     case WM_SND_FAILED:     // 聲音執行緒：檔案無法播放
         ShowToast(T(S_TMR_SND_FALLBACK));

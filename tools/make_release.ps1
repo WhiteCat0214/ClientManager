@@ -1,6 +1,6 @@
 # Creates the files to attach to a GitHub Release, signed for the built-in updater.
 #   First run : creates the signing key and writes src\update_key.h  (then rebuild with build.bat)
-#   Later runs: writes release\vX.Y.Z\ with exe, README.txt, default ini, zip and update.txt
+#   Later runs: writes release\vX.Y.Z\ with the zip (exe, README.txt, default ini) and update.txt
 param(
     [string]$Key = "",
     [SecureString]$Password,
@@ -117,18 +117,15 @@ $out = Join-Path (Join-Path $root 'release') "v$ver"
 if (Test-Path $out) { Remove-Item -Recurse -Force $out }
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 $names = @('ClientManager.exe', 'README.txt', 'ClientManager.default.ini')
-$manifest = "ClientManager-Update 1`nversion=$ver`n"
+$zipName = "ClientManager_v$ver.zip"
+$zip = Join-Path $out $zipName
+Compress-Archive -Path ($names | ForEach-Object { Join-Path $root $_ }) -DestinationPath $zip
+$bytes = [IO.File]::ReadAllBytes($zip)
 $sha = [Security.Cryptography.SHA256]::Create()
-foreach ($n in $names) {
-    $dst = Join-Path $out $n
-    Copy-Item (Join-Path $root $n) $dst
-    $bytes = [IO.File]::ReadAllBytes($dst)
-    $manifest += "file=$n|$($bytes.Length)|$(Get-Hex ($sha.ComputeHash($bytes)))`n"
-}
+$manifest = "ClientManager-Update 2`nversion=$ver`nzip=$zipName|$($bytes.Length)|$(Get-Hex ($sha.ComputeHash($bytes)))`n"
 $sig = $ec.SignData($ascii.GetBytes($manifest), $sha256)
 [IO.File]::WriteAllText((Join-Path $out 'update.txt'), $manifest + "sig=$(Get-Hex $sig)`n", $ascii)
-Compress-Archive -Path ($names | ForEach-Object { Join-Path $out $_ }) -DestinationPath (Join-Path $out "ClientManager_v$ver.zip")
 
 Write-Host ""
-Write-Host "Attach ALL files in this folder to the GitHub Release (tag v$ver):"
+Write-Host "Attach the two files in this folder to the GitHub Release (tag v$ver):"
 Write-Host "  $out"

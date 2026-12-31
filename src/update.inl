@@ -1,7 +1,7 @@
 ﻿// ClientManager 模組：自動更新：檢查、下載、確認視窗、替換與回復
 // 由 ClientManager.cpp 依序 #include 組成同一個編譯單元，不可單獨編譯，也不可任意調換 #include 的順序。
 // ---------------------------------------------------------------------------
-//  流程：背景執行緒下載 update.txt 並驗證簽章 → 使用者按「立即更新」→ 下載各檔案並比對雜湊
+//  流程：背景執行緒下載 update.txt 並驗證簽章 → 使用者按「立即更新」→ 下載 zip、比對雜湊後解出檔案
 //  → 本程式正常結束 (還原遊戲) → 執行中的 exe 改名為 .old、寫入新版 → 啟動「新版 /updated 事件名稱」
 //  → 新版啟動完成後觸發事件；逾時或提早結束就換回舊版並啟動「舊版 /updatefailed」。
 //  注意：/updated 的回報方式是新舊版本之間的約定，之後的版本不可改掉。
@@ -57,7 +57,7 @@ static void UpdCurrentVersion(int v[3]) {
     v[2] = APP_VERSION_PATCH;
 }
 
-// manifest = true：更新清單；否則是指定版本的某個檔案
+// manifest = true：更新清單；否則是指定版本的 zip
 static std::wstring UpdUrl(bool manifest, const std::wstring& ver, const std::wstring& name) {
     if (manifest) return std::wstring(kUpdBase) + L"latest/download/" + name;
     return std::wstring(kUpdBase) + L"download/v" + ver + L"/" + name;
@@ -357,12 +357,9 @@ static void UpdStartDownload() {
     HWND wnd = g_hWnd;
     UpdManifest man = g_updMan;
     std::wstring ver = UpdVersionText(man.ver), exe = UpdExePath();
-    std::vector<std::wstring> urls;
-    for (int k = 0; k < kUpdFiles; ++k) {
-        std::string n = kUpdNames[k];
-        urls.push_back(UpdUrl(false, ver, std::wstring(n.begin(), n.end())));
-    }
-    std::thread([wnd, gen, man, exe, urls]() {
+    const std::string zipName = UpdZipName(man.ver);
+    const std::wstring url = UpdUrl(false, ver, std::wstring(zipName.begin(), zipName.end()));
+    std::thread([wnd, gen, man, exe, url]() {
         UpdResult* r = new UpdResult();
         r->gen = gen;
         r->man = man;
@@ -370,11 +367,16 @@ static void UpdStartDownload() {
         std::wstring probe = exe + L".new";
         if (!UpdWriteFile(probe, "x")) r->status = UPD_E_WRITE;
         else DeleteFileW(probe.c_str());
-        for (int k = 0; k < kUpdFiles && r->status == UPD_OK; ++k) {
-            if (!man.has[k]) continue;
-            unsigned char h[32];
-            if (!UpdHttpGet(urls[k], man.size[k], r->data[k])) r->status = UPD_E_NET;
-            else if (r->data[k].size() != man.size[k] || !UpdSha256(r->data[k].data(), r->data[k].size(), h) || memcmp(h, man.sha[k], 32) != 0) r->status = UPD_E_BAD;
+        std::string zip;
+        unsigned char h[32];
+        if (r->status == UPD_OK) {
+            if (!UpdHttpGet(url, man.zipSize, zip)) r->status = UPD_E_NET;
+            else if (zip.size() != man.zipSize || !UpdSha256(zip.data(), zip.size(), h) || memcmp(h, man.zipSha, 32) != 0) r->status = UPD_E_BAD;
+        }
+        for (int k = 0; k < kUpdFiles && r->status == UPD_OK; ++k) {   // 一定要有 ClientManager.exe；說明與範例設定檔沒有就略過
+            r->man.has[k] = UpdZipExtract(zip, kUpdNames[k], r->data[k]);
+            if (r->man.has[k] && !UpdSha256(r->data[k].data(), r->data[k].size(), r->man.sha[k])) r->status = UPD_E_BAD;
+            else if (!r->man.has[k] && k == 0) r->status = UPD_E_BAD;
         }
         if (!PostMessageW(wnd, WM_UPD_DOWNLOADED, 0, (LPARAM)r)) delete r;
     }).detach();

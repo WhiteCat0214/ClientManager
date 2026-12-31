@@ -10,3 +10,4 @@
 # Git stores it as UTF-8 in the repository (so diffs work in GitHub Desktop) and converts it back on checkout.
 *.ini text working-tree-encoding=UTF-16LE-BOM eol=crlf
 *.ico binary
+*.wav binary

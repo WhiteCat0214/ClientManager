@@ -390,6 +390,9 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         MirUpdateVisibility();   // 設定視窗開啟 (之後前景改變會再判斷一次)
         SetupSettingsDlg(dlg, c);
         StagedRestore(dlg, c);
+        TmrFixSepGap(dlg, c);
+        TmrSpreadChecks(dlg);
+        TmrFixTestRow(dlg);
         NoteLayoutInit(dlg, c);
         // 程式以系統管理員身分執行時，系統預設會擋掉 TaskbarButtonCreated 訊息 (UIPI)，要明確允許；
         // 另外在視窗顯示後的前幾秒定時重試，工作列按鈕建立前呼叫 SetOverlayIcon 不會有效果
@@ -502,6 +505,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         if (c && id == SD_T_MTEXTSW && c->tmSw[0]) return (INT_PTR)c->tmSw[0];
         if (c && id == SD_T_MOLSW && c->tmSw[1]) return (INT_PTR)c->tmSw[1];
         if (c && id == SD_T_MBGSW && c->tmSw[2]) return (INT_PTR)c->tmSw[2];
+        if (HBRUSH cb = ClkSwatchBrush(id)) return (INT_PTR)cb;
         if (c && id == MD_TEXTSWATCH && c->sw[0]) return (INT_PTR)c->sw[0];
         if (c && id == MD_OUTSWATCH && c->sw[1]) return (INT_PTR)c->sw[1];
         if (c && id == MD_BGSWATCH && c->sw[2]) return (INT_PTR)c->sw[2];
@@ -534,6 +538,8 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         int id = LOWORD(wp);
         int code = HIWORD(wp);
         if (lp && (code == CBN_CLOSEUP || code == CBN_SELCHANGE)) InvalidateRect((HWND)lp, NULL, FALSE);   // 清單收合後重畫箭頭
+        if (lp && code == STN_CLICKED && PickSwatchColor(dlg, id)) return TRUE;   // 點任何一個顏色色塊 (要在各頁的處理之前)
+        if (c && code == EN_CHANGE) ClkSwatchOnEdit(dlg, id);   // 時鐘外觀的色碼框：色塊跟著輸入變色 (同樣要在前面)
         if (c && ImgPageCommand(dlg, c, id, code)) return TRUE;   // 圖片置頂頁
         if (c && TmrPageCommand(dlg, c, id, code)) return TRUE;   // 倒數/計時器頁
         if (c && MagPageCommand(dlg, c, id, code)) return TRUE;   // 放大鏡頁
@@ -676,10 +682,12 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
             }
             if (c->magSw) DeleteObject(c->magSw);
             c->magSw = NULL;
-            for (int i = 0; i < 3; ++i) {
+            for (int i = 0; i < 4; ++i) {
                 if (c->tmSw[i]) DeleteObject(c->tmSw[i]);
                 c->tmSw[i] = NULL;
             }
+            TmrPreviewStop(dlg);
+            ClkSwatchFree();
             for (int i = 0; i < kTmrCount; ++i) {   // 關閉設定視窗時，停止測試中的訊息 / 音效
                 if (g_tmrRun[i].sndTest) TmrSoundStop(i);
                 if (g_tmrRun[i].msgTest) TmrStopAlarm(i);
@@ -951,15 +959,15 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         mon(COMBO, sCtlX, s1, 72, 80, MD_FONT, CMB, L"");
         mon(SS_LEFT, InX, s1 + Row + LblDY, sCtlX - InX - 4, LblH, NOID, STC, T(S_LBL_TEXTCOLOR));
         mon(HEXEDIT, sCtlX, s1 + Row, 52, ChkH, MD_TEXTCOLOR, EDT, L"");
-        mon(WS_BORDER | SS_LEFT, sCtlX + 58, s1 + Row, 14, ChkH, MD_TEXTSWATCH, STC, L"");
+        mon(WS_BORDER | SS_LEFT | SS_NOTIFY, sCtlX + 58, s1 + Row, 14, ChkH, MD_TEXTSWATCH, STC, L"");
         mon(SS_LEFT, InX, s1 + 2 * Row + LblDY, sCtlX - InX - 4, LblH, NOID, STC, T(S_LBL_OUTLINECOLOR));
         mon(HEXEDIT, sCtlX, s1 + 2 * Row, 52, ChkH, MD_OUTLINE, EDT, L"");
-        mon(WS_BORDER | SS_LEFT, sCtlX + 58, s1 + 2 * Row, 14, ChkH, MD_OUTSWATCH, STC, L"");
+        mon(WS_BORDER | SS_LEFT | SS_NOTIFY, sCtlX + 58, s1 + 2 * Row, 14, ChkH, MD_OUTSWATCH, STC, L"");
         mon(SS_LEFT, InX, s1 + 3 * Row + LblDY, sCtlX - InX - 4, LblH, NOID, STC, T(S_MON_OPACITY));
         mon(COMBO, sCtlX, s1 + 3 * Row, 72, 80, MD_OPACITY, CMB, L"");
         mon(SS_LEFT, InX, s1 + 4 * Row + LblDY, sCtlX - InX - 4, LblH, NOID, STC, T(S_LBL_BGCOLOR));
         mon(HEXEDIT, sCtlX, s1 + 4 * Row, 52, ChkH, MD_BGCOLOR, EDT, L"");
-        mon(WS_BORDER | SS_LEFT, sCtlX + 58, s1 + 4 * Row, 14, ChkH, MD_BGSWATCH, STC, L"");
+        mon(WS_BORDER | SS_LEFT | SS_NOTIFY, sCtlX + 58, s1 + 4 * Row, 14, ChkH, MD_BGSWATCH, STC, L"");
         mon(CHK, InX, s1 + 5 * Row, InW, ChkH, MD_LOCKNOBG, BTN, T(S_MON_LOCKNOBG));
 
         // 其他
@@ -999,7 +1007,7 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         img(COMBO, iCtlX, ImgRow(3), 150, 80, SD_I_SRC, CMB, L"");
         img(LBL, hashX, ImgRow(3), 8, ChkH, SD_I_LHASH, STC, L"#");
         img(HEXEDIT_PLAIN, edX, ImgRow(3), 46, ChkH, SD_I_COLOR, EDT, L"");
-        img(WS_BORDER | SS_LEFT, swX, ImgRow(3), 14, ChkH, SD_I_COLORSW, STC, L"");
+        img(WS_BORDER | SS_LEFT | SS_NOTIFY, swX, ImgRow(3), 14, ChkH, SD_I_COLORSW, STC, L"");
         img(LBL, InX, ImgRow(4), 60, ChkH, SD_I_LPATH, STC, T(S_IMG_PATH));
         img(HEXEDIT_PLAIN, iCtlX, ImgRow(4), brX - Gap - iCtlX, ChkH, SD_I_PATH, EDT, L"");
         img(BS_PUSHBUTTON | WS_TABSTOP, brX, ImgRow(4), 50, BtnH, SD_I_BROWSE, BTN, T(S_IMG_BROWSE));
@@ -1029,14 +1037,14 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         img(COMBO, ImgColB + 54, ImgRow(9), 56, 100, SD_I_GIFSPEED, CMB, L"");
         img(LBL, InX, ImgRow(8), 52, ChkH, SD_I_NL2, STC, T(S_NOTE_FG));
         img(HEXEDIT_PLAIN, iCtlX, ImgRow(8), 46, ChkH, SD_I_NFG, EDT, L"");
-        img(WS_BORDER | SS_LEFT, 130, ImgRow(8), 14, ChkH, SD_I_NFGSW, STC, L"");
+        img(WS_BORDER | SS_LEFT | SS_NOTIFY, 130, ImgRow(8), 14, ChkH, SD_I_NFGSW, STC, L"");
         img(CHK, ImgNoteB, ImgRow(8), InR - ImgNoteB, ChkH, SD_I_NWRAP, BTN, T(S_NOTE_WRAP));
         img(LBL, InX, ImgRow(10), 52, ChkH, SD_I_LZ, STC, T(S_IMG_Z));
         img(COMBO, iCtlX, ImgRow(10), aW, 120, SD_I_Z, CMB, L"");
         img(LBL, ImgColB, ImgRow(10), InR - ImgColB, ChkH, SD_I_LZH, STC, T(S_IMG_ZHINT));
         img(LBL, InX, ImgRow(9), 52, ChkH, SD_I_NL1, STC, T(S_NOTE_BG));
         img(HEXEDIT_PLAIN, iCtlX, ImgRow(9), 46, ChkH, SD_I_NBG, EDT, L"");
-        img(WS_BORDER | SS_LEFT, 130, ImgRow(9), 14, ChkH, SD_I_NBGSW, STC, L"");
+        img(WS_BORDER | SS_LEFT | SS_NOTIFY, 130, ImgRow(9), 14, ChkH, SD_I_NBGSW, STC, L"");
         img(BS_PUSHBUTTON | WS_TABSTOP, ImgNoteB, ImgRow(9), 60, BtnH, SD_I_NRAND, BTN, T(S_NOTE_RANDOM));
         img(CHK, InX, ImgRow(11), InW, ChkH, SD_I_FGONLY, BTN, T(S_IMG_FGONLY));
         img(LBL, InX, ImgRow(10), 52, ChkH, SD_I_NL5, STC, T(S_NOTE_BORDER));
@@ -1046,7 +1054,7 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         img(BS_PUSHBUTTON | WS_TABSTOP, InX, ImgRow(12), 130, BtnH, SD_I_RESETSIZE, BTN, T(S_IMG_RESETSIZE));
         img(LBL, InX, ImgRow(11), 52, ChkH, SD_I_NL7, STC, T(S_NOTE_BCOLOR));
         img(HEXEDIT_PLAIN, iCtlX, ImgRow(11), 46, ChkH, SD_I_NBCOLOR, EDT, L"");
-        img(WS_BORDER | SS_LEFT, 130, ImgRow(11), 14, ChkH, SD_I_NBCSW, STC, L"");
+        img(WS_BORDER | SS_LEFT | SS_NOTIFY, 130, ImgRow(11), 14, ChkH, SD_I_NBCSW, STC, L"");
         img(LBL, ImgNoteB, ImgRow(11), InR - ImgNoteB, ChkH, SD_I_NL8, STC, T(S_NOTE_BAUTO));
         noteBox(SP_IMG, PageX, imgBottom + Gap, PageW, PageBottom, SD_I_LNOTE, T(S_IMG_NOTE));
         g_noteFits.back().follow = SD_IMG_GROUP;
@@ -1081,6 +1089,8 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         auto sndset = [&](int tab, int set, int y0, bool withLoop) -> int {
             const int brX = InR - 76;           // 「瀏覽」按鈕
             tb(tab, CHK, InX, y0, InW, ChkH, (WORD)TSND(set, 0), BTN, T(S_TMR_SND_FILE));
+            tb(tab, COMBO, InX + 10, y0 + Row, InR - (InX + 10), 80, (WORD)TSND(set, 11), CMB, L"");
+            y0 += Row;   // 來源選單多一列，下面照舊
             tb(tab, HEXEDIT_PLAIN, InX + 10, y0 + Row, brX - Gap - (InX + 10), ChkH, (WORD)TSND(set, 1), EDT, L"");
             tb(tab, BS_PUSHBUTTON | WS_TABSTOP, brX, y0 + Row, 76, BtnH, (WORD)TSND(set, 2), BTN, T(S_IMG_BROWSE));
             tb(tab, CHK, InX, y0 + 2 * Row, InW, ChkH, (WORD)TSND(set, 3), BTN, T(S_TMR_SND_TTS));
@@ -1098,12 +1108,12 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
                 y += Row;
             }
             tb(tab, BS_PUSHBUTTON | WS_TABSTOP, InX, y, 90, BtnH, (WORD)TSND(set, 9), BTN, T(S_TMR_SND_TEST));
-            tb(tab, BS_PUSHBUTTON | WS_TABSTOP, InX + 94, y, 60, BtnH, (WORD)TSND(set, 10), BTN, T(S_TMR_SND_STOP));
             return y + BtnH + Gap;
         };
         // 基本 (tb(100, ...) = 只在倒數模式顯示，tb(200, ...) = 只在鬧鐘模式顯示)。每一列的間距都是 Row
-        tb(0, CHK, InX, TR(0), (InW - Gap) / 2, ChkH, SD_T_ENABLE, BTN, T(S_TMR_ENABLE));
-        tb(0, CHK, InR - (InW - Gap) / 2, TR(0), (InW - Gap) / 2, ChkH, SD_T_LOCK, BTN, T(S_TMR_LOCK));
+        tb(0, CHK, InX, TR(0), 70, ChkH, SD_T_ENABLE, BTN, T(S_TMR_ENABLE));
+        tb(0, CHK, InX + 74, TR(0), 122, ChkH, SD_T_LOCK, BTN, T(S_TMR_LOCK));
+        tb(0, CHK, InX + 200, TR(0), InR - (InX + 200), ChkH, SD_T_GEAR, BTN, T(S_TMR_GEAR));
         tb(0, SS_LEFT, InX, TR(1) + LblDY, 60, LblH, NOID, STC, T(S_TMR_NAME));
         tb(0, HEXEDIT_PLAIN, tCtlX, TR(1), InR - tCtlX, ChkH, SD_T_NAME, EDT, L"");
         tb(0, SS_LEFT, InX, TR(2) + LblDY, 60, LblH, NOID, STC, T(S_TMR_MODE));
@@ -1114,8 +1124,136 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         tb(0, COMBO, tCtlX, TR(4), 100, 100, SD_T_FONT, CMB, L"");
         tb(0, SS_LEFT, InX, TR(5) + LblDY, 62, LblH, NOID, STC, T(S_TMR_BGOP));
         tb(0, COMBO, tCtlX, TR(5), 100, 120, SD_T_BGOP, CMB, L"");
-        tb(0, CHK, InX, TR(6), InW, ChkH, SD_T_MINI, BTN, T(S_TMR_MINI));
-        tb(0, SS_LEFT, InX + 10, TR(7) + NoteDY, InW - 10, Note2, NOID, STC, T(S_TMR_MININOTE));
+        pg(1700, CHK, InX, TR(6), InW, ChkH, SD_T_MINI, BTN, T(S_TMR_MINI));
+        pg(1700, SS_LEFT, InX + 10, TR(7) + NoteDY, InW - 10, Note2, NOID, STC, T(S_TMR_MININOTE));
+        {   // 時鐘 (1400 + 標籤頁 = 時鐘、1500 + = 只在數字時鐘、1600 + = 只在指針時鐘)
+            const int cR = InX + (InW + Gap) / 2;   // 同一列第二欄
+            pg(1400, SS_ETCHEDHORZ, InX, TR(6) + 1, InW, 2, NOID, STC, L"");
+            const int c0 = TR(6) + 2 + Gap * 2;
+            pg(1400, SS_LEFT, InX, c0 + LblDY, 60, LblH, NOID, STC, T(S_CLK_TIME));
+            pg(1400, COMBO, tCtlX, c0, InR - tCtlX, 60, SD_T_CLKTIME, CMB, L"");
+            pg(1400, SS_LEFT, InX, c0 + Row + LblDY, 60, LblH, NOID, STC, T(S_CLK_STYLE));
+            pg(1400, COMBO, tCtlX, c0 + Row, InR - tCtlX, 60, SD_T_CLKSTYLE, CMB, L"");
+            {   // 時間 / 日期 / 星期格式、日期與星期的位置
+                static const int lab[4] = { S_CLK_TFMT, S_CLK_DFMT, S_CLK_WFMT, S_CLK_DPOS };
+                static const int ids[4] = { SD_T_CLKTFMT, SD_T_CLKDFMT, SD_T_CLKWFMT, SD_T_CLKDATEPOS };
+                static const int lids[4] = { 0, SD_T_CLKDFMTL, SD_T_CLKWFMTL, SD_T_CLKDPOSL };
+                for (int k = 0; k < 4; ++k) {
+                    pg(1400, SS_LEFT, InX, c0 + (2 + k) * Row + LblDY, tCtlX - InX - 1, LblH, k ? (WORD)lids[k] : NOID, STC, T(lab[k]));
+                    pg(1400, COMBO, tCtlX, c0 + (2 + k) * Row, InR - tCtlX, 150, (WORD)ids[k], CMB, L"");
+                }
+            }
+            pg(1400, SS_LEFT, InX, c0 + 6 * Row + LblDY, 60, LblH, NOID, STC, T(S_CLK_DEC));   // 秒數小數與校正秒數同一行
+            pg(1400, COMBO, tCtlX, c0 + 6 * Row, 62, 60, SD_T_CLKDEC, CMB, L"");
+            pg(1400, SS_LEFT, InX, c0 + 7 * Row + LblDY, 62, LblH, NOID, STC, T(S_CLK_ADJ));
+            pg(1400, HEXEDIT_PLAIN, tCtlX, c0 + 7 * Row, 62, ChkH, SD_T_CLKADJ, EDT, L"");
+            pg(1400, SS_LEFT, tCtlX + 66, c0 + 7 * Row + LblDY, InR - tCtlX - 66, LblH, NOID, STC, T(S_CLK_ADJ_HINT));
+            // 時鐘外觀分頁：左欄樣式 / 數值 / 開關，右欄顏色
+            {
+                const int lx = InX + 52, lw = 86;                  // 左欄控制項
+                const int colW = 122;                              // 右欄寬 (標籤起點 ~ 色塊右緣)
+                const int rl = lx + lw + (PageX + PageW - (lx + lw) - colW) / 2;   // 置中：和左欄、分頁右邊界的距離相等
+                const int hx = rl + 62, swx = rl + 108;            // 右欄色碼框、色塊
+                auto lab = [&](int row, int sid) { pg(1601, SS_LEFT, InX, TR(row) + LblDY, 50, LblH, NOID, STC, T(sid)); };
+                auto cmb = [&](int row, int id) { pg(1601, COMBO, lx, TR(row), lw, 110, (WORD)id, CMB, L""); };
+                auto color = [&](int row, int sid, int edit, int sw) {
+                    pg(1601, SS_LEFT, rl, TR(row) + LblDY, hx - rl - 2, LblH, NOID, STC, T(sid));
+                    pg(1601, HEXEDIT_PLAIN, hx, TR(row), 42, ChkH, (WORD)edit, EDT, L"");
+                    pg(1601, WS_BORDER | SS_LEFT | SS_NOTIFY, swx, TR(row), 14, ChkH, (WORD)sw, STC, L"");
+                };
+                auto number = [&](int row, int sid, int edit) {
+                    lab(row, sid);
+                    pg(1601, HEXEDIT_PLAIN, lx, TR(row), 46, ChkH, (WORD)edit, EDT, L"");
+                    pg(1601, SS_LEFT, lx + 50, TR(row) + LblDY, 16, LblH, NOID, STC, L"px");
+                };
+                lab(0, S_CLK_PRESET);
+                pg(1601, COMBO, lx, TR(0), InR - lx, 110, SD_T_CLKPRESET, CMB, L"");
+                lab(1, S_CLK_COLORS);
+                pg(1601, COMBO, lx, TR(1), InR - lx, 110, SD_T_CLKCOLORS, CMB, L"");
+                number(2, S_CLK_SIZE, SD_T_CLKSIZE);
+                lab(3, S_CLK_FRAME);
+                cmb(3, SD_T_CLKFRAME);
+                color(3, S_CLK_FRAMEC, SD_T_CLKFRAMEC, SD_T_CLKFRAMECSW);
+                number(4, S_CLK_FRAMEW, SD_T_CLKFRAMEW);
+                lab(5, S_CLK_BGTYPE);
+                cmb(5, SD_T_CLKBG);
+                color(5, S_CLK_BGC, SD_T_CLKBGC, SD_T_CLKBGCSW);
+                lab(6, S_CLK_IMG);
+                pg(1601, HEXEDIT_PLAIN, lx, TR(6), hx - 4 - lx, ChkH, SD_T_CLKIMG, EDT, L"");
+                pg(1601, BS_PUSHBUTTON | WS_TABSTOP, hx, TR(6), 60, BtnH, SD_T_CLKIMGBR, BTN, T(S_IMG_BROWSE));
+                lab(7, S_CLK_TICKS);
+                cmb(7, SD_T_CLKTICKS);
+                color(7, S_CLK_TICKC, SD_T_CLKTICKC, SD_T_CLKTICKCSW);
+                lab(8, S_CLK_NUMS);
+                cmb(8, SD_T_CLKNUMS);
+                color(8, S_CLK_NUMC, SD_T_CLKNUMC, SD_T_CLKNUMCSW);
+                lab(9, S_CLK_HANDS);
+                cmb(9, SD_T_CLKHANDS);
+                color(9, S_CLK_HANDC, SD_T_CLKHANDC, SD_T_CLKHANDCSW);
+                pg(1601, CHK, InX, TR(10), 68, ChkH, SD_T_CLKSHOWSEC, BTN, T(S_CLK_SHOWSEC));
+                pg(1601, CHK, InX + 72, TR(10), rl - (InX + 72) - 2, ChkH, SD_T_CLKSMOOTH, BTN, T(S_CLK_SMOOTH));
+                color(10, S_CLK_SEC, SD_T_CLKSEC, SD_T_CLKSECSW);
+                pg(1601, CHK, InX, TR(11), 120, ChkH, SD_T_CLKHUB, BTN, T(S_CLK_HUB));
+                color(11, S_CLK_HUBC, SD_T_CLKHUBC, SD_T_CLKHUBCSW);
+            }
+        }
+        {   // 整點報時 (1800 = 共用、1810 = 敲鐘、1820 = 音效、1830 = 朗讀)
+            const int cR = InX + (InW + Gap) / 2;
+            const int playW = 40, cmbW = InR - tCtlX - playW - Gap, brX = InR - 56;
+            auto label = [&](int page, int row, int sid) { pg(page, SS_LEFT, InX, TR(row) + LblDY, 62, LblH, NOID, STC, T(sid)); };
+            auto source = [&](int page, int row, int cmb, int play, int edit, int br) {   // 來源選單 + 試聽，下一列是路徑 + 瀏覽
+                pg(page, COMBO, tCtlX, TR(row), cmbW, 80, (WORD)cmb, CMB, L"");
+                pg(page, BS_PUSHBUTTON | WS_TABSTOP, InR - playW, TR(row), playW, BtnH, (WORD)play, BTN, T(S_CHM_PLAY));
+                pg(page, HEXEDIT_PLAIN, tCtlX, TR(row + 1), brX - Gap - tCtlX, ChkH, (WORD)edit, EDT, L"");
+                pg(page, BS_PUSHBUTTON | WS_TABSTOP, brX, TR(row + 1), 56, BtnH, (WORD)br, BTN, T(S_IMG_BROWSE));
+            };
+            auto range = [&](int page, int row, int from, int to) {
+                pg(page, COMBO, tCtlX, TR(row), 50, 150, (WORD)from, CMB, L"");
+                pg(page, SS_LEFT, tCtlX + 55, TR(row) + LblDY, 8, LblH, NOID, STC, L"~");
+                pg(page, COMBO, tCtlX + 66, TR(row), 50, 150, (WORD)to, CMB, L"");
+            };
+            pg(1800, CHK, InX, TR(0), (InW - Gap) / 2, ChkH, SD_T_CHON, BTN, T(S_CHM_ON));
+            pg(1800, CHK, cR, TR(0), InR - cR, ChkH, SD_T_CHHALF, BTN, T(S_CHM_HALF));
+            label(1800, 1, S_CHM_TYPE);
+            pg(1800, COMBO, tCtlX, TR(1), InR - tCtlX, 60, SD_T_CHTYPE, CMB, L"");
+            label(1800, 2, S_TMR_VOL);
+            pg(1800, COMBO, tCtlX, TR(2), 100, 120, SD_T_CHVOL, CMB, L"");
+            label(1800, 3, S_CHM_RANGE);
+            range(1800, 3, SD_T_CHFROM, SD_T_CHTO);
+            label(1810, 4, S_CHM_BELL);
+            source(1810, 4, SD_T_CHBELL, SD_T_CHBELLPLAY, SD_T_CHBELLPATH, SD_T_CHBELLBR);
+            label(1810, 6, S_CHM_GAP);
+            pg(1810, COMBO, tCtlX, TR(6), 100, 120, SD_T_CHGAP, CMB, L"");
+            label(1820, 4, S_CHM_DEFSND);
+            source(1820, 4, SD_T_CHDEF, SD_T_CHDEFPLAY, SD_T_CHDEFPATH, SD_T_CHDEFBR);
+            pg(1820, SS_LEFT, InX, TR(6) + LblDY, InW, LblH, NOID, STC, T(S_CHM_RULES));
+            pg(1820, LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_BORDER | WS_VSCROLL | WS_TABSTOP, InX, TR(7), InW, 4 * Row - Space, SD_T_CHLIST, LST, L"");
+            {
+                const int bw = (InW - 3 * Gap) / 4;
+                static const int ids[4] = { SD_T_CHADD, SD_T_CHDEL, SD_T_CHUP, SD_T_CHDOWN };
+                static const int txt[4] = { S_GRP_ADD, S_GRP_DEL, S_CHM_UP, S_CHM_DOWN };
+                for (int k = 0; k < 4; ++k) pg(1820, BS_PUSHBUTTON | WS_TABSTOP, InX + k * (bw + Gap), TR(11), bw, BtnH, (WORD)ids[k], BTN, T(txt[k]));
+            }
+            label(1820, 12, S_CHM_RULETIME);
+            range(1820, 12, SD_T_CHRFROM, SD_T_CHRTO);
+            label(1820, 13, S_CHM_RULESND);
+            source(1820, 13, SD_T_CHRSND, SD_T_CHRPLAY, SD_T_CHRPATH, SD_T_CHRBR);
+            label(1830, 4, S_CHM_TEXT);
+            pg(1830, HEXEDIT_PLAIN, tCtlX, TR(4), InR - tCtlX, ChkH, SD_T_CHTEXT, EDT, L"");
+            label(1830, 5, S_CHM_HALFTEXT);
+            pg(1830, HEXEDIT_PLAIN, tCtlX, TR(5), InR - tCtlX, ChkH, SD_T_CHHALFTEXT, EDT, L"");
+            label(1830, 6, S_TMR_VOICE);
+            pg(1830, COMBO, tCtlX, TR(6), InR - tCtlX, 150, SD_T_CHVOICE, CMB, L"");
+            {   // 測試按鈕接在各報時方式最後一列的下面 (敲鐘、音效、朗讀)
+                const auto tests = [&](int page, int row, int hour, int half) {
+                    pg(page, BS_PUSHBUTTON | WS_TABSTOP, InX, TR(row), 92, BtnH, (WORD)hour, BTN, T(S_CHM_TEST));
+                    pg(page, BS_PUSHBUTTON | WS_TABSTOP, InX + 96, TR(row), 92, BtnH, (WORD)half, BTN, T(S_CHM_TESTHALF));
+                };
+                tests(1810, 7, SD_T_CHTEST, SD_T_CHTESTHALF);
+                tests(1820, 15, SD_T_CHTEST_S, SD_T_CHTESTHALF_S);
+                tests(1830, 7, SD_T_CHTEST_T, SD_T_CHTESTHALF_T);
+            }
+        }
         tb(100, SS_ETCHEDHORZ, InX, tSep, InW, 2, NOID, STC, L"");
         tb(100, SS_LEFT, InX, tD0 + LblDY, 60, LblH, NOID, STC, T(S_TMR_DUR));
         tb(100, NUMEDIT, tCtlX, tD0, 30, ChkH, SD_T_H, EDT, L"");
@@ -1132,16 +1270,21 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         tb(100, NUMEDIT, 158, tD0 + 3 * Row, 40, ChkH, SD_T_REPEAT, EDT, L"");
         tb(100, CHK, InX, tD0 + 4 * Row, InW, ChkH, SD_T_NOTIFYEACH, BTN, T(S_TMR_NOTIFYEACH));
         tb(200, SS_ETCHEDHORZ, InX, tSep, InW, 2, NOID, STC, L"");
-        tb(200, SS_LEFT, InX, tD0 + LblDY, 60, LblH, NOID, STC, T(S_TMR_ALARM_TIME));
-        tb(200, COMBO, tCtlX, tD0, 36, 120, SD_T_AH, CMB, L"");
-        tb(200, SS_LEFT, 119, tD0 + LblDY, 6, LblH, NOID, STC, L":");
-        tb(200, COMBO, 128, tD0, 36, 120, SD_T_AM, CMB, L"");
-        tb(200, SS_LEFT, 167, tD0 + LblDY, 6, LblH, NOID, STC, L":");
-        tb(200, COMBO, 176, tD0, 36, 120, SD_T_AS, CMB, L"");
-        tb(200, SS_LEFT, 218, tD0 + LblDY, InR - 218, LblH, NOID, STC, T(S_TMR_ALARM_24H));
-        tb(200, SS_LEFT, InX, tD0 + Row + LblDY, 60, LblH, NOID, STC, T(S_TMR_ALARM_REP));
-        tb(200, COMBO, tCtlX, tD0 + Row, InR - tCtlX, 60, SD_T_AREP, CMB, L"");
-        for (int k = 0; k < 7; ++k) tb(200, CHK, InX + k * 43, tD0 + 2 * Row, 40, ChkH, (WORD)(SD_T_AD0 + k), BTN, L"");
+        tb(200, SS_LEFT, InX, tD0 + LblDY, 60, LblH, NOID, STC, T(S_CLK_TIME));
+        tb(200, COMBO, tCtlX, tD0, InR - tCtlX, 60, SD_T_ALBASE, CMB, L"");
+        tb(200, SS_LEFT, InX, tD0 + Row + LblDY, 60, LblH, NOID, STC, T(S_TMR_ALARM_TIME));
+        tb(200, COMBO, tCtlX, tD0 + Row, 36, 120, SD_T_AH, CMB, L"");
+        tb(200, SS_LEFT, 119, tD0 + Row + LblDY, 6, LblH, NOID, STC, L":");
+        tb(200, COMBO, 128, tD0 + Row, 36, 120, SD_T_AM, CMB, L"");
+        tb(200, SS_LEFT, 167, tD0 + Row + LblDY, 6, LblH, NOID, STC, L":");
+        tb(200, COMBO, 176, tD0 + Row, 36, 120, SD_T_AS, CMB, L"");
+        tb(200, SS_LEFT, 218, tD0 + Row + LblDY, InR - 218, LblH, NOID, STC, T(S_TMR_ALARM_24H));
+        tb(200, SS_LEFT, InX, tD0 + 2 * Row + LblDY, 60, LblH, NOID, STC, T(S_TMR_ALARM_REP));
+        tb(200, COMBO, tCtlX, tD0 + 2 * Row, InR - tCtlX, 60, SD_T_AREP, CMB, L"");
+        for (int k = 0; k < 7; ++k) tb(200, CHK, InX + k * 43, tD0 + 3 * Row, 40, ChkH, (WORD)(SD_T_AD0 + k), BTN, L"");
+        tb(200, SS_LEFT, InX, tD0 + 4 * Row + LblDY, 62, LblH, NOID, STC, T(S_CLK_ADJ));
+        tb(200, HEXEDIT_PLAIN, tCtlX, tD0 + 4 * Row, 62, ChkH, SD_T_ALADJ, EDT, L"");
+        tb(200, SS_LEFT, tCtlX + 66, tD0 + 4 * Row + LblDY, InR - tCtlX - 66, LblH, NOID, STC, T(S_CLK_ADJ_HINT));
         // 預先提醒
         tb(1, SS_LEFT, InX, TR(0) + LblDY, 210, LblH, (WORD)SD_T_PRELBL, STC, T(S_TMR_PRESEC));
         tb(1, NUMEDIT, 230, TR(0), 36, ChkH, SD_T_PRESEC, EDT, L"");
@@ -1150,9 +1293,13 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         tb(1, SS_LEFT, InX, TR(2) + LblDY, 60, LblH, NOID, STC, T(S_TMR_PRE_MSG));
         tb(1, HEXEDIT_PLAIN, 92, TR(2), InR - 92, ChkH, SD_T_PMSG, EDT, L"");
         tb(1, BS_PUSHBUTTON | WS_TABSTOP, InX, TR(3), 100, BtnH, SD_T_PMTEST, BTN, T(S_TMR_TEST_MSG));
-        noteBox(1000, PageX, tNote, PageW, PageBottom, NOID, T(S_NOTE_IMMEDIATE));
+        noteBox(1900, PageX, tNote, PageW, PageBottom, NOID, std::wstring(T(S_TMR_SIZE_NOTE)) + L"\n" + T(S_CLK_NOTE) + L"\n" + T(S_NOTE_IMMEDIATE));   // 倒數、碼表
+        noteBox(1910, PageX, tNote, PageW, PageBottom, NOID,   // 鬧鐘、時鐘 (有校正秒數)
+                std::wstring(T(S_TMR_SIZE_NOTE)) + L"\n" + T(S_CLK_NOTE) + L"\n" + T(S_ERINN_NOTE) + L"\n" + T(S_NOTE_IMMEDIATE));
+        noteBox(1601, PageX, tNote, PageW, PageBottom, NOID, std::wstring(T(S_TMR_SIZE_NOTE)) + L"\n" + T(S_CLK_NOTE) + L"\n" + T(S_NOTE_IMMEDIATE));
+        noteBox(1800, PageX, tNote, PageW, PageBottom, NOID, std::wstring(T(S_CHM_NOTE)) + L"\n" + T(S_CHM_VARS) + L"\n" + T(S_NOTE_IMMEDIATE));
         sndset(1, 1, TR(4), false);
-        noteBox(1001, PageX, tNote, PageW, PageBottom, NOID, std::wstring(T(S_TMR_PRE_NOTE)) + L"\n" + T(S_TMR_SND_NOTE) + L"\n" + T(S_NOTE_IMMEDIATE));
+        noteBox(1001, PageX, tNote, PageW, PageBottom, NOID, std::wstring(T(S_TMR_PRE_NOTE)) + L"\n" + T(S_CHM_VARS) + L"\n" + T(S_VARS_ERINN) + L"\n" + T(S_TMR_SND_NOTE) + L"\n" + T(S_NOTE_IMMEDIATE));
         // 結束通知 (字型在基本分頁)
         tb(2, SS_LEFT, InX, TR(0) + LblDY, 60, LblH, NOID, STC, T(S_TMR_MSG_TEXT));
         tb(2, HEXEDIT_PLAIN, tCtlX, TR(0), InR - tCtlX, ChkH, SD_T_MSG, EDT, L"");
@@ -1163,23 +1310,23 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         tb(2, COMBO, tCtlX, TR(2), 130 + 14 - tCtlX, 120, SD_T_MSIZE, CMB, L"");
         tb(2, SS_LEFT, InX, TR(3) + LblDY, 60, LblH, NOID, STC, T(S_TMR_M_TEXTC));
         tb(2, HEXEDIT_PLAIN, tCtlX, TR(3), 46, ChkH, SD_T_MTEXT, EDT, L"");
-        tb(2, WS_BORDER | SS_LEFT, 130, TR(3), 14, ChkH, SD_T_MTEXTSW, STC, L"");
+        tb(2, WS_BORDER | SS_LEFT | SS_NOTIFY, 130, TR(3), 14, ChkH, SD_T_MTEXTSW, STC, L"");
         tb(2, SS_LEFT, InX, TR(4) + LblDY, 60, LblH, NOID, STC, T(S_TMR_M_OUTLINE));
         tb(2, HEXEDIT_PLAIN, tCtlX, TR(4), 46, ChkH, SD_T_MOLC, EDT, L"");
-        tb(2, WS_BORDER | SS_LEFT, 130, TR(4), 14, ChkH, SD_T_MOLSW, STC, L"");
+        tb(2, WS_BORDER | SS_LEFT | SS_NOTIFY, 130, TR(4), 14, ChkH, SD_T_MOLSW, STC, L"");
         tb(2, COMBO, 152, TR(4), 60, 60, SD_T_MOL, CMB, L"");
         tb(2, SS_LEFT, InX, TR(5) + LblDY, 60, LblH, NOID, STC, T(S_TMR_M_BG));
         tb(2, HEXEDIT_PLAIN, tCtlX, TR(5), 46, ChkH, SD_T_MBG, EDT, L"");
-        tb(2, WS_BORDER | SS_LEFT, 130, TR(5), 14, ChkH, SD_T_MBGSW, STC, L"");
+        tb(2, WS_BORDER | SS_LEFT | SS_NOTIFY, 130, TR(5), 14, ChkH, SD_T_MBGSW, STC, L"");
         tb(2, SS_LEFT, InX, TR(6) + LblDY, 60, LblH, NOID, STC, T(S_TMR_M_OPACITY));
         tb(2, COMBO, tCtlX, TR(6), 130 + 14 - tCtlX, 120, SD_T_MOPA, CMB, L"");
         tb(2, SS_LEFT, InX, TR(7) + LblDY, 132, Chk2H - LblDY, NOID, STC, T(S_TMR_M_DUR));
         tb(2, NUMEDIT, 152, TR(7), 36, ChkH, SD_T_MDUR, EDT, L"");
         tb(2, BS_PUSHBUTTON | WS_TABSTOP, InX, TR(7) + Chk2H + Space, 100, BtnH, SD_T_MTEST, BTN, T(S_TMR_M_TEST));
-        noteBox(1002, PageX, tNote, PageW, PageBottom, NOID, std::wstring(T(S_TMR_M_NOTE)) + L"\n" + T(S_NOTE_IMMEDIATE));
+        noteBox(1002, PageX, tNote, PageW, PageBottom, NOID, std::wstring(T(S_TMR_M_NOTE)) + L"\n" + T(S_CHM_VARS) + L"\n" + T(S_VARS_ERINN) + L"\n" + T(S_NOTE_IMMEDIATE));
         // 結束音效
         sndset(3, 0, TmrBody, true);
-        noteBox(1003, PageX, tNote, PageW, PageBottom, NOID, std::wstring(T(S_TMR_SND_NOTE)) + L"\n" + T(S_NOTE_IMMEDIATE));
+        noteBox(1003, PageX, tNote, PageW, PageBottom, NOID, std::wstring(T(S_CHM_VARS)) + L"\n" + T(S_VARS_ERINN) + L"\n" + T(S_TMR_SND_NOTE) + L"\n" + T(S_NOTE_IMMEDIATE));
     }
 
     // ---- 放大鏡 ----
@@ -1221,7 +1368,7 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         mag(CHK, InX, b1, InW, ChkH, SD_M_CROSS, BTN, T(S_MAG_CROSS));
         mag(SS_LEFT, InX + 10, b1 + Row + LblDY, labW - 10, LblH, NOID, STC, T(S_MAG_CROSS_COLOR));
         mag(HEXEDIT, Ctl2X, b1 + Row, 46, ChkH, SD_M_CROSSCOLOR, EDT, L"");
-        mag(WS_BORDER | SS_LEFT, Ctl2X + swR - 14, b1 + Row, 14, ChkH, SD_M_CROSSSW, STC, L"");
+        mag(WS_BORDER | SS_LEFT | SS_NOTIFY, Ctl2X + swR - 14, b1 + Row, 14, ChkH, SD_M_CROSSSW, STC, L"");
         mag(SS_LEFT, InX + 10, b1 + 2 * Row + LblDY, labW - 10, LblH, NOID, STC, T(S_MAG_CROSS_WIDTH));
         mag(COMBO, Ctl2X, b1 + 2 * Row, swR, 80, SD_M_CROSSW, CMB, L"");
         mag(CHK, InX, b1 + 3 * Row, InW, ChkH, SD_M_INFO, BTN, T(S_MAG_INFO));
@@ -1529,7 +1676,7 @@ static void ShowSettingsDialog(int page = -1) {
     ctx.imgSw = NULL;
     ctx.noteSw[0] = ctx.noteSw[1] = ctx.noteSw[2] = NULL;
     ctx.magSw = NULL;
-    ctx.tmSw[0] = ctx.tmSw[1] = ctx.tmSw[2] = NULL;
+    ctx.tmSw[0] = ctx.tmSw[1] = ctx.tmSw[2] = ctx.tmSw[3] = NULL;
     ctx.tmrSel = 0;
     ctx.tmrTab = 0;
     ctx.dragIdx = -1;

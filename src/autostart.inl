@@ -52,6 +52,27 @@ static bool AutoStartApply(bool on) {
         GetModuleFileNameW(NULL, exe, MAX_PATH * 2);
         GetEnvironmentVariableW(L"USERDOMAIN", domain, 256);
         GetEnvironmentVariableW(L"USERNAME", user, 256);
+        // 工作已經存在、啟用中且指向目前的 exe：不重寫 (每次啟動都改寫排程，容易被防毒軟體當成可疑行為)
+        {
+            IRegisteredTask* old = NULL;
+            bool same = false;
+            if (SUCCEEDED(root->GetTask(name, &old)) && old) {
+                VARIANT_BOOL enabled = VARIANT_FALSE;
+                BSTR cur = NULL;
+                if (SUCCEEDED(old->get_Enabled(&enabled)) && enabled != VARIANT_FALSE && SUCCEEDED(old->get_Xml(&cur)) && cur) {
+                    same = std::wstring(cur).find(L"<Command>" + XmlEscape(exe) + L"</Command>") != std::wstring::npos;
+                }
+                if (cur) SysFreeString(cur);
+                old->Release();
+            }
+            if (same) {
+                root->Release();
+                svc->Release();
+                SysFreeString(rootPath);
+                SysFreeString(name);
+                return true;
+            }
+        }
         BSTR xml = SysAllocString(AutoStartXml(exe, ExeDir(), std::wstring(domain) + L"\\" + user).c_str());
         IRegisteredTask* task = NULL;
         hr = root->RegisterTask(name, xml, TASK_CREATE_OR_UPDATE, none, none, TASK_LOGON_INTERACTIVE_TOKEN, none, &task);

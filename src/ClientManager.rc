@@ -1,6 +1,11 @@
-#include "version.h"
+﻿#include "version.h"
 
 1 ICON "icon.ico"
+
+// 內建音效 (RCDATA)；編號和 tmr_sound.inl 的 kSndBuiltin 一致
+301 RCDATA "sounds/g1_bell.wav"
+302 RCDATA "sounds/tara_campanile.wav"
+303 RCDATA "sounds/alram_sound01.wav"
 
 1 VERSIONINFO
  FILEVERSION APP_VERSION_MAJOR,APP_VERSION_MINOR,APP_VERSION_PATCH,0

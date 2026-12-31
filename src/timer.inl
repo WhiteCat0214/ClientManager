@@ -1,7 +1,7 @@
 ﻿// ClientManager 模組：計時工具 (倒計時 / 碼錶 / 鬧鐘、視窗、通知訊息與音效)
 // 由 ClientManager.cpp 依序 #include 組成同一個編譯單元，不可單獨編譯，也不可任意調換 #include 的順序。
 // ===========================================================================
-//  倒數 / 計時器：最多 5 組，每組一個獨立的分層視窗 (WS_EX_LAYERED，每個像素獨立 Alpha) 加上一個結束通知訊息視窗
+//  倒數 / 計時器：最多 10 組，每組一個獨立的分層視窗 (WS_EX_LAYERED，每個像素獨立 Alpha) 加上一個結束通知訊息視窗
 //  * 計時使用 QueryPerformanceCounter (單調時鐘)，記錄「開始時間」與「累積時間」，不累加 Timer 間隔，長時間也不會漂移
 //  * 只有在計時中才會有 33 毫秒的更新計時器；停止 / 暫停時完全沒有計時器，不佔 CPU
 //  * 設定會儲存；執行狀態不保留 (重新開啟程式後一律是停止狀態)
@@ -9,6 +9,11 @@
 // ===========================================================================
 static const int kTmrCount = 10;
 static const int kTmrMaxSec = 3599999;   // 999:59:59
+static const int kTmrFontMin = 8, kTmrFontMax = 200;      // 浮層的文字大小 (設定頁清單 8 ~ 72，拖曳邊框可到 200)
+static const int kClkSizeMin = 64, kClkSizeMax = 2000;    // 指針時鐘的錶盤大小 (96 DPI 的像素)
+static const int kClkTimeFmts = 9, kClkDateFmts = 11, kClkWeekFmts = 7;   // 數字時鐘的格式個數
+static const int kClkBgSolid = 0, kClkBgImage = 1, kClkBgNone = 2;   // 指針時鐘的背景類型 (和下拉選單順序一致)
+static const int kClkAdjustMax = 36000;                   // 愛爾琳時間校正的範圍 (±)，單位 0.1 秒
 #define WM_TMR_OPENSET (WM_APP + 12)      // 計時器視窗的設定按鈕：開啟設定視窗的倒數/計時器頁 (wp = 計時器編號)
 
 struct TmrSnd {      // 一組音效設定：snd[0] = 結束音效、snd[1] = 預先提醒音效 (兩組各自獨立設定)
@@ -23,9 +28,52 @@ struct TmrLap {
     bool isFinal;             // 正計時停止時列入的「最終」(再按開始繼續時移除)
 };
 
+// 整點報時 (時鐘模式、現實時間)
+static const int kChimeRules = 10;
+struct TmrRule {           // 特定時段音效
+    int from, to;          // 一天中的分鐘數 (含頭尾)；from > to = 跨午夜
+    std::wstring sound;    // 空白 = 系統提示音、"builtin:xxx" = 內建音效、其他 = 檔案路徑
+    bool operator==(const TmrRule& o) const { return from == o.from && to == o.to && sound == o.sound; }
+};
+struct TmrChime {
+    bool on, half;                     // 整點報時、半點報時
+    int type;                          // 0 = 敲鐘、1 = 播放音效、2 = 朗讀
+    int vol;                           // 音量 10 ~ 100
+    int from, to;                      // 報時時段 (分鐘)
+    int gap;                           // 敲鐘的間隔 (毫秒)
+    std::wstring bell, def;            // 鐘聲、預設音效
+    std::wstring text, halfText, voice;   // 朗讀內容 (空白 = 預設文字)、發音人
+    std::vector<TmrRule> rules;
+    bool operator==(const TmrChime& o) const {
+        return on == o.on && half == o.half && type == o.type && vol == o.vol && from == o.from && to == o.to && gap == o.gap && bell == o.bell && def == o.def &&
+               text == o.text && halfText == o.halfText && voice == o.voice && rules == o.rules;
+    }
+};
+
 struct TmrCfg {
     bool enabled, locked, mini, notifyEach;
-    int mode;          // 0 = 倒數、1 = 正計時 (碼錶)
+    int mode;          // 0 = 倒數、1 = 正計時 (碼錶)、2 = 鬧鐘、3 = 時鐘
+    // 時鐘模式 (mode = 3)
+    int clkStyle;      // 0 = 數字、1 = 指針
+    int clkTime;       // 0 = 現實時間、1 = 愛爾琳時間
+    int clkAdjust;     // 愛爾琳時間的校正 (現實時間，單位 0.1 秒)
+    bool showGear;     // 浮層顯示設定 (齒輪) 按鈕
+    int clkTimeFmt, clkDateFmt, clkWeekFmt;   // 數字時鐘的時間 / 日期 / 星期格式 (見 tmr_clock.inl)
+    int clkDec;        // 數字時鐘：秒數小數位數 0 ~ 2
+    bool clkSmooth;    // 指針時鐘：秒針平滑移動
+    int clkSize;       // 指針時鐘：錶盤大小 (96 DPI 的像素)
+    int clkFrame, clkTicks, clkNums, clkHands, clkColors;   // 錶盤部件 (見 tmr_clock.inl)
+    bool clkHub;       // 中心軸蓋
+    unsigned clkSec;   // 秒針顏色
+    unsigned clkFrameC, clkBgC, clkTickC, clkNumC, clkHandC, clkHubC;   // 外框、背景、刻度、數字、時分針、軸蓋顏色
+    int clkFrameW;     // 外框粗細 0 ~ 錶盤大小 / 10 (96 DPI 的像素)
+    int clkBgType;     // 背景：kClkBgSolid / kClkBgImage / kClkBgNone
+    std::wstring clkImage;   // 背景圖片路徑
+    bool clkShowSec;   // 顯示秒針
+    int clkDatePos;    // 數字時鐘的日期位置：0 = 時間右側、1 = 下一行
+    int alarmBase;     // 鬧鐘的時間基準：0 = 現實時間、1 = 愛爾琳時間 (每個愛爾琳日都響，不套用重複設定)
+    int alarmErPre;    // 愛爾琳鬧鐘的預先提醒：提前幾秒 (現實時間)
+    TmrChime chime;
     int durSec;        // 倒數總秒數 (1 ~ 3599999)
     int runMode;       // 0 = 一次性、1 = 週期性 (自動重複)
     int repeatMax;     // 週期性的重複次數上限，0 = 無限
@@ -72,6 +120,16 @@ struct TmrRun {
     ULONGLONG copiedUntil;         // 顯示「已複製」提示到這個時間 (GetTickCount64)，0 = 不顯示
     bool sbDrag;               // 正在用滑鼠拖曳分段捲軸
     int sbDragOff;             // 拖曳時，滑鼠位置與捲軸滑塊頂端的距離
+    int msgTime;               // 訊息裡的 {H} 等變數用的時刻 (一天中的秒數；-1 = 還沒顯示過)
+    LONGLONG chimeLast;        // 整點報時：上一次檢查的本地時間 (0 = 還沒檢查過)
+    bool frameOn;              // 顯示縮放邊框中 (Ctrl)
+    int szEdge;                // 拖曳中的控制點 (0 = 沒有在拖曳)
+    POINT szPt;                // 開始拖曳時的滑鼠位置
+    RECT szRect;               // 開始拖曳時的視窗範圍
+    int szStart;               // 開始拖曳時的大小數值
+    int szStartFrameW;         // 開始拖曳時的外框粗細
+    HWND tipHwnd;              // 指針時鐘按住 Ctrl 時的尺寸提示
+    int drawW, drawH;          // 最近一次畫出的視窗大小
     RECT sbTrack, sbThumb;     // 分段捲軸的軌道 / 滑塊 (視窗座標)，沒有顯示捲軸時是空的
     int alarmKind;             // 提示中：0 = 無、1 = 預先提醒、2 = 結束
     int msgKind;               // 訊息視窗顯示的是哪一種 (1 = 預先提醒、2 = 結束)
@@ -88,6 +146,15 @@ struct TmrRun {
     TmrRun() : hwnd(NULL), msgHwnd(NULL), state(0), done(false), miniSuspended(false), accum(0), start(0), cycles(0), preFired(false), lapSeq(0), lapScroll(0), lapHover(false), copiedUntil(0), sbDrag(false), sbDragOff(0), ringing(false), nextFire(0), passThrough(false),
                alarmKind(0), msgKind(2), alarm(false), msgTest(false), sndTest(false), msgDrag(false), posDirty(true), alarmEnd(0),
                hot(0), down(0), nbtn(0) {
+        msgTime = -1;
+        chimeLast = 0;
+        frameOn = false;
+        szEdge = 0;
+        szStart = drawW = drawH = 0;
+        szStartFrameW = 0;
+        tipHwnd = NULL;
+        szPt.x = szPt.y = 0;
+        ZeroMemory(&szRect, sizeof(szRect));
         ZeroMemory(btn, sizeof(btn));
         ZeroMemory(btnId, sizeof(btnId));
         ZeroMemory(&lapRect, sizeof(lapRect));
@@ -112,7 +179,47 @@ static int g_tmrSelReq = -1;       // 從計時器視窗的設定按鈕開啟設
 static void ShowToast(const std::wstring& text);
 static void TmrNotifyDlg();   // 通知設定視窗重新載入 (定義在設定視窗的程式裡)
 
+// 指針時鐘的配色：淺色 / 深色 / 高對比 / 米白 (第 5 個選項「自訂」沒有固定顏色)
+struct ClkPalette { unsigned frame, bg, tick, num, hand, sec, hub; };
+static const ClkPalette& ClkPaletteOf(int k) {
+    static const ClkPalette v[4] = {
+        { 0x222222u, 0xF4F4F4u, 0x222222u, 0x222222u, 0x222222u, 0xD03030u, 0x222222u },
+        { 0xEEEEEEu, 0x1E1E1Eu, 0xEEEEEEu, 0xEEEEEEu, 0xEEEEEEu, 0xFF8C00u, 0xEEEEEEu },
+        { 0xFFFFFFu, 0x000000u, 0xFFFFFFu, 0xFFFFFFu, 0xFFFFFFu, 0xFFD400u, 0xFFFFFFu },
+        { 0x3A2A1Au, 0xF5ECD7u, 0x3A2A1Au, 0x3A2A1Au, 0x3A2A1Au, 0x8B1A1Au, 0x3A2A1Au },
+    };
+    return v[std::max(0, std::min(3, k))];
+}
+static bool ClkMatchesPalette(const TmrCfg& c, int k) {
+    const ClkPalette& p = ClkPaletteOf(k);
+    return c.clkFrameC == p.frame && c.clkBgC == p.bg && c.clkTickC == p.tick && c.clkNumC == p.num && c.clkHandC == p.hand && c.clkSec == p.sec && c.clkHubC == p.hub;
+}
+// 各外框形狀的預設粗細 (圓形、圓形粗框、圓角方形、無)
+static int ClkFrameDefW(int frame) { return frame == 3 ? 0 : (frame == 1 ? 8 : (frame == 2 ? 4 : 3)); }
+// 外框粗細上限 = 錶盤大小的 1/10 (無條件捨去，至少 1)
+static int ClkFrameMaxW(int size) { return std::max(1, size / 10); }
+// 錶盤大小或外框形狀改變後，讓粗細留在範圍內
+static void ClkClampFrame(TmrCfg& c) { c.clkFrameW = (c.clkFrame == 3) ? 0 : std::max(0, std::min(c.clkFrameW, ClkFrameMaxW(c.clkSize))); }
+
 static std::wstring TmrSec(int i) { return IniSec(L"Timer", i); }
+
+// 浮層縮放 (tmr_resize.inl) 與時鐘 (tmr_clock.inl)
+static void TmrDrawSizeFrame(Gdiplus::Graphics& g, int W, int H, float s);
+static void TmrDrawGear(Gdiplus::Graphics& g, float ix, float iy, float a, int alpha);
+static void TmrBlit(int i, HDC screen, HBITMAP dib, int W, int H);
+static POINT TmrSizeAnchor(int i, int W, int H);
+static int TmrSizeHit(int i, int px, int py);
+static LPCWSTR TmrSizeCursor(int edges);
+static void TmrSizeBegin(int i, int edges);
+static void TmrSizeDrag(int i);
+static void TmrSizeEnd(int i);
+static void TmrSizeWatch(int i);
+static void TmrRender(int i, bool force);
+static void TmrClockRender(int i, bool force);
+static void TmrClockArm();
+static void TmrSizeTipUpdate(int i);
+static void TmrSizeTipDestroy(int i);
+static void TmrContextMenu(int i);
 
 static LONGLONG TmrNow() {
     LARGE_INTEGER q;
@@ -276,8 +383,52 @@ static LONGLONG TmrStrToFt(const std::wstring& s) {
     return TmrFt(st);
 }
 
+// 只響一次的鬧鐘 (現實與愛爾琳時間都用「重複」設定；愛爾琳的另一個選項是每個愛爾琳日都響)
+static bool TmrAlarmOnce(const TmrCfg& c) { return c.alarmRepeat == 0; }
+// 校正秒數 (單位 0.1 秒) 和文字互轉；超過一位的小數捨去
+static std::wstring TmrAdjText(int tenths) {
+    const int a = tenths < 0 ? -tenths : tenths;
+    std::wstring s = (tenths < 0 ? L"-" : L"") + std::to_wstring(a / 10);
+    if (a % 10) s += L"." + std::to_wstring(a % 10);
+    return s;
+}
+static int TmrAdjParse(const std::wstring& s, int def) {
+    size_t p = 0;
+    bool neg = false, any = false;
+    while (p < s.size() && s[p] == L' ') ++p;
+    if (p < s.size() && (s[p] == L'-' || s[p] == L'+')) neg = (s[p++] == L'-');
+    int v = 0;
+    for (; p < s.size() && s[p] >= L'0' && s[p] <= L'9'; ++p, any = true) v = std::min(v * 10 + (int)(s[p] - L'0'), 100000);
+    v *= 10;
+    if (p < s.size() && s[p] == L'.') {
+        ++p;
+        if (p < s.size() && s[p] >= L'0' && s[p] <= L'9') {
+            v += (int)(s[p] - L'0');
+            any = true;
+        }
+        while (p < s.size() && s[p] >= L'0' && s[p] <= L'9') ++p;
+    }
+    while (p < s.size() && s[p] == L' ') ++p;
+    if (!any || p != s.size()) return def;
+    return std::max(-kClkAdjustMax, std::min(kClkAdjustMax, neg ? -v : v));
+}
+// 鬧鐘的預先提醒時間 (FILETIME 單位)；0 = 關閉
+static LONGLONG TmrAlarmPre(const TmrCfg& c) { return c.alarmBase == 1 ? (LONGLONG)c.alarmErPre * 10000000LL : (LONGLONG)c.alarmPreMin * 600000000LL; }
+
+static LONGLONG ClkUtcNow();                                   // tmr_clock.inl
+static LONGLONG ClkErinnOfDay(LONGLONG utc, int adjustSec);    // tmr_clock.inl
+static void TmrClockFree(int i);
+
 // 下一個響鈴時刻 (晚於 now 的第一個符合的時間)；一次性 = 今天或明天，指定星期 = 往後 8 天內符合星期的那天。沒有符合的 (沒勾任何星期) 回傳 0
 static LONGLONG TmrAlarmNext(const TmrCfg& c, LONGLONG now) {
+    if (c.alarmBase == 1) {   // 愛爾琳時間：距離下一次到點的愛爾琳時間 / 40 = 現實時間
+        const LONGLONG day = 864000000000LL;
+        const LONGLONG target = ((LONGLONG)c.alarmH * 3600 + (LONGLONG)c.alarmM * 60) * 10000000LL;
+        LONGLONG diff = (target - ClkErinnOfDay(ClkUtcNow(), c.clkAdjust) + day) % day;
+        LONGLONG real = (diff + 39) / 40;
+        if (real < 10000000LL) real += day / 40;   // 剛好是現在 (剛響過)：下一個愛爾琳日
+        return now + real;
+    }
     SYSTEMTIME st;
     TmrFtSt(now, st);
     st.wHour = 0;
@@ -302,6 +453,83 @@ static LONGLONG TmrAlarmNext(const TmrCfg& c, LONGLONG now) {
 // ---------------------------------------------------------------------------
 //  設定 (ClientManager.ini 的 [Timer1] ~ [TimerN])
 // ---------------------------------------------------------------------------
+// "HH:MM" -> 分鐘；格式不對時回傳 def
+static int TmrParseHm(const std::wstring& s, int def) {
+    size_t p = 0;
+    auto num = [&](int& v) -> bool {   // 1 ~ 2 位數字
+        const size_t first = p;
+        v = 0;
+        while (p < s.size() && p - first < 2 && s[p] >= L'0' && s[p] <= L'9') v = v * 10 + (int)(s[p++] - L'0');
+        return p > first;
+    };
+    int h = 0, m = 0;
+    if (!num(h)) return def;
+    if (p < s.size() && (s[p] == L':' || s[p] == L'\xFF1A')) {   // 半形或全形冒號
+        ++p;
+        if (!num(m)) return def;
+    }
+    if (p != s.size() || h > 23 || m > 59) return def;
+    return h * 60 + m;
+}
+static std::wstring TmrHm(int minutes) {
+    wchar_t b[16];
+    wsprintfW(b, L"%02d:%02d", minutes / 60 % 24, minutes % 60);
+    return b;
+}
+
+static void TmrLoadChime(const std::wstring& s, TmrChime& h) {
+    h.on = IniIntS(s, L"Chime", 0, 0, 1) != 0;
+    h.half = IniIntS(s, L"ChimeHalf", 0, 0, 1) != 0;
+    h.type = IniIntS(s, L"ChimeType", 0, 0, 2);
+    h.vol = IniIntS(s, L"ChimeVolume", 100, 10, 100);
+    h.from = TmrParseHm(IniStrS(s, L"ChimeFrom", 16), h.from) / 30 * 30;   // 選單以半小時為單位；往前對齊後報時行為不變
+    h.to = TmrParseHm(IniStrS(s, L"ChimeTo", 16), h.to) / 30 * 30;
+    h.gap = IniIntS(s, L"ChimeBellGap", 2000, 500, 10000);
+    if (IniHasS(s, L"ChimeBell")) h.bell = IniStrS(s, L"ChimeBell", 1024);
+    if (IniHasS(s, L"ChimeSound")) h.def = IniStrS(s, L"ChimeSound", 1024);
+    h.text = IniStrS(s, L"ChimeText", 256);
+    h.halfText = IniStrS(s, L"ChimeHalfText", 256);
+    h.voice = IniStrS(s, L"ChimeVoice", 512);
+    h.rules.clear();
+    for (int k = 0; k < kChimeRules; ++k) {
+        wchar_t key[24];
+        wsprintfW(key, L"ChimeRule%d", k + 1);
+        const std::wstring v = IniStrS(s, key, 1100);
+        const size_t bar = v.find(L'|'), dash = v.find(L'-');
+        if (bar == std::wstring::npos || dash == std::wstring::npos || dash > bar) continue;
+        TmrRule r;
+        r.from = TmrParseHm(v.substr(0, dash), -1);
+        r.to = TmrParseHm(v.substr(dash + 1, bar - dash - 1), -1);
+        r.sound = v.substr(bar + 1);
+        if (r.from < 0 || r.to < 0) continue;
+        r.from = r.from / 30 * 30;
+        r.to = r.to / 30 * 30;
+        h.rules.push_back(r);
+    }
+}
+
+static void TmrSaveChime(const std::wstring& s, const TmrChime& h) {
+    SaveIntS(s, L"Chime", h.on ? 1 : 0);
+    SaveIntS(s, L"ChimeHalf", h.half ? 1 : 0);
+    SaveIntS(s, L"ChimeType", h.type);
+    SaveIntS(s, L"ChimeVolume", h.vol);
+    SaveStringS(s, L"ChimeFrom", TmrHm(h.from));
+    SaveStringS(s, L"ChimeTo", TmrHm(h.to));
+    SaveIntS(s, L"ChimeBellGap", h.gap);
+    SaveStringS(s, L"ChimeBell", h.bell);
+    SaveStringS(s, L"ChimeSound", h.def);
+    SaveStringS(s, L"ChimeText", h.text);
+    SaveStringS(s, L"ChimeHalfText", h.halfText);
+    SaveStringS(s, L"ChimeVoice", h.voice);
+    for (int k = 0; k < kChimeRules; ++k) {
+        wchar_t key[24];
+        wsprintfW(key, L"ChimeRule%d", k + 1);
+        std::wstring v;
+        if (k < (int)h.rules.size()) v = TmrHm(h.rules[(size_t)k].from) + L"-" + TmrHm(h.rules[(size_t)k].to) + L"|" + h.rules[(size_t)k].sound;
+        SaveStringS(s, key, v);
+    }
+}
+
 static void TmrSetDefaults(int i) {
     TmrCfg& c = g_tmr[i];
     c.uid = ++g_cfgUid;
@@ -316,6 +544,44 @@ static void TmrSetDefaults(int i) {
     c.preSec = 0;
     c.preFlash = 3;
     c.fontPt = 14;
+    c.clkStyle = 0;
+    c.clkTime = 0;
+    c.clkAdjust = 0;
+    c.showGear = true;
+    c.clkTimeFmt = 2;    // 09:05:08
+    c.clkDateFmt = 0;    // 不顯示
+    c.clkWeekFmt = 0;
+    c.clkDec = 0;
+    c.clkSmooth = false;
+    c.clkSize = 160;
+    c.clkFrame = 0;      // 預設造型：簡約
+    c.clkTicks = 1;
+    c.clkNums = 3;
+    c.clkHands = 0;
+    c.clkColors = 0;
+    c.clkHub = true;
+    c.clkSec = 0xD03030u;
+    c.clkFrameC = c.clkTickC = c.clkNumC = c.clkHandC = c.clkHubC = 0x222222u;
+    c.clkBgC = 0xF4F4F4u;
+    c.clkFrameW = 3;
+    c.clkBgType = kClkBgSolid;
+    c.clkImage.clear();
+    c.clkShowSec = true;
+    c.clkDatePos = 0;
+    c.alarmBase = 0;
+    c.alarmErPre = 0;
+    c.chime.on = c.chime.half = false;
+    c.chime.type = 0;
+    c.chime.vol = 100;
+    c.chime.from = 8 * 60;
+    c.chime.to = 21 * 60;
+    c.chime.gap = 2000;
+    c.chime.bell = L"builtin:g1";
+    c.chime.def = L"builtin:tara";
+    c.chime.text.clear();
+    c.chime.halfText.clear();
+    c.chime.voice.clear();
+    c.chime.rules.clear();
     c.bgTransp = 20;
     c.x = 20;
     c.y = 120 + i * 56;
@@ -382,7 +648,7 @@ static void TmrLoadSettings() {
         c.enabled = IniIntS(s, L"Enabled", c.enabled ? 1 : 0, 0, 1) != 0;
         c.locked = IniIntS(s, L"Locked", 0, 0, 1) != 0;
         c.name = IniStrS(s, L"Name", 40);
-        c.mode = IniIntS(s, L"Mode", 0, 0, 2);
+        c.mode = IniIntS(s, L"Mode", 0, 0, 3);
         c.durSec = IniIntS(s, L"Duration", 300, 1, kTmrMaxSec);
         c.runMode = IniIntS(s, L"RunMode", 0, 0, 1);
         c.repeatMax = IniIntS(s, L"RepeatMax", 0, 0, 9999);
@@ -390,7 +656,46 @@ static void TmrLoadSettings() {
         c.preSec = IniIntS(s, L"PreAlert", 0, 0, 3600);
         c.preFlash = IniIntS(s, L"PreFlash", 3, 0, 3600);
         c.preMsg = IniStrS(s, L"PreMessage", 200);
-        c.fontPt = IniIntS(s, L"FontSize", 14, 8, 72);
+        c.fontPt = IniIntS(s, L"FontSize", 14, kTmrFontMin, kTmrFontMax);
+        c.clkStyle = IniIntS(s, L"ClockStyle", 0, 0, 1);
+        c.clkTime = IniIntS(s, L"ClockTime", 0, 0, 1);
+        c.clkAdjust = TmrAdjParse(IniStrS(s, L"ErinnAdjust", 16), 0);   // 秒，可為負數，一位小數
+        c.showGear = IniIntS(s, L"ShowGear", 1, 0, 1) != 0;
+        c.clkTimeFmt = IniIntS(s, L"ClockTimeFormat", 2, 0, kClkTimeFmts - 1);
+        c.clkDateFmt = IniIntS(s, L"ClockDateFormat", 0, 0, kClkDateFmts - 1);
+        c.clkWeekFmt = IniIntS(s, L"ClockWeekFormat", 0, 0, kClkWeekFmts - 1);
+        c.clkDec = IniIntS(s, L"ClockDecimals", 0, 0, 2);
+        c.clkSmooth = IniIntS(s, L"ClockSmooth", 0, 0, 1) != 0;
+        c.clkSize = IniIntS(s, L"ClockSize", 160, kClkSizeMin, kClkSizeMax);
+        c.clkFrame = IniIntS(s, L"ClockFrame", c.clkFrame, 0, 3);
+        c.clkTicks = IniIntS(s, L"ClockTicks", c.clkTicks, 0, 3);
+        c.clkNums = IniIntS(s, L"ClockNumbers", c.clkNums, 0, 3);
+        c.clkHands = IniIntS(s, L"ClockHands", c.clkHands, 0, 3);
+        c.clkColors = IniIntS(s, L"ClockColors", c.clkColors, 0, 4);
+        c.clkHub = IniIntS(s, L"ClockHub", 1, 0, 1) != 0;
+        {   // 舊設定沒有的部位顏色與外框粗細：照原本的配色與外框形狀推算，外觀維持不變
+            const unsigned savedSec = ParseHexColor(IniStrS(s, L"ClockSecondColor", 16), c.clkSec);
+            const bool hasSec = !IniStrS(s, L"ClockSecondColor", 16).empty();
+            const ClkPalette& p = ClkPaletteOf(c.clkColors < 4 ? c.clkColors : 0);
+            auto col = [&](const wchar_t* key, unsigned def) { return ParseHexColor(IniStrS(s, key, 16), def); };
+            c.clkSec = hasSec ? savedSec : p.sec;
+            c.clkFrameC = col(L"ClockFrameColor", p.frame);
+            c.clkBgC = col(L"ClockBackColor", p.bg);
+            c.clkTickC = col(L"ClockTickColor", p.tick);
+            c.clkNumC = col(L"ClockNumberColor", p.num);
+            c.clkHandC = col(L"ClockHandColor", p.hand);
+            c.clkHubC = col(L"ClockHubColor", p.hub);
+            c.clkFrameW = IniIntS(s, L"ClockFrameWidth", ClkFrameDefW(c.clkFrame), 0, kClkSizeMax / 10);
+            c.clkBgType = IniIntS(s, L"ClockBackground", kClkBgSolid, 0, kClkBgNone);
+            c.clkImage = IniStrS(s, L"ClockImage", 1000);
+            c.clkShowSec = IniIntS(s, L"ClockShowSecond", 1, 0, 1) != 0;
+            if (c.clkColors < 4 && !ClkMatchesPalette(c, c.clkColors)) c.clkColors = 4;   // 有顏色和配色不同 = 自訂
+        }
+        c.clkDatePos = IniIntS(s, L"ClockDatePos", 0, 0, 1);
+        c.alarmBase = IniIntS(s, L"AlarmErinn", 0, 0, 1);
+        c.alarmErPre = IniIntS(s, L"AlarmErinnPreSec", 0, 0, 2000);
+        ClkClampFrame(c);
+        TmrLoadChime(s, c.chime);
         c.bgTransp = IniIntS(s, L"BgTransparency", 20, 0, 100);
         c.mini = IniIntS(s, L"Mini", 0, 0, 1) != 0;
         c.monitor = IniStrS(s, L"Monitor", 60);
@@ -459,6 +764,37 @@ static void TmrSaveAll(int i) {
     SaveIntS(s, L"PreFlash", c.preFlash);
     SaveStringS(s, L"PreMessage", c.preMsg);
     SaveIntS(s, L"FontSize", c.fontPt);
+    SaveIntS(s, L"ClockStyle", c.clkStyle);
+    SaveIntS(s, L"ClockTime", c.clkTime);
+    SaveStringS(s, L"ErinnAdjust", TmrAdjText(c.clkAdjust));
+    SaveIntS(s, L"ShowGear", c.showGear ? 1 : 0);
+    SaveIntS(s, L"ClockTimeFormat", c.clkTimeFmt);
+    SaveIntS(s, L"ClockDateFormat", c.clkDateFmt);
+    SaveIntS(s, L"ClockWeekFormat", c.clkWeekFmt);
+    SaveIntS(s, L"ClockDecimals", c.clkDec);
+    SaveIntS(s, L"ClockSmooth", c.clkSmooth ? 1 : 0);
+    SaveIntS(s, L"ClockSize", c.clkSize);
+    SaveIntS(s, L"ClockFrame", c.clkFrame);
+    SaveIntS(s, L"ClockTicks", c.clkTicks);
+    SaveIntS(s, L"ClockNumbers", c.clkNums);
+    SaveIntS(s, L"ClockHands", c.clkHands);
+    SaveIntS(s, L"ClockColors", c.clkColors);
+    SaveIntS(s, L"ClockHub", c.clkHub ? 1 : 0);
+    SaveStringS(s, L"ClockSecondColor", Hex6(c.clkSec));
+    SaveStringS(s, L"ClockFrameColor", Hex6(c.clkFrameC));
+    SaveStringS(s, L"ClockBackColor", Hex6(c.clkBgC));
+    SaveStringS(s, L"ClockTickColor", Hex6(c.clkTickC));
+    SaveStringS(s, L"ClockNumberColor", Hex6(c.clkNumC));
+    SaveStringS(s, L"ClockHandColor", Hex6(c.clkHandC));
+    SaveStringS(s, L"ClockHubColor", Hex6(c.clkHubC));
+    SaveIntS(s, L"ClockFrameWidth", c.clkFrameW);
+    SaveIntS(s, L"ClockBackground", c.clkBgType);
+    SaveStringS(s, L"ClockImage", c.clkImage);
+    SaveIntS(s, L"ClockShowSecond", c.clkShowSec ? 1 : 0);
+    SaveIntS(s, L"ClockDatePos", c.clkDatePos);
+    SaveIntS(s, L"AlarmErinn", c.alarmBase);
+    SaveIntS(s, L"AlarmErinnPreSec", c.alarmErPre);
+    TmrSaveChime(s, c.chime);
     SaveIntS(s, L"BgTransparency", c.bgTransp);
     SaveIntS(s, L"Mini", c.mini ? 1 : 0);
     SaveStringS(s, L"Monitor", c.monitor);
@@ -545,7 +881,7 @@ static void TmrPersistBell(int i) {
     if (k < 0 || g_tmrStage.base[k].mode != 2) return;
     TmrCfg& b = g_tmrStage.base[k];
     b.alarmOn = g_tmr[i].alarmOn;
-    b.alarmAt = (b.alarmOn && b.alarmRepeat == 0) ? TmrAlarmNext(b, TmrLocalNow()) : 0;
+    b.alarmAt = (b.alarmOn && TmrAlarmOnce(b)) ? TmrAlarmNext(b, TmrLocalNow()) : 0;
     TmrWriteAlarmState(k);
 }
 
@@ -559,7 +895,7 @@ static void TmrPersistAlarmOff(int i) {
     if (k < 0) return;
     TmrCfg& b = g_tmrStage.base[k];
     const TmrCfg& c = g_tmr[i];
-    if (b.mode != 2 || !b.alarmOn || b.alarmRepeat != 0 || b.alarmH != c.alarmH || b.alarmM != c.alarmM || b.alarmS != c.alarmS) return;
+    if (b.mode != 2 || !b.alarmOn || !TmrAlarmOnce(b) || b.alarmH != c.alarmH || b.alarmM != c.alarmM || b.alarmS != c.alarmS) return;
     b.alarmOn = false;
     b.alarmAt = 0;
     TmrWriteAlarmState(k);
@@ -701,6 +1037,11 @@ static void TmrRender(int i, bool force) {
     TmrRun& r = g_tmrRun[i];
     const TmrCfg& c = g_tmr[i];
     if (!r.hwnd || !ImgEnsureGdip()) return;
+    if (c.mode == 3) {   // 時鐘
+        TmrClockRender(i, force);
+        return;
+    }
+    TmrClockFree(i);
     const bool cd = (c.mode == 0);
     const bool sw = (c.mode == 1);   // 正計時 (碼錶)
     const bool al = (c.mode == 2);   // 鬧鐘
@@ -720,11 +1061,14 @@ static void TmrRender(int i, bool force) {
             wsprintfW(hb, L"%02d:%02d:%02d", (int)(remInt / 3600), (int)(remInt / 60 % 60), (int)(remInt % 60));
             timeStr = hb;
         } else {                     // 平常：顯示響鈴時間，後面是「剩 hh:mm:ss」(OFF 時不顯示)
-            wsprintfW(hb, L"%02d:%02d:%02d", c.alarmH, c.alarmM, c.alarmS);
+            if (c.alarmBase == 1) wsprintfW(hb, L"%02d:%02d", c.alarmH, c.alarmM);   // 愛爾琳鬧鐘只設定到分
+            else wsprintfW(hb, L"%02d:%02d:%02d", c.alarmH, c.alarmM, c.alarmS);
             timeStr = hb;
+            if (c.alarmBase == 1) leftStr = T(S_CLK_ERINN_TAG);
             if (remInt >= 0) {
                 wsprintfW(hb, L"%02d:%02d:%02d", (int)(remInt / 3600), (int)(remInt / 60 % 60), (int)(remInt % 60));
-                leftStr = std::wstring(T(S_TMR_ALARM_LEFT)) + L" " + hb;
+                if (!leftStr.empty()) leftStr += L"  ";
+                leftStr += std::wstring(T(S_TMR_ALARM_LEFT)) + L" " + hb;
             }
         }
     } else {
@@ -749,7 +1093,7 @@ static void TmrRender(int i, bool force) {
     } else if (al) {
         if (!c.alarmOn) {
             argb = 0xFF909090u;   // OFF：灰色
-        } else if (c.alarmPreMin > 0 && alRemSec >= 0.0 && alRemSec <= (double)c.alarmPreMin * 60.0) {
+        } else if (TmrAlarmPre(c) > 0 && alRemSec >= 0.0 && alRemSec <= (double)TmrAlarmPre(c) / 10000000.0) {
             argb = 0xFFFFA500u;
             if (c.preFlash > 0 && alRemSec <= (double)c.preFlash && (((int)(alRemSec * 4.0)) % 2) == 0) argb = 0xFFFF4040u;
         }
@@ -789,11 +1133,11 @@ static void TmrRender(int i, bool force) {
         if (al) {                         // 鬧鐘：開關 (鈴鐺)、停止、設定
             ids[rowBtn++] = 8;
             ids[rowBtn++] = 2;
-            ids[rowBtn++] = 4;
+            if (c.showGear) ids[rowBtn++] = 4;
         } else {                          // 倒數：開始 / 暫停、停止；正計時：開始 / 停止、分段 / 重置
             ids[rowBtn++] = 1;
             ids[rowBtn++] = cd ? 2 : 3;
-            ids[rowBtn++] = 4;
+            if (c.showGear) ids[rowBtn++] = 4;
         }
     }
     std::wstring sig = nameStr + L"|" + cntStr + L"|" + timeStr + L"|" + leftStr + L"|";
@@ -1039,18 +1383,7 @@ static void TmrRender(int i, bool force) {
                     g.DrawLine(&sp2, ix + a * 0.88f, iy + a * 0.1f, ix + a * 0.12f, iy + a * 0.9f);
                 }
             } else {                  // 設定：齒輪
-                const int N = 32;
-                Gdiplus::PointF gp[N];
-                float cx = ix + a * 0.5f, cy = iy + a * 0.5f, ro = a * 0.36f, ri = a * 0.26f;
-                for (int q = 0; q < N; ++q) {
-                    float ang = (float)q * 6.2831853f / (float)N;
-                    float rad = (((q / 2) % 2) == 0) ? ro : ri;
-                    gp[q] = Gdiplus::PointF(cx + rad * cosf(ang), cy + rad * sinf(ang));
-                }
-                Gdiplus::GraphicsPath path;
-                path.AddPolygon(gp, N);
-                path.AddEllipse(cx - a * 0.11f, cy - a * 0.11f, a * 0.22f, a * 0.22f);   // 中間的孔 (預設的填滿模式會挖空)
-                g.FillPath(&ib, &path);
+                TmrDrawGear(g, ix, iy, a, r.hot == id ? 255 : 225);
             }
         }
         if (!lapLines.empty()) {
@@ -1104,8 +1437,18 @@ static void TmrRender(int i, bool force) {
             Gdiplus::SolidBrush ptx(Gdiplus::Color(255, 170, 255, 170));
             g.DrawString(ct.c_str(), (INT)ct.size(), &lapFont, Gdiplus::PointF(px + 4.0f * s, py), &fmt, &ptx);
         }
+        if (r.frameOn) TmrDrawSizeFrame(g, W, H, s);
         g.Flush(Gdiplus::FlushIntentionSync);
     }
+    TmrBlit(i, screen, dib, W, H);
+    DeleteObject(dib);
+    ReleaseDC(NULL, screen);
+}
+
+// 把畫好的內容送到浮層視窗 (位置：剛建立 / 螢幕改變時依設定；拖曳縮放中固定住對邊)
+static void TmrBlit(int i, HDC screen, HBITMAP dib, int W, int H) {
+    TmrRun& r = g_tmrRun[i];
+    const TmrCfg& c = g_tmr[i];
     HDC mem = CreateCompatibleDC(screen);
     HGDIOBJ old = SelectObject(mem, dib);
     POINT ptSrc;
@@ -1116,11 +1459,16 @@ static void TmrRender(int i, bool force) {
     size.cy = H;
     POINT ptDst;
     POINT* pDst = NULL;
-    if (r.posDirty) {
+    if (r.szEdge) {
+        ptDst = TmrSizeAnchor(i, W, H);
+        pDst = &ptDst;
+    } else if (r.posDirty) {
         ptDst = TmrAbsPos(c.monitor, c.x, c.y);
         pDst = &ptDst;
-        r.posDirty = false;
     }
+    r.posDirty = false;
+    r.drawW = W;
+    r.drawH = H;
     BLENDFUNCTION bf;
     bf.BlendOp = AC_SRC_OVER;
     bf.BlendFlags = 0;
@@ -1129,8 +1477,24 @@ static void TmrRender(int i, bool force) {
     UpdateLayeredWindow(r.hwnd, screen, pDst, &size, mem, &ptSrc, 0, &bf, ULW_ALPHA);
     SelectObject(mem, old);
     DeleteDC(mem);
-    DeleteObject(dib);
-    ReleaseDC(NULL, screen);
+    TmrSizeTipUpdate(i);   // 尺寸提示跟著浮層的大小與位置
+}
+
+// 齒輪圖示 (設定按鈕)
+static void TmrDrawGear(Gdiplus::Graphics& g, float ix, float iy, float a, int alpha) {
+    Gdiplus::SolidBrush ib(Gdiplus::Color((BYTE)alpha, 255, 255, 255));
+    const int N = 32;
+    Gdiplus::PointF gp[N];
+    float cx = ix + a * 0.5f, cy = iy + a * 0.5f, ro = a * 0.36f, ri = a * 0.26f;
+    for (int q = 0; q < N; ++q) {
+        float ang = (float)q * 6.2831853f / (float)N;
+        float rad = (((q / 2) % 2) == 0) ? ro : ri;
+        gp[q] = Gdiplus::PointF(cx + rad * cosf(ang), cy + rad * sinf(ang));
+    }
+    Gdiplus::GraphicsPath path;
+    path.AddPolygon(gp, N);
+    path.AddEllipse(cx - a * 0.11f, cy - a * 0.11f, a * 0.22f, a * 0.22f);   // 中間的孔 (預設的填滿模式會挖空)
+    g.FillPath(&ib, &path);
 }
 
 static int TmrHit(int i, int px, int py) {
@@ -1149,12 +1513,43 @@ static int TmrHit(int i, int px, int py) {
 // ---------------------------------------------------------------------------
 static void TmrStopAlarm(int i);
 
+static void TmrReplaceAll(std::wstring& s, const wchar_t* key, const std::wstring& val) {
+    const size_t n = wcslen(key);
+    for (size_t p = s.find(key); p != std::wstring::npos; p = s.find(key, p + val.size())) s.replace(p, n, val);
+}
+// {H} = 24 小時制、{h} = 12 小時制、{M} = 分、{S} = 秒 (分、秒補成兩位)、{AMPM} = 上午 / 下午
+static void TmrExpandTime(std::wstring& s, int secOfDay) {
+    const int hour = secOfDay / 3600 % 24;
+    wchar_t mm[8], ss[8];
+    wsprintfW(mm, L"%02d", secOfDay / 60 % 60);
+    wsprintfW(ss, L"%02d", secOfDay % 60);
+    TmrReplaceAll(s, L"{H}", std::to_wstring(hour));
+    TmrReplaceAll(s, L"{h}", std::to_wstring((hour % 12) ? (hour % 12) : 12));
+    TmrReplaceAll(s, L"{M}", mm);
+    TmrReplaceAll(s, L"{S}", ss);
+    TmrReplaceAll(s, L"{AMPM}", T(hour < 12 ? S_CLK_AM : S_CLK_PM));
+}
+// 現在的時刻 (一天中的秒數)；愛爾琳鬧鐘用愛爾琳時間
+static int TmrNowSec(int i) {
+    if (g_tmr[i].mode == 2 && g_tmr[i].alarmBase == 1) return (int)(ClkErinnOfDay(ClkUtcNow(), g_tmr[i].clkAdjust) / 10000000LL);
+    SYSTEMTIME st;
+    GetLocalTime(&st);
+    return st.wHour * 3600 + st.wMinute * 60 + st.wSecond;
+}
+// 訊息與朗讀內容用「現在」的時刻帶入
+static std::wstring TmrExpandNow(int i, std::wstring s) {
+    if (s.find(L'{') != std::wstring::npos) TmrExpandTime(s, TmrNowSec(i));
+    return s;
+}
+
 static std::wstring TmrMsgText(int i) {
     std::wstring t = (g_tmrRun[i].msgKind == 1) ? g_tmr[i].preMsg : g_tmr[i].msg;   // 預先提醒 / 結束通知各自的訊息
     while (!t.empty() && (t.back() == L' ' || t.back() == L'\r' || t.back() == L'\n')) t.pop_back();
     size_t k = 0;
     while (k < t.size() && t[k] == L' ') ++k;
-    return t.substr(k);
+    t = t.substr(k);
+    if (g_tmrRun[i].msgTime >= 0) TmrExpandTime(t, g_tmrRun[i].msgTime);   // 訊息出現時的時刻 (顯示期間不跟著變)
+    return t;
 }
 
 static void TmrPlaceMsg(int i) {
@@ -1317,6 +1712,7 @@ static LRESULT CALLBACK TmrMsgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
 static void TmrShowMsg(int i) {
     TmrRun& r = g_tmrRun[i];
+    r.msgTime = TmrNowSec(i);
     if (TmrMsgText(i).empty() || !ImgEnsureGdip()) return;
     static bool reg = false;
     if (!reg) {
@@ -1379,12 +1775,13 @@ static SndReq TmrSndReq(int i, int set) {
     q.text = sn.ttsText;   // 朗讀的內容獨立設定，不和訊息共用
     while (!q.text.empty() && (q.text.back() == L' ' || q.text.back() == L'\r' || q.text.back() == L'\n')) q.text.pop_back();
     if (q.text.empty()) q.text = T(set == 0 ? S_TMR_DEFAULT_MSG : S_TMR_PRE_DEFAULT_MSG);
+    q.text = TmrExpandNow(i, q.text);
     return q;
 }
 
 // 預先準備：建立語音物件、開啟音效檔，真正要提醒時可以立刻播放 (已經準備好的不會重做)
 static void TmrWarm(int i) {
-    if (!g_tmrRun[i].hwnd || g_tmr[i].mode == 1) return;   // 正計時 (碼錶) 沒有提醒
+    if (!g_tmrRun[i].hwnd || g_tmr[i].mode == 1 || g_tmr[i].mode == 3) return;   // 正計時 (碼錶) 與時鐘沒有提醒
     for (int k = 0; k < 2; ++k) {
         SndReq q = TmrSndReq(i, k);
         SndPost([i, k, q] {
@@ -1479,6 +1876,7 @@ static void TmrRescheduleTick() {
     if (running) SetTimer(g_hWnd, TIMER_TMRTICK, 33, NULL);
     else if (slow) SetTimer(g_hWnd, TIMER_TMRTICK, 200, NULL);
     else KillTimer(g_hWnd, TIMER_TMRTICK);
+    TmrClockArm();   // 時鐘用自己的計時器 (對齊整秒 / 愛爾琳分鐘)
     bool lockedAny = false;
     for (int i = 0; i < g_tmrCount; ++i) {
         if (g_tmrRun[i].hwnd && g_tmr[i].locked) lockedAny = true;
@@ -1698,7 +2096,7 @@ static void TmrAlarmRearm(int i, bool fresh) {
     r.nextFire = 0;
     if (c.mode != 2 || !c.alarmOn) return;
     LONGLONG now = TmrLocalNow();
-    if (c.alarmRepeat == 0) {
+    if (TmrAlarmOnce(c)) {
         if (!fresh && c.alarmAt != 0) {
             if (c.alarmAt > now) {
                 r.nextFire = c.alarmAt;
@@ -1716,7 +2114,7 @@ static void TmrAlarmRearm(int i, bool fresh) {
     } else {
         r.nextFire = TmrAlarmNext(c, now);
     }
-    if (fresh && c.alarmPreMin > 0 && r.nextFire > 0 && (r.nextFire - now) <= (LONGLONG)c.alarmPreMin * 600000000LL) r.preFired = true;   // 一開始就在預先提醒範圍內：不提示
+    if (fresh && TmrAlarmPre(c) > 0 && r.nextFire > 0 && (r.nextFire - now) <= TmrAlarmPre(c)) r.preFired = true;   // 一開始就在預先提醒範圍內：不提示
     TmrWarm(i);   // 鬧鐘開啟後，預先準備提醒用的語音與音效檔
 }
 
@@ -1726,7 +2124,7 @@ static void TmrAlarmFire(int i) {
     SndDbgLog(L"TmrAlarmFire 計時器%d [%ls] 鬧鐘響了 (nextFire=%ls)", i + 1, c.name.c_str(), TmrFtToStr(r.nextFire).c_str());
     r.ringing = true;
     TmrStartAlarm(i, 2);
-    if (c.alarmRepeat == 0) {   // 一次性：響完就 OFF (正在響的提示照常進行，直到按停止)
+    if (TmrAlarmOnce(c)) {   // 一次性：響完就 OFF (正在響的提示照常進行，直到按停止)
         c.alarmOn = false;
         c.alarmAt = 0;
         r.nextFire = 0;
@@ -1745,7 +2143,7 @@ static void TmrAlarmSkip(int i, LONGLONG now) {
     TmrCfg& c = g_tmr[i];
     SndDbgLog(L"TmrAlarmSkip 計時器%d [%ls] 錯過鬧鐘 (now=%ls nextFire=%ls)", i + 1, c.name.c_str(), TmrFtToStr(now).c_str(), TmrFtToStr(r.nextFire).c_str());
     r.preFired = false;
-    if (c.alarmRepeat == 0) {
+    if (TmrAlarmOnce(c)) {
         c.alarmOn = false;
         c.alarmAt = 0;
         r.nextFire = 0;
@@ -1833,7 +2231,7 @@ static void TmrTick() {
                 tgt = r.nextFire;
             }
             if (tgt > 0) {
-                if (!r.preFired && c.alarmPreMin > 0 && nowL < tgt && (tgt - nowL) <= (LONGLONG)c.alarmPreMin * 600000000LL) {
+                if (!r.preFired && TmrAlarmPre(c) > 0 && nowL < tgt && (tgt - nowL) <= TmrAlarmPre(c)) {
                     r.preFired = true;
                     TmrStartAlarm(i, 1);   // 預先提醒 (提前幾分鐘)
                 }
@@ -1998,6 +2396,7 @@ static LRESULT CALLBACK TmrProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         p.x = (short)LOWORD(lp);
         p.y = (short)HIWORD(lp);
         ScreenToClient(hwnd, &p);
+        if (TmrSizeHit(i, p.x, p.y)) return HTCLIENT;   // 縮放控制點
         if (TmrHit(i, p.x, p.y) || TmrInLap(i, p.x, p.y)) return HTCLIENT;   // 分段區要能收到滑鼠移動 / 滾輪，所以不拿來拖曳
         return c.locked ? HTCLIENT : HTCAPTION;   // 未鎖定：整個視窗 (按鈕以外) 都可以拖曳
     }
@@ -2007,6 +2406,16 @@ static LRESULT CALLBACK TmrProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 1;
     case WM_SETCURSOR: {
         WORD ht = LOWORD(lp);
+        {
+            POINT q;
+            GetCursorPos(&q);
+            ScreenToClient(hwnd, &q);
+            const int e = r.szEdge ? r.szEdge : TmrSizeHit(i, q.x, q.y);
+            if (e) {
+                SetCursor(LoadCursorW(NULL, TmrSizeCursor(e)));
+                return TRUE;
+            }
+        }
         if (ht == HTCAPTION) {
             SetCursor(LoadCursorW(NULL, MAKEINTRESOURCEW(32646)));   // IDC_SIZEALL
             return TRUE;
@@ -2025,6 +2434,11 @@ static LRESULT CALLBACK TmrProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         break;
     }
     case WM_MOUSEMOVE: {
+        if (r.szEdge) {   // 拖曳縮放控制點中
+            TmrSizeDrag(i);
+            return 0;
+        }
+        TmrSizeWatch(i);
         if (r.sbDrag) {   // 拖曳捲軸中
             TmrSbDrag(i, (short)HIWORD(lp));
             return 0;
@@ -2044,8 +2458,15 @@ static LRESULT CALLBACK TmrProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         TrackMouseEvent(&te);
         return 0;
     }
-    case WM_MOUSELEAVE:
+    case WM_NCRBUTTONDOWN:   // 按下事件不交給系統 (系統會擷取滑鼠，放開事件就收不到)
+        return 0;
+    case WM_NCRBUTTONUP:
+    case WM_RBUTTONUP:   // 右鍵選單 (鎖定時要按住 Ctrl，否則點擊會穿透)
+        TmrContextMenu(i);
+        return 0;
     case WM_NCMOUSEMOVE:
+        TmrSizeWatch(i);
+    case WM_MOUSELEAVE:
         if ((r.hot && !r.down) || r.lapHover) {
             if (!r.down) r.hot = 0;
             r.lapHover = false;
@@ -2069,6 +2490,11 @@ static LRESULT CALLBACK TmrProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         break;
     }
     case WM_LBUTTONDOWN: {
+        const int e = TmrSizeHit(i, (short)LOWORD(lp), (short)HIWORD(lp));
+        if (e) {
+            TmrSizeBegin(i, e);
+            return 0;
+        }
         int h = TmrHit(i, (short)LOWORD(lp), (short)HIWORD(lp));
         if (h) {
             r.down = h;
@@ -2081,6 +2507,11 @@ static LRESULT CALLBACK TmrProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     case WM_LBUTTONUP: {
+        if (r.szEdge) {
+            TmrSizeEnd(i);
+            ReleaseCapture();
+            return 0;
+        }
         if (r.sbDrag) {   // 結束拖曳捲軸
             r.sbDrag = false;
             ReleaseCapture();
@@ -2100,6 +2531,7 @@ static LRESULT CALLBACK TmrProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     case WM_CAPTURECHANGED:
+        TmrSizeEnd(i);
         r.sbDrag = false;
         if (r.down) {
             r.down = 0;
@@ -2108,6 +2540,7 @@ static LRESULT CALLBACK TmrProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         return 0;
     case WM_MOVE:
+        TmrSizeTipUpdate(i);
         if (r.msgHwnd && c.msgPos != 2) TmrPlaceMsg(i);   // 訊息跟著計時器視窗移動
         break;
     case WM_EXITSIZEMOVE:
@@ -2165,6 +2598,11 @@ static void TmrDestroy(int i) {
     r.passThrough = false;
     r.nextFire = 0;
     r.hot = r.down = 0;
+    r.frameOn = false;
+    r.szEdge = 0;
+    r.chimeLast = 0;
+    TmrSizeTipDestroy(i);
+    TmrClockFree(i);
     TmrStopAlarm(i);
     TmrMciClose(i);
     if (r.hwnd) {
@@ -2269,7 +2707,13 @@ static bool TmrCfgSame(const TmrCfg& a, const TmrCfg& b) {
            a.msgDurSec == b.msgDurSec && a.msgText == b.msgText && a.msgOutlineC == b.msgOutlineC && a.msgBg == b.msgBg &&
            TmrSndSame(a.snd[0], b.snd[0]) && TmrSndSame(a.snd[1], b.snd[1]) && a.alarmH == b.alarmH && a.alarmM == b.alarmM &&
            a.alarmS == b.alarmS && a.alarmRepeat == b.alarmRepeat && a.alarmDays == b.alarmDays && a.alarmOn == b.alarmOn &&
-           a.alarmAt == b.alarmAt && a.alarmPreMin == b.alarmPreMin;
+           a.alarmAt == b.alarmAt && a.alarmPreMin == b.alarmPreMin && a.clkStyle == b.clkStyle && a.clkTime == b.clkTime && a.clkAdjust == b.clkAdjust && a.showGear == b.showGear &&
+           a.clkTimeFmt == b.clkTimeFmt && a.clkDateFmt == b.clkDateFmt && a.clkWeekFmt == b.clkWeekFmt && a.clkDec == b.clkDec && a.clkSmooth == b.clkSmooth && a.clkSize == b.clkSize &&
+           a.clkFrame == b.clkFrame && a.clkTicks == b.clkTicks && a.clkNums == b.clkNums && a.clkHands == b.clkHands && a.clkColors == b.clkColors &&
+           a.clkHub == b.clkHub && a.clkSec == b.clkSec && a.clkFrameC == b.clkFrameC && a.clkBgC == b.clkBgC && a.clkTickC == b.clkTickC &&
+           a.clkNumC == b.clkNumC && a.clkHandC == b.clkHandC && a.clkHubC == b.clkHubC && a.clkFrameW == b.clkFrameW && a.clkBgType == b.clkBgType &&
+           a.clkImage == b.clkImage && a.clkShowSec == b.clkShowSec && a.clkDatePos == b.clkDatePos && a.alarmBase == b.alarmBase &&
+           a.alarmErPre == b.alarmErPre && a.chime == b.chime;
 }
 
 static void TmrStageBegin() { g_tmrStage.Begin(g_tmr, g_tmrCount, g_tmrMaster); }
@@ -2320,7 +2764,8 @@ static void TmrStageCancel() {
             if (p.mode != c.mode || p.durSec != c.durSec) {
                 TmrReset(j);
             } else if (p.alarmH != c.alarmH || p.alarmM != c.alarmM || p.alarmS != c.alarmS || p.alarmRepeat != c.alarmRepeat ||
-                       p.alarmDays != c.alarmDays || p.alarmOn != c.alarmOn || p.alarmPreMin != c.alarmPreMin) {
+                       p.alarmDays != c.alarmDays || p.alarmOn != c.alarmOn || p.alarmPreMin != c.alarmPreMin || p.alarmBase != c.alarmBase ||
+                       p.alarmErPre != c.alarmErPre || (c.alarmBase == 1 && p.clkAdjust != c.clkAdjust)) {
                 TmrStopAlarm(j);
                 r.ringing = false;
                 r.preFired = false;
@@ -2340,6 +2785,8 @@ static void TmrShutdown() {
         KillTimer(g_hWnd, TIMER_TMRTICK);
         KillTimer(g_hWnd, TIMER_TMRCOVER);
         KillTimer(g_hWnd, TIMER_TMRHOVER);
+        KillTimer(g_hWnd, TIMER_CLOCK);
+        KillTimer(g_hWnd, TIMER_TMRSIZE);
     }
     InputHook(&g_tmrHook, WH_MOUSE_LL, TmrMouseHook, false);
     for (int i = 0; i < kTmrCount; ++i) TmrDestroy(i);
@@ -2357,6 +2804,7 @@ static bool TmrBrowseSound(HWND owner, std::wstring& path) { return BrowseFile(o
 #define TMT_SETCOUNT (WM_USER + 102)
 #define TMT_SETSEL (WM_USER + 103)
 #define TMT_GETSEL (WM_USER + 104)
+#define TMT_SETTEXT (WM_USER + 105)   // wp = 第幾個標籤，lp = 文字
 #define TMN_SEL 0x7101
 
 struct TmrTabs {
@@ -2466,6 +2914,13 @@ static LRESULT CALLBACK TmrTabsProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         d->shown = (int)d->items.size();
         TmrTabsRegion(hwnd, d);
         InvalidateRect(hwnd, NULL, FALSE);
+        return 0;
+    case TMT_SETTEXT:
+        if (wp < d->items.size() && d->items[wp] != (LPCWSTR)lp) {
+            d->items[wp] = (LPCWSTR)lp;
+            TmrTabsRegion(hwnd, d);
+            InvalidateRect(hwnd, NULL, FALSE);
+        }
         return 0;
     case TMT_SETCOUNT:
         d->shown = std::max(0, std::min((int)wp, (int)d->items.size()));

@@ -9,9 +9,11 @@
 #define WM_SND_CALL   (WM_APP + 53)   // 聲音執行緒：執行一個函式
 #define WM_SND_DONE   (WM_APP + 54)   // 主視窗：音效檔播放完畢 (wp = 計時器編號)
 #define WM_SND_FAILED (WM_APP + 55)   // 主視窗：檔案無法播放，已改用系統提示音
+#define WM_SND_PREVIEW_DONE (WM_APP + 56)   // 主視窗：設定頁的試聽播完了 (wp = 試聽編號)
 
 static const int kSndSlots = 10;            // 和計時器組數相同
 static const UINT_PTR kSndTtsTimer = 1;     // 聲音執行緒：朗讀循環的檢查
+static const UINT_PTR kSndPrevTimer = 2;    // 聲音執行緒：設定頁的試聽是否播完
 
 struct SndReq {            // 一次播放需要的資料 (從設定複製過來，聲音執行緒不讀設定)
     bool file, tts;
@@ -33,6 +35,63 @@ struct SndSlot {           // 只在聲音執行緒上使用
 static SndSlot g_snd[kSndSlots];
 static std::thread g_sndThread;
 static HWND g_sndWnd = NULL;   // NULL = 執行緒沒有啟動，SndPost 直接在呼叫端執行
+
+// ---- 內建音效 (內嵌在 exe 的資源)：設定裡寫成 "builtin:名稱"，播放前解壓到暫存資料夾 (MCI 只能播檔案) ----
+struct SndBuiltin { const wchar_t* token; const wchar_t* file; int res; };
+static const int kSndBuiltins = 3;
+static const SndBuiltin kSndBuiltin[kSndBuiltins] = {   // 資源編號和 ClientManager.rc 一致
+    { L"builtin:g1", L"g1_bell.wav", 301 },
+    { L"builtin:tara", L"tara_campanile.wav", 302 },
+    { L"builtin:alarm", L"alarm.wav", 303 },
+};
+static bool g_sndExtracted[kSndBuiltins];   // 這次執行已經解壓過 (只在聲音執行緒上使用)
+
+static std::wstring SndTempDir() {
+    wchar_t t[MAX_PATH + 1];
+    DWORD n = GetTempPathW(MAX_PATH, t);
+    if (!n || n > MAX_PATH) return L"";
+    return std::wstring(t) + L"ClientManager_snd\\";
+}
+
+// 設定裡的音效 -> 實際要開啟的檔案；內建音效解壓失敗時回傳空字串
+static std::wstring SndResolve(const std::wstring& path) {
+    for (int k = 0; k < kSndBuiltins; ++k) {
+        if (path != kSndBuiltin[k].token) continue;
+        const std::wstring dir = SndTempDir();
+        if (dir.empty()) return L"";
+        const std::wstring file = dir + kSndBuiltin[k].file;
+        if (g_sndExtracted[k] && GetFileAttributesW(file.c_str()) != INVALID_FILE_ATTRIBUTES) return file;
+        HRSRC res = FindResourceW(g_hInst, MAKEINTRESOURCEW(kSndBuiltin[k].res), MAKEINTRESOURCEW(10));   // 10 = RT_RCDATA
+        HGLOBAL h = res ? LoadResource(g_hInst, res) : NULL;
+        const void* data = h ? LockResource(h) : NULL;
+        const DWORD size = res ? SizeofResource(g_hInst, res) : 0;
+        if (!data || !size) return L"";
+        CreateDirectoryW(dir.c_str(), NULL);
+        HANDLE out = CreateFileW(file.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_TEMPORARY, NULL);
+        if (out == INVALID_HANDLE_VALUE) return L"";
+        DWORD done = 0;
+        const BOOL ok = WriteFile(out, data, size, &done, NULL);
+        CloseHandle(out);
+        if (!ok || done != size) return L"";
+        g_sndExtracted[k] = true;
+        return file;
+    }
+    return path;
+}
+
+// 結束程式時刪掉解壓的檔案
+static void SndCleanupTemp() {
+    const std::wstring dir = SndTempDir();
+    if (dir.empty()) return;
+    bool any = false;
+    for (int k = 0; k < kSndBuiltins; ++k) {
+        if (!g_sndExtracted[k]) continue;
+        DeleteFileW((dir + kSndBuiltin[k].file).c_str());
+        g_sndExtracted[k] = false;
+        any = true;
+    }
+    if (any) RemoveDirectoryW(dir.c_str());
+}
 
 static std::wstring SndAlias(int i, int set) {
     wchar_t b[24];
@@ -61,11 +120,13 @@ static bool SndEnsureFile(int i, int set, const std::wstring& path) {
     if (s.open[set] && s.path[set] == path) return true;
     SndCloseSet(i, set);
     std::wstring a = SndAlias(i, set);
-    std::wstring cmd = L"open \"" + path + L"\" type mpegvideo alias " + a;
+    const std::wstring file = SndResolve(path);
+    if (file.empty()) return false;
+    std::wstring cmd = L"open \"" + file + L"\" type mpegvideo alias " + a;
     MCIERROR er = mciSendStringW(cmd.c_str(), NULL, 0, NULL);
     if (er != 0) {
         SndDbgLog(L"MCI open (mpegvideo) 失敗 error=%lu path=[%ls]，改用副檔名決定裝置", (unsigned long)er, path.c_str());
-        cmd = L"open \"" + path + L"\" alias " + a;   // 讓系統依副檔名決定裝置 (wav 等)
+        cmd = L"open \"" + file + L"\" alias " + a;   // 讓系統依副檔名決定裝置 (wav 等)
         er = mciSendStringW(cmd.c_str(), NULL, 0, NULL);
         if (er != 0) {
             SndDbgLog(L"MCI open 失敗 error=%lu path=[%ls]", (unsigned long)er, path.c_str());
@@ -98,30 +159,31 @@ static bool SndPlayFile(int i, int set, const std::wstring& path, int volume) {
 
 // 讓語音物件使用指定的發音人。空白 = 系統預設：重新建立物件 (新物件一定是系統預設的發音人，
 // 否則 ISpVoice 會一直保留上一次設定的發音人，「預設」就會跟著之前的選擇變化)
-static bool SndEnsureVoice(int i, int set, const std::wstring& id) {
-    SndSlot& s = g_snd[i];
-    if (s.voice[set] && id == s.voiceId[set]) return true;
-    if (s.voice[set] && id.empty()) {
-        s.voice[set]->Release();
-        s.voice[set] = NULL;
+static bool SndMakeVoice(ISpVoice*& voice, std::wstring& cur, const std::wstring& id) {
+    if (voice && id == cur) return true;
+    if (voice && id.empty()) {
+        voice->Release();
+        voice = NULL;
     }
-    if (!s.voice[set]) {
-        if (FAILED(CoCreateInstance(__uuidof(SpVoice), NULL, CLSCTX_ALL, __uuidof(ISpVoice), (void**)&s.voice[set]))) {
-            s.voice[set] = NULL;
+    if (!voice) {
+        if (FAILED(CoCreateInstance(__uuidof(SpVoice), NULL, CLSCTX_ALL, __uuidof(ISpVoice), (void**)&voice))) {
+            voice = NULL;
             return false;
         }
-        s.voiceId[set].clear();
+        cur.clear();
     }
-    if (!id.empty() && id != s.voiceId[set]) {
+    if (!id.empty() && id != cur) {
         ISpObjectToken* tok = NULL;
         if (SUCCEEDED(CoCreateInstance(__uuidof(SpObjectToken), NULL, CLSCTX_ALL, __uuidof(ISpObjectToken), (void**)&tok)) && tok) {
-            if (SUCCEEDED(tok->SetId(NULL, id.c_str(), FALSE))) s.voice[set]->SetVoice(tok);
+            if (SUCCEEDED(tok->SetId(NULL, id.c_str(), FALSE))) voice->SetVoice(tok);
             tok->Release();
         }
     }
-    s.voiceId[set] = id;
+    cur = id;
     return true;
 }
+
+static bool SndEnsureVoice(int i, int set, const std::wstring& id) { return SndMakeVoice(g_snd[i].voice[set], g_snd[i].voiceId[set], id); }
 
 static void SndSpeak(int i, int set) {
     SndSlot& s = g_snd[i];
@@ -133,6 +195,103 @@ static void SndSpeak(int i, int set) {
     s.voice[set]->SetVolume((USHORT)s.req.volume);
     HRESULT hr = s.voice[set]->Speak(s.req.text.c_str(), SPF_ASYNC | SPF_PURGEBEFORESPEAK | SPF_IS_NOT_XML, NULL);
     SndDbgLog(L"SAPI Speak hr=0x%08X (計時器%d 音效組=%d)：%ls", (unsigned)hr, i + 1, set, s.req.text.c_str());
+}
+
+// ---- 整點報時：和鬧鐘 / 倒數的音效分開，可以同時播放 ----
+// 敲鐘的間隔比鐘聲短，輪流使用幾個裝置，讓前一下的餘音和下一下重疊
+static const int kChimeAlias = 4;
+static const UINT_PTR kSndChimeTimer = 100;   // 100 + 組別
+
+struct ChimeReq {
+    bool tts;                  // true = 朗讀 text；false = 播放 path (空白 = 系統提示音)
+    std::wstring path, text, voice;
+    int vol, count, gap;       // 音量、敲幾下、間隔 (毫秒)
+};
+struct ChimeSlot {             // 只在聲音執行緒上使用
+    ChimeReq req;
+    int left, next;
+    bool open[kChimeAlias];
+    ISpVoice* voice;
+    std::wstring voiceId;
+};
+static ChimeSlot g_chm[kSndSlots];
+
+static std::wstring SndChimeAlias(int i, int k) {
+    wchar_t b[24];
+    wsprintfW(b, L"cmchm%d_%d", i, k);
+    return b;
+}
+
+static void SndDoChimeStop(int i) {
+    ChimeSlot& s = g_chm[i];
+    s.left = 0;
+    if (g_sndWnd) KillTimer(g_sndWnd, kSndChimeTimer + i);
+    for (int k = 0; k < kChimeAlias; ++k) {
+        if (!s.open[k]) continue;
+        const std::wstring a = SndChimeAlias(i, k);
+        mciSendStringW((L"stop " + a).c_str(), NULL, 0, NULL);
+        mciSendStringW((L"close " + a).c_str(), NULL, 0, NULL);
+        s.open[k] = false;
+    }
+    s.next = 0;
+    if (s.voice) s.voice->Speak(NULL, SPF_PURGEBEFORESPEAK, NULL);
+}
+
+static bool SndChimeOne(int i) {
+    ChimeSlot& s = g_chm[i];
+    if (s.req.path.empty()) return false;
+    const int k = s.next;
+    s.next = (s.next + 1) % kChimeAlias;
+    const std::wstring a = SndChimeAlias(i, k);
+    if (!s.open[k]) {
+        const std::wstring file = SndResolve(s.req.path);
+        if (file.empty()) return false;
+        if (mciSendStringW((L"open \"" + file + L"\" type mpegvideo alias " + a).c_str(), NULL, 0, NULL) != 0 &&
+            mciSendStringW((L"open \"" + file + L"\" alias " + a).c_str(), NULL, 0, NULL) != 0) {
+            SndDbgLog(L"報時音效開啟失敗 path=[%ls]", file.c_str());
+            return false;
+        }
+        s.open[k] = true;
+    }
+    wchar_t b[128];
+    wsprintfW(b, L"setaudio %s volume to %d", a.c_str(), s.req.vol * 10);
+    mciSendStringW(b, NULL, 0, NULL);
+    wsprintfW(b, L"play %s from 0", a.c_str());
+    const MCIERROR er = mciSendStringW(b, NULL, 0, NULL);
+    SndDbgLog(L"報時音效播放 alias=%ls error=%lu 剩餘=%d path=[%ls]", a.c_str(), (unsigned long)er, s.left - 1, s.req.path.c_str());
+    return er == 0;
+}
+
+static void SndChimeStep(int i) {
+    ChimeSlot& s = g_chm[i];
+    if (s.left <= 0) {
+        KillTimer(g_sndWnd, kSndChimeTimer + i);
+        return;
+    }
+    if (!SndChimeOne(i)) {   // 沒有指定檔案或無法播放：系統提示音 (只響一次)
+        const bool failed = !s.req.path.empty();
+        SndBeep(MB_ICONASTERISK, L"整點報時");
+        if (failed) PostMessageW(g_hWnd, WM_SND_FAILED, 0, 0);
+        s.left = 0;
+    } else {
+        --s.left;
+    }
+    if (s.left > 0 && g_sndWnd) SetTimer(g_sndWnd, kSndChimeTimer + i, (UINT)s.req.gap, NULL);
+    else if (g_sndWnd) KillTimer(g_sndWnd, kSndChimeTimer + i);
+}
+
+static void SndDoChime(int i, const ChimeReq& req) {
+    SndDoChimeStop(i);
+    ChimeSlot& s = g_chm[i];
+    s.req = req;
+    if (req.tts) {
+        if (!SndMakeVoice(s.voice, s.voiceId, req.voice)) return;
+        s.voice->SetVolume((USHORT)req.vol);
+        s.voice->Speak(req.text.c_str(), SPF_ASYNC | SPF_PURGEBEFORESPEAK | SPF_IS_NOT_XML, NULL);
+        return;
+    }
+    s.left = std::max(1, req.count);
+    SndChimeStep(i);
 }
 
 static void SndDoStop(int i) {
@@ -147,6 +306,12 @@ static void SndDoStop(int i) {
 // 關閉音效檔並釋放語音物件：視窗關閉、刪除組別、結束程式時
 static void SndDoClose(int i) {
     SndDoStop(i);
+    SndDoChimeStop(i);
+    if (g_chm[i].voice) {
+        g_chm[i].voice->Release();
+        g_chm[i].voice = NULL;
+        g_chm[i].voiceId.clear();
+    }
     SndSlot& s = g_snd[i];
     for (int k = 0; k < 2; ++k) {
         SndCloseSet(i, k);
@@ -214,6 +379,60 @@ static void SndOnMci(WPARAM wp, LPARAM lp) {
     }
 }
 
+// ---- 設定頁的試聽：播完時通知主視窗，按鈕名稱才能恢復 ----
+static struct {
+    WPARAM token;
+    bool chime;          // true = 整點報時的試聽 / 測試
+    int i, set;
+    ULONGLONG start;
+} g_prev;
+
+static bool SndAliasPlaying(const std::wstring& a) {
+    wchar_t st[32] = L"";
+    return mciSendStringW((L"status " + a + L" mode").c_str(), st, 32, NULL) == 0 && lstrcmpiW(st, L"playing") == 0;
+}
+static bool SndSpeaking(ISpVoice* v) {
+    SPVOICESTATUS st;
+    ZeroMemory(&st, sizeof(st));
+    return v && SUCCEEDED(v->GetStatus(&st, NULL)) && !(st.dwRunningState & SPRS_DONE);
+}
+
+static bool SndPreviewBusy() {
+    const ULONGLONG age = GetTickCount64() - g_prev.start;
+    if (age < 300) return true;   // 剛開始，裝置 / 語音可能還沒回報
+    if (g_prev.chime) {
+        ChimeSlot& s = g_chm[g_prev.i];
+        if (s.req.tts) return SndSpeaking(s.voice);
+        if (s.left > 0) return true;   // 還有下一下要敲
+        for (int k = 0; k < kChimeAlias; ++k) {
+            if (s.open[k] && SndAliasPlaying(SndChimeAlias(g_prev.i, k))) return true;
+        }
+        return s.req.path.empty() && age < 1000;   // 系統提示音沒有結束通知
+    }
+    SndSlot& s = g_snd[g_prev.i];
+    const int set = g_prev.set;
+    if (s.loop && s.set == set) return true;   // 循環播放：按停止為止
+    if (s.req.file && !s.req.path.empty() && s.open[set] && SndAliasPlaying(SndAlias(g_prev.i, set))) return true;
+    if (s.req.tts && SndSpeaking(s.voice[set])) return true;
+    return s.req.file && s.req.path.empty() && age < 1000;
+}
+
+static void SndPreviewTick() {
+    if (SndPreviewBusy()) return;
+    KillTimer(g_sndWnd, kSndPrevTimer);
+    PostMessageW(g_hWnd, WM_SND_PREVIEW_DONE, g_prev.token, 0);
+}
+
+// 在送出播放之後呼叫 (同一條執行緒上依序執行)
+static void SndDoPreviewWatch(WPARAM token, bool chime, int i, int set) {
+    g_prev.token = token;
+    g_prev.chime = chime;
+    g_prev.i = i;
+    g_prev.set = set;
+    g_prev.start = GetTickCount64();
+    if (g_sndWnd) SetTimer(g_sndWnd, kSndPrevTimer, 150, NULL);
+}
+
 static LRESULT CALLBACK SndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
     case WM_SND_CALL: {
@@ -227,6 +446,8 @@ static LRESULT CALLBACK SndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_TIMER:
         if (wp == kSndTtsTimer) SndTtsLoop();
+        else if (wp == kSndPrevTimer) SndPreviewTick();
+        else if (wp >= kSndChimeTimer && wp < kSndChimeTimer + kSndSlots) SndChimeStep((int)(wp - kSndChimeTimer));
         return 0;
     case WM_CLOSE:
         for (int i = 0; i < kSndSlots; ++i) SndDoClose(i);
@@ -280,4 +501,5 @@ static void SndThreadStop() {
     if (g_sndWnd) PostMessageW(g_sndWnd, WM_CLOSE, 0, 0);
     g_sndThread.join();
     g_sndWnd = NULL;
+    SndCleanupTemp();
 }

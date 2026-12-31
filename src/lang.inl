@@ -508,6 +508,116 @@ enum StrId {
     S_NOTE_IMMEDIATE,
     S_UPD_GROUP, S_UPD_AUTO, S_UPD_CHECK, S_UPD_MENU, S_UPD_TOAST, S_UPD_TITLE, S_UPD_LINE, S_UPD_NOTE, S_UPD_WARN_TMR, S_UPD_WARN_SET, S_UPD_NOW, S_UPD_NOTES, S_UPD_SKIP, S_UPD_LATER, S_UPD_DOWNLOADING, S_UPD_LATEST, S_UPD_E_NET, S_UPD_E_BAD, S_UPD_E_WRITE, S_UPD_E_NOKEY, S_UPD_E_BUSY, S_UPD_ROLLED,
     S_UPD_READY, S_UPD_RESTART, S_UPD_CANCEL,
+    S_TMR_MODE_CLK,
+    S_CLK_TIME,
+    S_CLK_REAL,
+    S_CLK_ERINN,
+    S_CLK_ERINN_TAG,
+    S_CLK_STYLE,
+    S_CLK_DIGITAL,
+    S_CLK_ANALOG,
+    S_CLK_ADJ,
+    S_CLK_ADJ_HINT,
+    S_CLK_DEC,
+    S_CLK_DEC0,
+    S_CLK_DEC1,
+    S_CLK_DEC2,
+    S_CLK_AM,
+    S_CLK_PM,
+    S_CLK_TAB,
+    S_CLK_PRESET,
+    S_CLK_P0,
+    S_CLK_P1,
+    S_CLK_P2,
+    S_CLK_P3,
+    S_CLK_P4,
+    S_CLK_CUSTOM,
+    S_CLK_FRAME,
+    S_CLK_FR0,
+    S_CLK_FR1,
+    S_CLK_FR2,
+    S_CLK_FR3,
+    S_CLK_TICKS,
+    S_CLK_TK0,
+    S_CLK_TK1,
+    S_CLK_TK2,
+    S_CLK_NUMS,
+    S_CLK_NM0,
+    S_CLK_NM1,
+    S_CLK_NM2,
+    S_CLK_HANDS,
+    S_CLK_HD0,
+    S_CLK_HD1,
+    S_CLK_HD2,
+    S_CLK_HD3,
+    S_CLK_COLORS,
+    S_CLK_CO0,
+    S_CLK_CO1,
+    S_CLK_CO2,
+    S_CLK_CO3,
+    S_CLK_SEC,
+    S_CLK_HUB,
+    S_CLK_SMOOTH,
+    S_CLK_SIZE,
+    S_TMR_SIZE_NOTE,
+    S_CLK_NOTE,
+    S_CLK_DPOS_RIGHT,
+    S_CLK_DPOS_BELOW,
+    S_SND_SRC_BEEP,
+    S_SND_SRC_G1,
+    S_SND_SRC_TARA,
+    S_SND_SRC_ALARM,
+    S_SND_SRC_FILE,
+    S_CHM_TAB,
+    S_CHM_ON,
+    S_CHM_HALF,
+    S_CHM_TYPE,
+    S_CHM_T_BELL,
+    S_CHM_T_SOUND,
+    S_CHM_T_TTS,
+    S_CHM_RANGE,
+    S_CHM_TEST,
+    S_CHM_PLAY,
+    S_CHM_BELL,
+    S_CHM_GAP,
+    S_CHM_SECONDS,
+    S_CHM_DEFSND,
+    S_CHM_RULES,
+    S_CHM_UP,
+    S_CHM_DOWN,
+    S_CHM_RULETIME,
+    S_CHM_RULESND,
+    S_CHM_TEXT,
+    S_CHM_HALFTEXT,
+    S_CHM_VARS,
+    S_CHM_DEF_TEXT,
+    S_CHM_DEF_HALF,
+    S_CHM_NOTE,
+    S_TMR_GEAR,
+    S_TMR_SND_STOPPLAY,
+    S_CLK_DAILY,
+    S_CHM_TESTHALF,
+    S_VARS_ERINN,
+    S_ERINN_NOTE,
+    S_CLK_TFMT,
+    S_CLK_DFMT,
+    S_CLK_WFMT,
+    S_CLK_DPOS,
+    S_CLK_SYS,
+    S_CLK_NONE,
+    S_CLK_FRAMEC,
+    S_CLK_FRAMEW,
+    S_CLK_BGTYPE,
+    S_CLK_BG1,
+    S_CLK_BG2,
+    S_CLK_BGC,
+    S_CLK_IMG,
+    S_CLK_IMG_FILTER,
+    S_CLK_TICKC,
+    S_CLK_NUMC,
+    S_CLK_HANDC,
+    S_CLK_SHOWSEC,
+    S_CLK_HUBC,
     S__COUNT
 };
 
@@ -787,7 +897,7 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"顯示時間 (秒，0 = 手動關閉)", L"显示时间 (秒，0 = 手动关闭)", L"Display time (seconds, 0 = until dismissed)", L"表示時間 (秒、0 = 手動で閉じる)", L"표시 시간 (초, 0 = 수동으로 닫기)" },   // TMR_M_DUR
     { L"測試", L"测试", L"Test", L"テスト", L"테스트" },   // TMR_M_TEST
     { L"自訂位置：按「測試」顯示訊息後，直接拖曳訊息視窗即可調整位置。在訊息上按滑鼠右鍵可立即關閉。", L"自定义位置：点「测试」显示消息后，直接拖动消息窗口即可调整位置。在消息上单击鼠标右键可立即关闭。", L"Custom position: click Test, then drag the message window to move it. Right-click the message to dismiss it.", L"任意の位置：「テスト」でメッセージを表示し、ウィンドウをドラッグして移動します。右クリックで閉じます。", L"지정 위치: '테스트'로 메시지를 표시한 뒤 창을 끌어 옮깁니다. 메시지를 오른쪽 클릭하면 닫힙니다." },   // TMR_M_NOTE
-    { L"播放音效檔 (路徑留空 = 系統提示音)", L"播放音效文件 (路径留空 = 系统提示音)", L"Play a sound file (empty path = system beep)", L"サウンドファイルを再生 (空欄 = システム音)", L"소리 파일 재생 (비우면 시스템 알림음)" },   // TMR_SND_FILE
+    { L"播放音效", L"播放音效", L"Play a sound", L"音声を再生", L"소리 재생" },   // TMR_SND_FILE
     { L"音訊檔 (mp3 / wav / ogg / flac)", L"音频文件 (mp3 / wav / ogg / flac)", L"Audio files (mp3 / wav / ogg / flac)", L"音声ファイル (mp3 / wav / ogg / flac)", L"오디오 파일 (mp3 / wav / ogg / flac)" },   // TMR_SND_FILTER
     { L"朗讀 (SAPI 語音)", L"朗读 (SAPI 语音)", L"Read aloud (SAPI voice)", L"読み上げ (SAPI 音声)", L"읽어 주기 (SAPI 음성)" },   // TMR_SND_TTS
     { L"發音人", L"发音人", L"Voice", L"音声", L"음성" },   // TMR_VOICE
@@ -1065,6 +1175,116 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"下載及驗證完成，將在 %d 秒後自動重新啟動本程式。", L"下载及验证完成，将在 %d 秒后自动重新启动本程序。", L"Downloaded and verified. This program will restart in %d s.", L"ダウンロードと検証が完了しました。%d 秒後にこのプログラムを自動的に再起動します。", L"다운로드 및 검증 완료. %d초 후 이 프로그램을 자동으로 다시 시작합니다." },   // UPD_READY
     { L"立即重啟", L"立即重启", L"Restart now", L"今すぐ再起動", L"지금 다시 시작" },   // UPD_RESTART
     { L"取消更新", L"取消更新", L"Cancel update", L"更新を中止", L"업데이트 취소" },   // UPD_CANCEL
+    { L"時鐘", L"时钟", L"Clock", L"時計", L"시계" },   // TMR_MODE_CLK
+    { L"時間", L"时间", L"Time", L"時間", L"시간" },   // CLK_TIME
+    { L"現實時間", L"现实时间", L"Real time", L"現実の時間", L"현실 시간" },   // CLK_REAL
+    { L"愛爾琳時間", L"爱尔琳时间", L"Erinn time", L"エリン時間", L"에린 시간" },   // CLK_ERINN
+    { L"愛爾琳", L"爱尔琳", L"Erinn", L"エリン", L"에린" },   // CLK_ERINN_TAG
+    { L"樣式", L"样式", L"Style", L"表示", L"스타일" },   // CLK_STYLE
+    { L"數字時鐘", L"数字时钟", L"Digital", L"デジタル", L"디지털" },   // CLK_DIGITAL
+    { L"指針時鐘", L"指针时钟", L"Analog", L"アナログ", L"아날로그" },   // CLK_ANALOG
+    { L"校正秒數", L"校正秒数", L"Offset (s)", L"補正秒数", L"보정(초)" },   // CLK_ADJ
+    { L"愛爾琳時間用，可為負數，最多一位小數", L"爱尔琳时间用，可为负数，最多一位小数", L"Erinn only; negative OK, 1 decimal", L"エリン時間用。負の値も可、小数 1 桁まで", L"에린 시간용, 음수 가능, 소수 1자리" },   // CLK_ADJ_HINT
+    { L"秒數小數", L"秒数小数", L"Decimals", L"秒の小数", L"초 소수" },   // CLK_DEC
+    { L"無", L"无", L"None", L"なし", L"없음" },   // CLK_DEC0
+    { L"1 位", L"1 位", L"1 digit", L"1 桁", L"1자리" },   // CLK_DEC1
+    { L"2 位", L"2 位", L"2 digits", L"2 桁", L"2자리" },   // CLK_DEC2
+    { L"上午", L"上午", L"AM", L"午前", L"오전" },   // CLK_AM
+    { L"下午", L"下午", L"PM", L"午後", L"오후" },   // CLK_PM
+    { L"時鐘外觀", L"时钟外观", L"Appearance", L"時計の外観", L"시계 모양" },   // CLK_TAB
+    { L"預設造型", L"预设造型", L"Preset", L"プリセット", L"프리셋" },   // CLK_PRESET
+    { L"簡約", L"简约", L"Simple", L"シンプル", L"심플" },   // CLK_P0
+    { L"經典", L"经典", L"Classic", L"クラシック", L"클래식" },   // CLK_P1
+    { L"現代", L"现代", L"Modern", L"モダン", L"모던" },   // CLK_P2
+    { L"清晰", L"清晰", L"Clear", L"はっきり", L"선명" },   // CLK_P3
+    { L"極簡", L"极简", L"Minimal", L"ミニマル", L"미니멀" },   // CLK_P4
+    { L"自訂", L"自定义", L"Custom", L"カスタム", L"사용자 지정" },   // CLK_CUSTOM
+    { L"外框樣式", L"外框样式", L"Frame", L"枠の形", L"테두리 모양" },   // CLK_FRAME
+    { L"圓形", L"圆形", L"Circle", L"円形", L"원형" },   // CLK_FR0
+    { L"圓形粗框", L"圆形粗框", L"Thick circle", L"太い円形", L"굵은 원형" },   // CLK_FR1
+    { L"圓角方形", L"圆角方形", L"Rounded square", L"角丸四角", L"둥근 사각" },   // CLK_FR2
+    { L"無", L"无", L"None", L"なし", L"없음" },   // CLK_FR3
+    { L"刻度", L"刻度", L"Ticks", L"目盛り", L"눈금" },   // CLK_TICKS
+    { L"60 格＋12 格粗刻度", L"60 格＋12 格粗刻度", L"60 + 12 bold", L"60 目盛＋太 12", L"60칸 + 굵은 12칸" },   // CLK_TK0
+    { L"僅 12 格", L"仅 12 格", L"12 only", L"12 目盛のみ", L"12칸만" },   // CLK_TK1
+    { L"圓點", L"圆点", L"Dots", L"ドット", L"점" },   // CLK_TK2
+    { L"數字", L"数字", L"Numbers", L"数字", L"숫자" },   // CLK_NUMS
+    { L"阿拉伯數字", L"阿拉伯数字", L"Arabic", L"アラビア数字", L"아라비아 숫자" },   // CLK_NM0
+    { L"羅馬數字", L"罗马数字", L"Roman", L"ローマ数字", L"로마 숫자" },   // CLK_NM1
+    { L"僅 12、3、6、9", L"仅 12、3、6、9", L"12, 3, 6, 9 only", L"12・3・6・9 のみ", L"12, 3, 6, 9만" },   // CLK_NM2
+    { L"時/分針", L"时/分针", L"Hands", L"時針・分針", L"시/분침" },   // CLK_HANDS
+    { L"細線", L"细线", L"Thin line", L"細線", L"가는 선" },   // CLK_HD0
+    { L"粗棒", L"粗棒", L"Bar", L"太い棒", L"굵은 막대" },   // CLK_HD1
+    { L"尖頭菱形", L"尖头菱形", L"Diamond", L"ひし形", L"마름모" },   // CLK_HD2
+    { L"尾端配重", L"尾端配重", L"Counterweight", L"おもり付き", L"추 달린 바늘" },   // CLK_HD3
+    { L"配色方案", L"配色方案", L"Color set", L"配色", L"색 구성" },   // CLK_COLORS
+    { L"淺色", L"浅色", L"Light", L"ライト", L"밝게" },   // CLK_CO0
+    { L"深色", L"深色", L"Dark", L"ダーク", L"어둡게" },   // CLK_CO1
+    { L"高對比", L"高对比", L"High contrast", L"ハイコントラスト", L"고대비" },   // CLK_CO2
+    { L"米白", L"米白", L"Ivory", L"アイボリー", L"아이보리" },   // CLK_CO3
+    { L"秒針顏色", L"秒针颜色", L"Second hand", L"秒針の色", L"초침 색" },   // CLK_SEC
+    { L"顯示軸蓋", L"显示轴盖", L"Center cap", L"中心キャップを表示", L"중심 캡 표시" },   // CLK_HUB
+    { L"平滑移動", L"平滑移动", L"Smooth", L"滑らかに", L"부드럽게" },   // CLK_SMOOTH
+    { L"錶盤大小", L"表盘大小", L"Dial size", L"文字盤の大きさ", L"문자판 크기" },   // CLK_SIZE
+    { L"未鎖定時，滑鼠移到浮層上按住 Ctrl，拖曳控制點可調整大小。", L"未锁定时，鼠标移到浮层上按住 Ctrl，拖动控制点可调整大小。", L"When unlocked, hold Ctrl over the overlay and drag a handle to resize it.", L"ロックしていない時、表示の上で Ctrl を押しながらハンドルをドラッグするとサイズを変更できます。", L"잠금 해제 상태에서 오버레이 위에서 Ctrl 을 누른 채 조절점을 끌면 크기가 바뀝니다." },   // TMR_SIZE_NOTE
+    { L"浮層按右鍵可開啟設定 (鎖定時要按住 Ctrl)。", L"浮层按右键可打开设置 (锁定时要按住 Ctrl)。", L"Right-click an overlay to open settings (hold Ctrl when locked).", L"表示を右クリックすると設定を開けます（ロック中は Ctrl を押しながら）。", L"오버레이를 오른쪽 클릭하면 설정이 열립니다(잠금 중에는 Ctrl)." },   // CLK_NOTE
+    { L"顯示在時間右側", L"显示在时间右侧", L"Right of the time", L"時刻の右側", L"시간 오른쪽" },   // CLK_DPOS_RIGHT
+    { L"顯示在下一行", L"显示在下一行", L"On the next line", L"次の行", L"다음 줄" },   // CLK_DPOS_BELOW
+    { L"系統提示音", L"系统提示音", L"System sound", L"システム音", L"시스템 소리" },   // SND_SRC_BEEP
+    { L"G1 鐘聲", L"G1 钟声", L"G1 bell", L"G1 の鐘", L"G1 종소리" },   // SND_SRC_G1
+    { L"塔拉鐘樓", L"塔拉钟楼", L"Tara campanile", L"タラの鐘楼", L"타라 종탑" },   // SND_SRC_TARA
+    { L"遊戲鬧鐘", L"游戏闹钟", L"Game alarm", L"ゲームのアラーム", L"게임 알람" },   // SND_SRC_ALARM
+    { L"自訂檔案...", L"自定义文件...", L"Custom file...", L"ファイルを指定...", L"직접 파일 선택..." },   // SND_SRC_FILE
+    { L"整點報時", L"整点报时", L"Hourly chime", L"時報", L"정시 알림" },   // CHM_TAB
+    { L"整點報時", L"整点报时", L"Chime on the hour", L"毎正時に知らせる", L"정시에 알림" },   // CHM_ON
+    { L"半點報時", L"半点报时", L"Chime on the half hour", L"30 分にも知らせる", L"30분에도 알림" },   // CHM_HALF
+    { L"報時方式", L"报时方式", L"Chime type", L"知らせ方", L"알림 방식" },   // CHM_TYPE
+    { L"依時刻敲鐘", L"按时刻敲钟", L"Strike the hour", L"時刻の数だけ鐘", L"시각만큼 종치기" },   // CHM_T_BELL
+    { L"播放音效", L"播放音效", L"Play a sound", L"音声を再生", L"소리 재생" },   // CHM_T_SOUND
+    { L"朗讀文字", L"朗读文字", L"Read aloud", L"読み上げ", L"음성으로 읽기" },   // CHM_T_TTS
+    { L"報時時段", L"报时时段", L"Active hours", L"有効な時間", L"알림 시간대" },   // CHM_RANGE
+    { L"測試整點報時", L"测试整点报时", L"Test hourly chime", L"正時テスト", L"정시 테스트" },   // CHM_TEST
+    { L"試聽", L"试听", L"Play", L"試聴", L"듣기" },   // CHM_PLAY
+    { L"鐘聲", L"钟声", L"Bell sound", L"鐘の音", L"종소리" },   // CHM_BELL
+    { L"敲鐘間隔", L"敲钟间隔", L"Interval", L"鐘の間隔", L"종 간격" },   // CHM_GAP
+    { L"秒", L"秒", L"s", L"秒", L"초" },   // CHM_SECONDS
+    { L"預設音效", L"默认音效", L"Default", L"既定の音", L"기본 소리" },   // CHM_DEFSND
+    { L"特定時段音效 (清單中較上面的優先)", L"特定时段音效 (列表中靠上的优先)", L"Sounds by time of day (upper rows win)", L"時間帯ごとの音 (上の行が優先)", L"시간대별 소리 (위쪽 우선)" },   // CHM_RULES
+    { L"上移", L"上移", L"Up", L"上へ", L"위로" },   // CHM_UP
+    { L"下移", L"下移", L"Down", L"下へ", L"아래로" },   // CHM_DOWN
+    { L"起訖時間", L"起止时间", L"Time range", L"時間の範囲", L"시간 범위" },   // CHM_RULETIME
+    { L"時段音效", L"时段音效", L"Sound", L"時間帯の音", L"시간대 소리" },   // CHM_RULESND
+    { L"整點文字", L"整点文字", L"Hour text", L"正時の文", L"정시 문구" },   // CHM_TEXT
+    { L"半點文字", L"半点文字", L"Half-hour text", L"30 分の文", L"30분 문구" },   // CHM_HALFTEXT
+    { L"可用變數：{H} = 24 小時制、{h} = 12 小時制、{M} = 分、{S} = 秒、{AMPM} = 上午 / 下午", L"可用变量：{H} = 24 小时制、{h} = 12 小时制、{M} = 分、{S} = 秒、{AMPM} = 上午 / 下午", L"Variables: {H} = 24h, {h} = 12h, {M} = minute, {S} = second, {AMPM} = AM / PM", L"変数：{H} = 24 時間制、{h} = 12 時間制、{M} = 分、{S} = 秒、{AMPM} = 午前 / 午後", L"변수: {H} = 24시간, {h} = 12시간, {M} = 분, {S} = 초, {AMPM} = 오전 / 오후" },   // CHM_VARS
+    { L"現在時間 {H} 點整", L"现在时间 {H} 点整", L"It is {h} o'clock {AMPM}", L"{H} 時です", L"{H}시입니다" },   // CHM_DEF_TEXT
+    { L"{H} 點半", L"{H} 点半", L"It is half past {h} {AMPM}", L"{H} 時半です", L"{H}시 30분입니다" },   // CHM_DEF_HALF
+    { L"時段包含起訖兩端，可跨午夜。", L"时段包含起止两端，可跨午夜。", L"Time ranges include both ends and may cross midnight.", L"時間帯は開始と終了を含み、日をまたぐ指定もできます。", L"시간대는 시작과 끝을 포함하며 자정을 넘길 수 있습니다." },   // CHM_NOTE
+    { L"顯示設定圖示", L"显示设置图标", L"Settings icon", L"設定アイコン", L"설정 아이콘" },   // TMR_GEAR
+    { L"停止播放", L"停止播放", L"Stop playing", L"再生停止", L"재생 중지" },   // TMR_SND_STOPPLAY
+    { L"每天", L"每天", L"Every day", L"毎日", L"매일" },   // CLK_DAILY
+    { L"測試半點報時", L"测试半点报时", L"Test half-hour", L"30 分テスト", L"30분 테스트" },   // CHM_TESTHALF
+    { L"愛爾琳鬧鐘的變數帶入愛爾琳時間。", L"爱尔琳闹钟的变量使用爱尔琳时间。", L"For Erinn alarms the variables use Erinn time.", L"エリン時間のアラームでは、変数にエリン時間が入ります。", L"에린 알람의 변수에는 에린 시간이 들어갑니다." },   // VARS_ERINN
+    { L"遊戲裡的愛爾琳時間由伺服器各分流依自己的系統時間計算，本工具則用本機時間推算，兩者會有落差；各分流之間的秒數也略有不同，可用「校正秒數」微調。", L"游戏里的爱尔琳时间由服务器各频道按自己的系统时间计算，本工具则用本机时间推算，两者会有偏差；各频道之间的秒数也略有不同，可用「校正秒数」微调。", L"In-game Erinn time follows each channel's server clock, so it can differ from this PC by seconds; use the offset.", L"ゲーム内のエリン時間はサーバーの各チャンネルがそれぞれのシステム時刻から計算し、本ツールはこの PC の時刻から算出するため、ずれが生じます。チャンネル間でも秒単位の差があります。「補正秒数」で調整してください。", L"게임의 에린 시간은 서버의 각 채널이 자체 시스템 시간으로 계산하고, 이 도구는 PC 시간으로 계산하므로 차이가 납니다. 채널 사이에도 초 단위 차이가 있으니 「보정(초)」로 조정하세요." },   // ERINN_NOTE
+    { L"時間格式", L"时间格式", L"Time format", L"時刻の形式", L"시간 형식" },   // CLK_TFMT
+    { L"日期格式", L"日期格式", L"Date format", L"日付の形式", L"날짜 형식" },   // CLK_DFMT
+    { L"星期格式", L"星期格式", L"Weekday", L"曜日の形式", L"요일 형식" },   // CLK_WFMT
+    { L"日期/星期位置", L"日期/星期位置", L"Date position", L"日付の位置", L"날짜 위치" },   // CLK_DPOS
+    { L"跟隨系統設定", L"跟随系统设置", L"System setting", L"システム設定", L"시스템 설정" },   // CLK_SYS
+    { L"不顯示", L"不显示", L"Hidden", L"表示しない", L"표시 안 함" },   // CLK_NONE
+    { L"外框顏色", L"外框颜色", L"Frame color", L"枠の色", L"테두리 색" },   // CLK_FRAMEC
+    { L"外框粗細", L"外框粗细", L"Frame width", L"枠の太さ", L"테두리 굵기" },   // CLK_FRAMEW
+    { L"背景類型", L"背景类型", L"Background", L"背景の種類", L"배경 종류" },   // CLK_BGTYPE
+    { L"純色背景", L"纯色背景", L"Solid color", L"単色", L"단색" },   // CLK_BG1
+    { L"自訂圖片", L"自定义图片", L"Custom image", L"画像を指定", L"사용자 이미지" },   // CLK_BG2
+    { L"背景顏色", L"背景颜色", L"Back color", L"背景色", L"배경 색" },   // CLK_BGC
+    { L"圖片路徑", L"图片路径", L"Image file", L"画像ファイル", L"이미지 파일" },   // CLK_IMG
+    { L"圖片檔", L"图片文件", L"Image files", L"画像ファイル", L"이미지 파일" },   // CLK_IMG_FILTER
+    { L"刻度顏色", L"刻度颜色", L"Tick color", L"目盛りの色", L"눈금 색" },   // CLK_TICKC
+    { L"數字顏色", L"数字颜色", L"Number color", L"数字の色", L"숫자 색" },   // CLK_NUMC
+    { L"指針顏色", L"指针颜色", L"Hand color", L"針の色", L"바늘 색" },   // CLK_HANDC
+    { L"顯示秒針", L"显示秒针", L"Second hand", L"秒針を表示", L"초침 표시" },   // CLK_SHOWSEC
+    { L"軸蓋顏色", L"轴盖颜色", L"Cap color", L"キャップの色", L"캡 색" },   // CLK_HUBC
 };
 
 static inline const wchar_t* T(int id) { return kStr[id][g_lang - 1]; }

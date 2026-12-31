@@ -32,7 +32,29 @@ enum TmrDlgIds {
     SD_T_MTEXT, SD_T_MTEXTSW, SD_T_MOL, SD_T_MOLC, SD_T_MOLSW, SD_T_MBG, SD_T_MBGSW,
     SD_T_MOPA, SD_T_MDUR, SD_T_MTEST,
     SD_T_SND0 = 6260,   // 音效控制項：每一組 16 個編號，結束音效 6260 ~ 6270，預先提醒音效 6276 ~ 6286
-    SD_T_LAST = 6291
+    SD_T_LAST = 6291,
+    // 時鐘的控制項 (編號另外放一段)
+    SD_T_CLK0 = 6360,
+    SD_T_CLKTIME = SD_T_CLK0, SD_T_CLKSTYLE, SD_T_CLKADJ, SD_T_CLKTFMT, SD_T_CLKDFMT, SD_T_CLKDEC,
+    SD_T_CLKPRESET, SD_T_CLKFRAME, SD_T_CLKTICKS, SD_T_CLKNUMS, SD_T_CLKHANDS, SD_T_CLKCOLORS, SD_T_CLKSEC, SD_T_CLKSECSW,
+    SD_T_CLKHUB, SD_T_CLKSMOOTH, SD_T_CLKSIZE,
+    SD_T_CLKDATEPOS, SD_T_ALBASE, SD_T_ALADJ, SD_T_GEAR,
+    SD_T_CLKWFMT, SD_T_CLKDFMTL, SD_T_CLKWFMTL, SD_T_CLKDPOSL,   // L = 左側標籤 (要跟著反灰)
+    SD_T_CLKLAST = SD_T_CLKDPOSL,
+    // 整點報時的控制項 (編號另外放一段)
+    SD_T_CHIME0 = 8200,
+    SD_T_CHON = SD_T_CHIME0, SD_T_CHHALF, SD_T_CHTYPE, SD_T_CHVOL, SD_T_CHFROM, SD_T_CHTO, SD_T_CHTEST, SD_T_CHSTOP,
+    SD_T_CHBELL, SD_T_CHBELLPLAY, SD_T_CHBELLPATH, SD_T_CHBELLBR, SD_T_CHGAP,
+    SD_T_CHDEF, SD_T_CHDEFPLAY, SD_T_CHDEFPATH, SD_T_CHDEFBR, SD_T_CHLIST, SD_T_CHADD, SD_T_CHDEL, SD_T_CHUP, SD_T_CHDOWN,
+    SD_T_CHRFROM, SD_T_CHRTO, SD_T_CHRSND, SD_T_CHRPLAY, SD_T_CHRPATH, SD_T_CHRBR,
+    SD_T_CHTEXT, SD_T_CHHALFTEXT, SD_T_CHVOICE, SD_T_CHTESTHALF,
+    SD_T_CHTEST_S, SD_T_CHTESTHALF_S, SD_T_CHTEST_T, SD_T_CHTESTHALF_T,   // 音效 / 朗讀方式各有一組測試按鈕 (位置不同)
+    SD_T_CHLAST = SD_T_CHTESTHALF_T,
+    // 時鐘外觀分頁新增的控制項
+    SD_T_AP0 = 8300,
+    SD_T_CLKFRAMEC = SD_T_AP0, SD_T_CLKFRAMECSW, SD_T_CLKFRAMEW, SD_T_CLKBG, SD_T_CLKBGC, SD_T_CLKBGCSW, SD_T_CLKIMG, SD_T_CLKIMGBR,
+    SD_T_CLKTICKC, SD_T_CLKTICKCSW, SD_T_CLKNUMC, SD_T_CLKNUMCSW, SD_T_CLKHANDC, SD_T_CLKHANDCSW, SD_T_CLKSHOWSEC, SD_T_CLKHUBC, SD_T_CLKHUBCSW,
+    SD_T_APLAST = SD_T_CLKHUBCSW
 };
 #define TSND(set, idx) (SD_T_SND0 + (set) * 16 + (idx))   // 音效控制項：組別 (0 = 結束音效、1 = 預先提醒音效)、項目 (0 檔案、1 路徑、2 瀏覽、3 朗讀、4 朗讀內容、5 發音人、6 語速、7 音量、8 循環、9 測試、10 停止)
 
@@ -136,7 +158,7 @@ struct SetCtx : MonDlgCtx {
     HBRUSH noteSw[3];             // 圖片置頂頁 (文字便利貼)：背景色 / 文字色 / 邊框顏色的色塊預覽用的筆刷
     HBRUSH magSw;                 // 放大鏡頁：十字準線顏色的色塊預覽用的筆刷
     int tmrSel, tmrTab;           // 倒數/計時器頁：目前選擇的計時器 (0 ~ 4) 與標籤頁 (0 = 基本，1 = 結束通知，2 = 音效)
-    HBRUSH tmSw[3];               // 倒數/計時器頁：訊息的文字 / 外框 / 背景顏色的色塊預覽用的筆刷
+    HBRUSH tmSw[4];               // 倒數/計時器頁：訊息的文字 / 外框 / 背景顏色、時鐘秒針顏色的色塊預覽用的筆刷
     std::vector<std::pair<std::wstring, std::wstring> > voices;   // 系統上的 SAPI 語音 (代碼, 名稱)
     bool reopen;                  // 變更語言後重新建立視窗
     bool hasPos;                  // 重新建立時沿用原本的位置

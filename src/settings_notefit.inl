@@ -59,6 +59,8 @@ static void AboutTextFit(HWND dlg) {
     if (need > r.bottom - r.top) ShowScrollBar(h, SB_VERT, TRUE);
 }
 
+static bool TmrPgInFrame(SetCtx* c, int pg);   // settings_timer.inl
+
 static void NoteFitLayout(HWND dlg) {
     if (!g_noteReady) return;
     SdScrollHold hold(true);
@@ -152,6 +154,7 @@ static void NoteFitLayout(HWND dlg) {
             for (size_t k = 0; k < g_noteCtx->pageOf.size(); ++k) {
                 const WORD id = g_noteCtx->pageOf[k].first;
                 if (g_noteCtx->pageOf[k].second < 1000) continue;
+                if (!TmrPgInFrame(g_noteCtx, g_noteCtx->pageOf[k].second)) continue;
                 bool isNote = false;
                 for (size_t m = 0; m < g_noteFits.size(); ++m)
                     if (id == g_noteFits[m].box || id == g_noteFits[m].text) isNote = true;
