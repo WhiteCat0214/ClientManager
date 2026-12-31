@@ -591,7 +591,8 @@ enum StrId {
     S_CHM_HALFTEXT,
     S_CHM_VARS,
     S_CHM_DEF_TEXT,
-    S_CHM_DEF_HALF,
+    S_CHM_DEF_BTN,
+    S_TTS_VARS,
     S_CHM_NOTE,
     S_TMR_GEAR,
     S_TMR_SND_STOPPLAY,
@@ -1257,8 +1258,9 @@ static const wchar_t* const kStr[S__COUNT][5] = {
     { L"整點文字", L"整点文字", L"Hour text", L"正時の文", L"정시 문구" },   // CHM_TEXT
     { L"半點文字", L"半点文字", L"Half-hour text", L"30 分の文", L"30분 문구" },   // CHM_HALFTEXT
     { L"可用變數：{H} = 24 小時制、{h} = 12 小時制、{M} = 分、{S} = 秒、{AMPM} = 上午 / 下午", L"可用变量：{H} = 24 小时制、{h} = 12 小时制、{M} = 分、{S} = 秒、{AMPM} = 上午 / 下午", L"Variables: {H} = 24h, {h} = 12h, {M} = minute, {S} = second, {AMPM} = AM / PM", L"変数：{H} = 24 時間制、{h} = 12 時間制、{M} = 分、{S} = 秒、{AMPM} = 午前 / 午後", L"변수: {H} = 24시간, {h} = 12시간, {M} = 분, {S} = 초, {AMPM} = 오전 / 오후" },   // CHM_VARS
-    { L"現在時間 {H} 點整", L"现在时间 {H} 点整", L"It is {h} o'clock {AMPM}", L"{H} 時です", L"{H}시입니다" },   // CHM_DEF_TEXT
-    { L"{H} 點半", L"{H} 点半", L"It is half past {h} {AMPM}", L"{H} 時半です", L"{H}시 30분입니다" },   // CHM_DEF_HALF
+    { L"現在時間{AMPM}{h}{M}{S}", L"现在时间{AMPM}{h}{M}{S}", L"It is {h}:{M} {AMPM}", L"現在の時刻は{AMPM}{h}{M}{S}です", L"현재 시각은 {AMPM} {h} {M} {S}입니다" },   // CHM_DEF_TEXT
+    { L"預設", L"默认", L"Default", L"既定", L"기본값" },   // CHM_DEF_BTN
+    { L"朗讀時，參數依「發音人」的語系帶入單位與口語格式 (中、日、韓)。\n英文與其他語系的發音人為純數字；顯示的訊息文字不受影響。", L"朗读时，参数按「发音人」的语言带入单位与口语格式 (中、日、韩)。\n英文与其他语言的发音人为纯数字；显示的消息文字不受影响。", L"When reading aloud, variables follow the voice language, with units for Chinese, Japanese and Korean.\nEnglish and other voices get plain numbers; on-screen messages are not affected.", L"読み上げ時、変数は音声の言語に合わせて単位と話し言葉になります (中・日・韓)。\n英語などの音声では数字のみです。表示されるメッセージは変わりません。", L"읽을 때 변수는 음성 언어에 맞춰 단위와 말투가 붙습니다 (중·일·한).\n영어 등 다른 음성은 숫자만 읽으며, 표시되는 메시지는 그대로입니다." },   // TTS_VARS
     { L"時段包含起訖兩端，可跨午夜。", L"时段包含起止两端，可跨午夜。", L"Time ranges include both ends and may cross midnight.", L"時間帯は開始と終了を含み、日をまたぐ指定もできます。", L"시간대는 시작과 끝을 포함하며 자정을 넘길 수 있습니다." },   // CHM_NOTE
     { L"顯示設定圖示", L"显示设置图标", L"Settings icon", L"設定アイコン", L"설정 아이콘" },   // TMR_GEAR
     { L"停止播放", L"停止播放", L"Stop playing", L"再生停止", L"재생 중지" },   // TMR_SND_STOPPLAY

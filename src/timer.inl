@@ -487,8 +487,16 @@ static void TmrLoadChime(const std::wstring& s, TmrChime& h) {
     h.gap = IniIntS(s, L"ChimeBellGap", 2000, 500, 10000);
     if (IniHasS(s, L"ChimeBell")) h.bell = IniStrS(s, L"ChimeBell", 1024);
     if (IniHasS(s, L"ChimeSound")) h.def = IniStrS(s, L"ChimeSound", 1024);
-    h.text = IniStrS(s, L"ChimeText", 256);
-    h.halfText = IniStrS(s, L"ChimeHalfText", 256);
+    // 朗讀文字空白 (首次啟動)：帶入介面語言的範本並寫入，之後換介面語言或發音人都不覆蓋
+    static const wchar_t* const textKeys[2] = { L"ChimeText", L"ChimeHalfText" };
+    std::wstring* const texts[2] = { &h.text, &h.halfText };
+    for (int k = 0; k < 2; ++k) {
+        *texts[k] = IniStrS(s, textKeys[k], 256);
+        if (texts[k]->empty()) {
+            *texts[k] = T(S_CHM_DEF_TEXT);
+            SaveStringS(s, textKeys[k], *texts[k]);
+        }
+    }
     h.voice = IniStrS(s, L"ChimeVoice", 512);
     h.rules.clear();
     for (int k = 0; k < kChimeRules; ++k) {
@@ -578,8 +586,8 @@ static void TmrSetDefaults(int i) {
     c.chime.gap = 2000;
     c.chime.bell = L"builtin:g1";
     c.chime.def = L"builtin:tara";
-    c.chime.text.clear();
-    c.chime.halfText.clear();
+    c.chime.text = T(S_CHM_DEF_TEXT);
+    c.chime.halfText = T(S_CHM_DEF_TEXT);
     c.chime.voice.clear();
     c.chime.rules.clear();
     c.bgTransp = 20;
@@ -1775,7 +1783,7 @@ static SndReq TmrSndReq(int i, int set) {
     q.text = sn.ttsText;   // 朗讀的內容獨立設定，不和訊息共用
     while (!q.text.empty() && (q.text.back() == L' ' || q.text.back() == L'\r' || q.text.back() == L'\n')) q.text.pop_back();
     if (q.text.empty()) q.text = T(set == 0 ? S_TMR_DEFAULT_MSG : S_TMR_PRE_DEFAULT_MSG);
-    q.text = TmrExpandNow(i, q.text);
+    if (q.tts && q.text.find(L'{') != std::wstring::npos) TtsExpand(q.text, TmrNowSec(i), TtsVoiceLang(q.voice));
     return q;
 }
 

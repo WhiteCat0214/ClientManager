@@ -245,8 +245,8 @@ static void TmrChimeLoad(HWND dlg, SetCtx* c) {
     EnableWindow(GetDlgItem(dlg, SD_T_CHUP), has && g_chimeRule > 0);
     EnableWindow(GetDlgItem(dlg, SD_T_CHDOWN), has && g_chimeRule < n - 1);
     // 朗讀
-    ImgSetEditText(dlg, SD_T_CHTEXT, h.text.empty() ? std::wstring(T(S_CHM_DEF_TEXT)) : h.text);
-    ImgSetEditText(dlg, SD_T_CHHALFTEXT, h.halfText.empty() ? std::wstring(T(S_CHM_DEF_HALF)) : h.halfText);
+    ImgSetEditText(dlg, SD_T_CHTEXT, h.text);
+    ImgSetEditText(dlg, SD_T_CHHALFTEXT, h.halfText);
     int sel = h.voice.empty() ? 0 : -1;
     for (size_t k = 0; k < c->voices.size(); ++k) {
         if (c->voices[k].first == h.voice) sel = (int)k + 1;
@@ -265,8 +265,8 @@ static bool TmrChimeApplyEdits(HWND dlg, SetCtx* c) {
         return buf;
     };
     const std::wstring t = text(SD_T_CHTEXT), ht = text(SD_T_CHHALFTEXT);
-    h.text = (t == T(S_CHM_DEF_TEXT)) ? std::wstring() : t;            // 和預設相同：不寫入，換語言時跟著換
-    h.halfText = (ht == T(S_CHM_DEF_HALF)) ? std::wstring() : ht;
+    h.text = t.empty() ? std::wstring(T(S_CHM_DEF_TEXT)) : t;           // 清空 = 回到介面語言的範本
+    h.halfText = ht.empty() ? std::wstring(T(S_CHM_DEF_TEXT)) : ht;
     TmrSrcApplyEdit(dlg, SD_T_CHBELLPATH, h.bell);
     TmrSrcApplyEdit(dlg, SD_T_CHDEFPATH, h.def);
     if (g_chimeRule >= 0 && g_chimeRule < (int)h.rules.size()) {
@@ -318,6 +318,11 @@ static void TmrChimeCommand(HWND dlg, SetCtx* c, int id, int code) {
         }
         break;
     }
+    case SD_T_CHTEXTDEF: case SD_T_CHHALFDEF:   // 恢復預設：用目前發音人語系的範本
+        if (!click) return;
+        (id == SD_T_CHTEXTDEF ? h.text : h.halfText) = kStr[S_CHM_DEF_TEXT][TtsLangColumn(TtsVoiceLang(h.voice))];
+        changed = true;
+        break;
     case SD_T_CHLIST:
         if (code == LBN_SELCHANGE) {
             const int k = (int)SendDlgItemMessageW(dlg, SD_T_CHLIST, LB_GETCURSEL, 0, 0);

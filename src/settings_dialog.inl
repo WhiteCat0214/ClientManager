@@ -1238,12 +1238,14 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
             range(1820, 12, SD_T_CHRFROM, SD_T_CHRTO);
             label(1820, 13, S_CHM_RULESND);
             source(1820, 13, SD_T_CHRSND, SD_T_CHRPLAY, SD_T_CHRPATH, SD_T_CHRBR);
-            label(1830, 4, S_CHM_TEXT);
-            pg(1830, HEXEDIT_PLAIN, tCtlX, TR(4), InR - tCtlX, ChkH, SD_T_CHTEXT, EDT, L"");
-            label(1830, 5, S_CHM_HALFTEXT);
-            pg(1830, HEXEDIT_PLAIN, tCtlX, TR(5), InR - tCtlX, ChkH, SD_T_CHHALFTEXT, EDT, L"");
-            label(1830, 6, S_TMR_VOICE);
-            pg(1830, COMBO, tCtlX, TR(6), InR - tCtlX, 150, SD_T_CHVOICE, CMB, L"");
+            label(1830, 4, S_TMR_VOICE);
+            pg(1830, COMBO, tCtlX, TR(4), InR - tCtlX, 150, SD_T_CHVOICE, CMB, L"");
+            label(1830, 5, S_CHM_TEXT);
+            pg(1830, HEXEDIT_PLAIN, tCtlX, TR(5), brX - Gap - tCtlX, ChkH, SD_T_CHTEXT, EDT, L"");
+            pg(1830, BS_PUSHBUTTON | WS_TABSTOP, brX, TR(5), 56, BtnH, SD_T_CHTEXTDEF, BTN, T(S_CHM_DEF_BTN));
+            label(1830, 6, S_CHM_HALFTEXT);
+            pg(1830, HEXEDIT_PLAIN, tCtlX, TR(6), brX - Gap - tCtlX, ChkH, SD_T_CHHALFTEXT, EDT, L"");
+            pg(1830, BS_PUSHBUTTON | WS_TABSTOP, brX, TR(6), 56, BtnH, SD_T_CHHALFDEF, BTN, T(S_CHM_DEF_BTN));
             {   // 測試按鈕接在各報時方式最後一列的下面 (敲鐘、音效、朗讀)
                 const auto tests = [&](int page, int row, int hour, int half) {
                     pg(page, BS_PUSHBUTTON | WS_TABSTOP, InX, TR(row), 92, BtnH, (WORD)hour, BTN, T(S_CHM_TEST));
@@ -1297,9 +1299,9 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         noteBox(1910, PageX, tNote, PageW, PageBottom, NOID,   // 鬧鐘、時鐘 (有校正秒數)
                 std::wstring(T(S_TMR_SIZE_NOTE)) + L"\n" + T(S_CLK_NOTE) + L"\n" + T(S_ERINN_NOTE) + L"\n" + T(S_NOTE_IMMEDIATE));
         noteBox(1601, PageX, tNote, PageW, PageBottom, NOID, std::wstring(T(S_TMR_SIZE_NOTE)) + L"\n" + T(S_CLK_NOTE) + L"\n" + T(S_NOTE_IMMEDIATE));
-        noteBox(1800, PageX, tNote, PageW, PageBottom, NOID, std::wstring(T(S_CHM_NOTE)) + L"\n" + T(S_CHM_VARS) + L"\n" + T(S_NOTE_IMMEDIATE));
+        noteBox(1800, PageX, tNote, PageW, PageBottom, NOID, std::wstring(T(S_CHM_NOTE)) + L"\n" + T(S_CHM_VARS) + L"\n" + T(S_TTS_VARS) + L"\n" + T(S_NOTE_IMMEDIATE));
         sndset(1, 1, TR(4), false);
-        noteBox(1001, PageX, tNote, PageW, PageBottom, NOID, std::wstring(T(S_TMR_PRE_NOTE)) + L"\n" + T(S_CHM_VARS) + L"\n" + T(S_VARS_ERINN) + L"\n" + T(S_TMR_SND_NOTE) + L"\n" + T(S_NOTE_IMMEDIATE));
+        noteBox(1001, PageX, tNote, PageW, PageBottom, NOID, std::wstring(T(S_TMR_PRE_NOTE)) + L"\n" + T(S_CHM_VARS) + L"\n" + T(S_TTS_VARS) + L"\n" + T(S_VARS_ERINN) + L"\n" + T(S_TMR_SND_NOTE) + L"\n" + T(S_NOTE_IMMEDIATE));
         // 結束通知 (字型在基本分頁)
         tb(2, SS_LEFT, InX, TR(0) + LblDY, 60, LblH, NOID, STC, T(S_TMR_MSG_TEXT));
         tb(2, HEXEDIT_PLAIN, tCtlX, TR(0), InR - tCtlX, ChkH, SD_T_MSG, EDT, L"");
@@ -1326,7 +1328,7 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         noteBox(1002, PageX, tNote, PageW, PageBottom, NOID, std::wstring(T(S_TMR_M_NOTE)) + L"\n" + T(S_CHM_VARS) + L"\n" + T(S_VARS_ERINN) + L"\n" + T(S_NOTE_IMMEDIATE));
         // 結束音效
         sndset(3, 0, TmrBody, true);
-        noteBox(1003, PageX, tNote, PageW, PageBottom, NOID, std::wstring(T(S_CHM_VARS)) + L"\n" + T(S_VARS_ERINN) + L"\n" + T(S_TMR_SND_NOTE) + L"\n" + T(S_NOTE_IMMEDIATE));
+        noteBox(1003, PageX, tNote, PageW, PageBottom, NOID, std::wstring(T(S_CHM_VARS)) + L"\n" + T(S_TTS_VARS) + L"\n" + T(S_VARS_ERINN) + L"\n" + T(S_TMR_SND_NOTE) + L"\n" + T(S_NOTE_IMMEDIATE));
     }
 
     // ---- 放大鏡 ----

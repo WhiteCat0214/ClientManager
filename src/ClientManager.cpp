@@ -344,6 +344,7 @@ static bool FileExists(const std::wstring& p) {
 #include "image_pin.inl"
 #include "note.inl"
 #include "pin_windows.inl"
+#include "tts_text.inl"
 #include "tmr_sound.inl"
 #include "timer.inl"
 #include "tmr_clock.inl"

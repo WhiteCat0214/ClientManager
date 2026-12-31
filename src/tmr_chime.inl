@@ -20,11 +20,11 @@ static std::wstring TmrChimeSoundAt(const TmrChime& h, int minute) {
     return h.def;
 }
 
-// 朗讀內容：{H} = 24 小時制、{h} = 12 小時制、{AMPM} = 上午 / 下午
+// 朗讀內容：參數依發音人語系帶入 (tts_text.inl)
 static std::wstring TmrChimeText(const TmrChime& h, int hour, bool half) {
     std::wstring s = half ? h.halfText : h.text;
-    if (s.empty()) s = T(half ? S_CHM_DEF_HALF : S_CHM_DEF_TEXT);
-    TmrExpandTime(s, hour * 3600 + (half ? 1800 : 0));
+    if (s.empty()) s = T(S_CHM_DEF_TEXT);
+    TtsExpand(s, hour * 3600 + (half ? 1800 : 0), TtsVoiceLang(h.voice));
     return s;
 }
 

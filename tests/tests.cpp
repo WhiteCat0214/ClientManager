@@ -256,6 +256,24 @@ static void TestClockText() {
     CHECK(c.clkColors == 4 && c.clkTickC == 0x00FF00u && ClkPresetOf(c) == -1);
 }
 
+static std::wstring TtsOf(const wchar_t* tpl, int h, int m, int s, int lang) {
+    std::wstring t = tpl;
+    TtsExpand(t, h * 3600 + m * 60 + s, lang);
+    return t;
+}
+
+static void TestTtsText() {
+    CHECK(TtsOf(L"現在時間{AMPM}{h}{M}{S}", 9, 0, 0, 0x404) == L"現在時間上午9點整");
+    CHECK(TtsOf(L"{H} 點 {M} 分 {S} 秒", 0, 8, 5, 0x404) == L"0點 零八分 零五秒");
+    CHECK(TtsOf(L"{h}{M}{S}", 0, 0, 30, 0x804) == L"12點零分30秒");
+    CHECK(TtsOf(L"It is {h}:{M}:{S} {AMPM}", 21, 5, 0, 0x409) == L"It is 9:05 PM");
+    CHECK(TtsOf(L"{H}:{M}:{S}", 0, 0, 5, 0) == L"0:00:05");
+    CHECK(TtsOf(L"{h} 時{M} 分{S}秒", 13, 5, 0, 0x411) == L"1時5分");
+    CHECK(TtsOf(L"{AMPM}{h}{M}", 13, 0, 0, 0x411) == L"午後1時ちょうど");
+    CHECK(TtsOf(L"{AMPM} {h} 시 {M} {S}입니다", 9, 0, 0, 0x412) == L"오전 9시 정각입니다");
+    CHECK(TtsOf(L"{S} {M}", 9, 5, 0, 0x412) == L"5분");
+}
+
 int main() {
     wchar_t dir[MAX_PATH], path[MAX_PATH];
     GetTempPathW(MAX_PATH, dir);
@@ -271,6 +289,7 @@ int main() {
     TestGuard();
     TestUpdate();
     TestClockText();
+    TestTtsText();
     DeleteFileW(path);
     printf("%d checks, %d failed\n", g_total, g_fail);
     return g_fail ? 1 : 0;
