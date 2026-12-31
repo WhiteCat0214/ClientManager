@@ -5,7 +5,6 @@
 //  上方：全域開關與計時器選擇；下方用標籤頁分成「基本」「預先提醒」「結束通知」「結束音效」
 //  音效設定有兩組 (結束音效、預先提醒音效)，各自獨立，控制項的編號為 TSND(組別, 項目)
 // ---------------------------------------------------------------------------
-static const int kTmrRateText[8] = { S_TMR_RATE_N2, S_TMR_RATE_N1, S_TMR_RATE_0, S_TMR_RATE_1, S_TMR_RATE_2, S_TMR_RATE_3, S_TMR_RATE_4, S_TMR_RATE_5 };   // 語速 -2 ~ 5
 
 static void SelectPage(HWND dlg, SetCtx* c, int page);
 static const int kTmrTabText[4] = { S_TMR_TAB_BASIC, S_TMR_TAB_PRE, S_TMR_TAB_MSG, S_TMR_TAB_SND };
@@ -494,8 +493,13 @@ static void TmrPageApplyEdits(HWND dlg, SetCtx* c) {
         if (TmrSrcApplyEdit(dlg, TSND(set, 1), sn.path)) changed = true;
         buf[0] = 0;
         GetDlgItemTextW(dlg, TSND(set, 4), buf, 200);
-        if (sn.ttsText != buf) {
-            sn.ttsText = buf;
+        std::wstring text = buf;
+        if (text.empty()) {   // 清空 = 回到介面語言的預設
+            text = TtsDefaultText(set == 0 ? S_TMR_DEFAULT_MSG : S_TMR_PRE_DEFAULT_MSG, sn.voice);
+            ImgSetEditText(dlg, TSND(set, 4), text);
+        }
+        if (sn.ttsText != text) {
+            sn.ttsText = text;
             changed = true;
         }
     }
@@ -622,9 +626,14 @@ static void TmrSndCommand(HWND dlg, SetCtx* c, int set, int idx, int code) {
         break;
     case 5:
         if (sel) {
+            const std::wstring old = sn.voice;
             int d = ComboValue(dlg, id, 0);
             if (d == 0) sn.voice.clear();
             else if (d >= 1 && d <= (int)c->voices.size()) sn.voice = c->voices[(size_t)d - 1].first;
+            if (sn.voice != old &&
+                VoiceLangRefresh(sn.ttsText, set == 0 ? S_TMR_DEFAULT_MSG : S_TMR_PRE_DEFAULT_MSG, TtsVoiceLang(old), TtsVoiceLang(sn.voice))) {
+                ImgSetEditText(dlg, TSND(set, 4), sn.ttsText);
+            }
             TmrSaveAll(i);
         }
         break;

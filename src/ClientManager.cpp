@@ -469,6 +469,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     if (!g_timer) g_timer = CreateWaitableTimerW(NULL, FALSE, NULL);
 
     CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);   // ITaskbarList 需要
+    TmrRefreshDefaults();   // 預設文字跟著介面語言 (查發音人語系需要 COM)
     INITCOMMONCONTROLSEX icc;
     icc.dwSize = sizeof(icc);
     icc.dwICC = ICC_WIN95_CLASSES;

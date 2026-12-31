@@ -185,6 +185,8 @@ static std::wstring TmrSrcName(const std::wstring& path) {
 }
 
 // ---- 整點報時分頁 ----
+static const int kTmrRateText[8] = { S_TMR_RATE_N2, S_TMR_RATE_N1, S_TMR_RATE_0, S_TMR_RATE_1, S_TMR_RATE_2, S_TMR_RATE_3, S_TMR_RATE_4, S_TMR_RATE_5 };   // 語速 -2 ~ 5
+
 static void TmrChimeFillCombos(HWND dlg, SetCtx* c) {
     static const int types[3] = { S_CHM_T_BELL, S_CHM_T_SOUND, S_CHM_T_TTS };
     for (int k = 0; k < 3; ++k) ComboAdd(dlg, SD_T_CHTYPE, T(types[k]), k);
@@ -199,6 +201,7 @@ static void TmrChimeFillCombos(HWND dlg, SetCtx* c) {
     TmrSrcFill(dlg, SD_T_CHRSND);
     ComboAdd(dlg, SD_T_CHVOICE, T(S_TMR_VOICE_DEF), 0);
     for (size_t k = 0; k < c->voices.size(); ++k) ComboAdd(dlg, SD_T_CHVOICE, c->voices[k].second.c_str(), (int)k + 1);
+    for (int v = -2; v <= 5; ++v) ComboAdd(dlg, SD_T_CHRATE, T(kTmrRateText[v + 2]), v);
     for (int m = 0; m < 24 * 60; m += 30) {   // 時段的起訖：每半小時一個選項
         static const int times[4] = { SD_T_CHFROM, SD_T_CHTO, SD_T_CHRFROM, SD_T_CHRTO };
         for (int k = 0; k < 4; ++k) ComboAdd(dlg, times[k], TmrHm(m).c_str(), m);
@@ -252,6 +255,7 @@ static void TmrChimeLoad(HWND dlg, SetCtx* c) {
         if (c->voices[k].first == h.voice) sel = (int)k + 1;
     }
     ComboSelectValue(dlg, SD_T_CHVOICE, sel, h.voice);
+    ComboSelectValue(dlg, SD_T_CHRATE, h.rate, T(kTmrRateText[h.rate + 2]));
 }
 
 // 輸入框的內容寫回設定 (不儲存)；回傳 true = 有改變
@@ -265,8 +269,16 @@ static bool TmrChimeApplyEdits(HWND dlg, SetCtx* c) {
         return buf;
     };
     const std::wstring t = text(SD_T_CHTEXT), ht = text(SD_T_CHHALFTEXT);
-    h.text = t.empty() ? std::wstring(T(S_CHM_DEF_TEXT)) : t;           // 清空 = 回到介面語言的範本
-    h.halfText = ht.empty() ? std::wstring(T(S_CHM_DEF_TEXT)) : ht;
+    h.text = t;
+    h.halfText = ht;
+    if (t.empty()) {   // 清空 = 發音人語系的預設
+        h.text = TtsDefaultText(S_CHM_DEF_TEXT, h.voice);
+        ImgSetEditText(dlg, SD_T_CHTEXT, h.text);
+    }
+    if (ht.empty()) {
+        h.halfText = TtsDefaultText(S_CHM_DEF_TEXT, h.voice);
+        ImgSetEditText(dlg, SD_T_CHHALFTEXT, h.halfText);
+    }
     TmrSrcApplyEdit(dlg, SD_T_CHBELLPATH, h.bell);
     TmrSrcApplyEdit(dlg, SD_T_CHDEFPATH, h.def);
     if (g_chimeRule >= 0 && g_chimeRule < (int)h.rules.size()) {
@@ -299,12 +311,19 @@ static void TmrChimeCommand(HWND dlg, SetCtx* c, int id, int code) {
     case SD_T_CHGAP: if (sel) { h.gap = ComboValue(dlg, id, h.gap); changed = true; } break;
     case SD_T_CHVOICE:
         if (sel) {
+            const std::wstring old = h.voice;
             const int d = ComboValue(dlg, id, 0);
             if (d == 0) h.voice.clear();
             else if (d >= 1 && d <= (int)c->voices.size()) h.voice = c->voices[(size_t)d - 1].first;
+            if (h.voice != old) {   // 仍是預設的朗讀文字跟著發音人語系
+                const int from = TtsVoiceLang(old), to = TtsVoiceLang(h.voice);
+                if (VoiceLangRefresh(h.text, S_CHM_DEF_TEXT, from, to)) ImgSetEditText(dlg, SD_T_CHTEXT, h.text);
+                if (VoiceLangRefresh(h.halfText, S_CHM_DEF_TEXT, from, to)) ImgSetEditText(dlg, SD_T_CHHALFTEXT, h.halfText);
+            }
             changed = true;
         }
         break;
+    case SD_T_CHRATE: if (sel) { h.rate = std::max(-2, std::min(5, ComboValue(dlg, id, h.rate))); changed = true; } break;
     case SD_T_CHBELL: if (sel) { changed = TmrSrcPick(dlg, id, h.bell); if (!changed) TmrPageLoad(dlg, c); } break;
     case SD_T_CHDEF: if (sel) { changed = TmrSrcPick(dlg, id, h.def); if (!changed) TmrPageLoad(dlg, c); } break;
     case SD_T_CHRSND: if (sel && hasRule) { changed = TmrSrcPick(dlg, id, h.rules[(size_t)g_chimeRule].sound); if (!changed) TmrPageLoad(dlg, c); } break;
@@ -320,7 +339,7 @@ static void TmrChimeCommand(HWND dlg, SetCtx* c, int id, int code) {
     }
     case SD_T_CHTEXTDEF: case SD_T_CHHALFDEF:   // 恢復預設：用目前發音人語系的範本
         if (!click) return;
-        (id == SD_T_CHTEXTDEF ? h.text : h.halfText) = kStr[S_CHM_DEF_TEXT][TtsLangColumn(TtsVoiceLang(h.voice))];
+        (id == SD_T_CHTEXTDEF ? h.text : h.halfText) = TtsDefaultText(S_CHM_DEF_TEXT, h.voice);
         changed = true;
         break;
     case SD_T_CHLIST:

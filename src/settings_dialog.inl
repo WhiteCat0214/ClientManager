@@ -317,6 +317,7 @@ static void SettingsRebuild(HWND dlg, SetCtx* c) {
     MagPageApplyEdits(dlg, c);
     MkPageApplyEdits(dlg);
     MirPageApplyEdits(dlg, c);   // 輸入中的內容套用到預覽 (尚未儲存)
+    TmrRefreshDefaults();        // 換語言時，輸入框裡舊語言的預設文字不要寫回去
     SettingsReopen(dlg, c);
 }
 
@@ -1238,14 +1239,16 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
             range(1820, 12, SD_T_CHRFROM, SD_T_CHRTO);
             label(1820, 13, S_CHM_RULESND);
             source(1820, 13, SD_T_CHRSND, SD_T_CHRPLAY, SD_T_CHRPATH, SD_T_CHRBR);
-            label(1830, 4, S_TMR_VOICE);
-            pg(1830, COMBO, tCtlX, TR(4), InR - tCtlX, 150, SD_T_CHVOICE, CMB, L"");
-            label(1830, 5, S_CHM_TEXT);
-            pg(1830, HEXEDIT_PLAIN, tCtlX, TR(5), brX - Gap - tCtlX, ChkH, SD_T_CHTEXT, EDT, L"");
-            pg(1830, BS_PUSHBUTTON | WS_TABSTOP, brX, TR(5), 56, BtnH, SD_T_CHTEXTDEF, BTN, T(S_CHM_DEF_BTN));
-            label(1830, 6, S_CHM_HALFTEXT);
-            pg(1830, HEXEDIT_PLAIN, tCtlX, TR(6), brX - Gap - tCtlX, ChkH, SD_T_CHHALFTEXT, EDT, L"");
-            pg(1830, BS_PUSHBUTTON | WS_TABSTOP, brX, TR(6), 56, BtnH, SD_T_CHHALFDEF, BTN, T(S_CHM_DEF_BTN));
+            label(1830, 4, S_CHM_TEXT);
+            pg(1830, HEXEDIT_PLAIN, tCtlX, TR(4), brX - Gap - tCtlX, ChkH, SD_T_CHTEXT, EDT, L"");
+            pg(1830, BS_PUSHBUTTON | WS_TABSTOP, brX, TR(4), 56, BtnH, SD_T_CHTEXTDEF, BTN, T(S_CHM_DEF_BTN));
+            label(1830, 5, S_CHM_HALFTEXT);
+            pg(1830, HEXEDIT_PLAIN, tCtlX, TR(5), brX - Gap - tCtlX, ChkH, SD_T_CHHALFTEXT, EDT, L"");
+            pg(1830, BS_PUSHBUTTON | WS_TABSTOP, brX, TR(5), 56, BtnH, SD_T_CHHALFDEF, BTN, T(S_CHM_DEF_BTN));
+            label(1830, 6, S_TMR_VOICE);
+            pg(1830, COMBO, tCtlX, TR(6), InR - tCtlX, 150, SD_T_CHVOICE, CMB, L"");
+            label(1830, 7, S_TMR_RATE);
+            pg(1830, COMBO, tCtlX, TR(7), 140, 120, SD_T_CHRATE, CMB, L"");
             {   // 測試按鈕接在各報時方式最後一列的下面 (敲鐘、音效、朗讀)
                 const auto tests = [&](int page, int row, int hour, int half) {
                     pg(page, BS_PUSHBUTTON | WS_TABSTOP, InX, TR(row), 92, BtnH, (WORD)hour, BTN, T(S_CHM_TEST));
@@ -1253,7 +1256,7 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
                 };
                 tests(1810, 7, SD_T_CHTEST, SD_T_CHTESTHALF);
                 tests(1820, 15, SD_T_CHTEST_S, SD_T_CHTESTHALF_S);
-                tests(1830, 7, SD_T_CHTEST_T, SD_T_CHTESTHALF_T);
+                tests(1830, 8, SD_T_CHTEST_T, SD_T_CHTESTHALF_T);
             }
         }
         tb(100, SS_ETCHEDHORZ, InX, tSep, InW, 2, NOID, STC, L"");

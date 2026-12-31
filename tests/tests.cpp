@@ -274,6 +274,27 @@ static void TestTtsText() {
     CHECK(TtsOf(L"{S} {M}", 9, 5, 0, 0x412) == L"5분");
 }
 
+static void TestDefaultText() {
+    const int old = g_lang;
+    g_lang = UL_EN;
+    std::wstring v = kStr[S_TMR_DEFAULT_MSG][0];
+    CHECK(DefaultRefresh(v, S_TMR_DEFAULT_MSG, NULL, true) && v == kStr[S_TMR_DEFAULT_MSG][2]);
+    v.clear();
+    CHECK(!DefaultRefresh(v, S_TMR_DEFAULT_MSG, NULL, true) && v.empty());
+    CHECK(DefaultRefresh(v, S_TMR_DEFAULT_MSG, NULL, false) && v == kStr[S_TMR_DEFAULT_MSG][2]);
+    v = L"my text";
+    CHECK(!DefaultRefresh(v, S_TMR_DEFAULT_MSG, NULL, false) && v == L"my text");
+    v = kStr[S_TMR_PRE_DEFAULT_MSG][0];   // 別的欄位的預設 = 自訂內容
+    CHECK(!DefaultRefresh(v, S_TMR_DEFAULT_MSG, NULL, false));
+    g_lang = old;
+    v = kStr[S_CHM_DEF_TEXT][0];   // 中文 → 英文發音人
+    CHECK(VoiceLangRefresh(v, S_CHM_DEF_TEXT, 0x404, 0x409) && v == kStr[S_CHM_DEF_TEXT][2]);
+    CHECK(!VoiceLangRefresh(v, S_CHM_DEF_TEXT, 0x409, 0x809));   // 同語系
+    CHECK(!VoiceLangRefresh(v, S_CHM_DEF_TEXT, 0x409, 0));       // 查不到
+    v = L"my text";
+    CHECK(!VoiceLangRefresh(v, S_CHM_DEF_TEXT, 0x409, 0x411) && v == L"my text");
+}
+
 int main() {
     wchar_t dir[MAX_PATH], path[MAX_PATH];
     GetTempPathW(MAX_PATH, dir);
@@ -290,6 +311,7 @@ int main() {
     TestUpdate();
     TestClockText();
     TestTtsText();
+    TestDefaultText();
     DeleteFileW(path);
     printf("%d checks, %d failed\n", g_total, g_fail);
     return g_fail ? 1 : 0;

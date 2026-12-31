@@ -35,6 +35,7 @@ static void TmrChimePlay(int i, int hour, bool half) {
     q.tts = (h.type == 2);
     q.vol = h.vol;
     q.gap = h.gap;
+    q.rate = h.rate;
     q.count = 1;
     if (h.type == 0) {          // 敲鐘：幾點敲幾下 (12 小時制)，半點敲一下
         q.path = h.bell;
@@ -55,6 +56,7 @@ static void TmrChimePreview(int i, const std::wstring& path) {
     q.tts = false;
     q.vol = g_tmr[i].chime.vol;
     q.gap = 0;
+    q.rate = 0;
     q.count = 1;
     q.path = path;
     SndPost([i, q] { SndDoChime(i, q); });

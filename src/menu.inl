@@ -881,6 +881,7 @@ static void HandleCommand(int id) {
             SaveString(L"Language", LangName(g_langSetting));
             ApplyTrayState();
             if (g_lang != oldLang) {   // 已開啟的視窗立即換成新語言
+                TmrRefreshDefaults();
                 DyeLangChanged();
                 if (g_setDlg) PostMessageW(g_setDlg, WM_SD_LANG, 0, 0);
             }

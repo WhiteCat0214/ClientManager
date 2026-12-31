@@ -44,9 +44,10 @@ struct TmrChime {
     std::wstring bell, def;            // 鐘聲、預設音效
     std::wstring text, halfText, voice;   // 朗讀內容 (空白 = 預設文字)、發音人
     std::vector<TmrRule> rules;
+    int rate;                          // 朗讀語速 -2 ~ 5
     bool operator==(const TmrChime& o) const {
         return on == o.on && half == o.half && type == o.type && vol == o.vol && from == o.from && to == o.to && gap == o.gap && bell == o.bell && def == o.def &&
-               text == o.text && halfText == o.halfText && voice == o.voice && rules == o.rules;
+               text == o.text && halfText == o.halfText && voice == o.voice && rate == o.rate && rules == o.rules;
     }
 };
 
@@ -487,17 +488,10 @@ static void TmrLoadChime(const std::wstring& s, TmrChime& h) {
     h.gap = IniIntS(s, L"ChimeBellGap", 2000, 500, 10000);
     if (IniHasS(s, L"ChimeBell")) h.bell = IniStrS(s, L"ChimeBell", 1024);
     if (IniHasS(s, L"ChimeSound")) h.def = IniStrS(s, L"ChimeSound", 1024);
-    // 朗讀文字空白 (首次啟動)：帶入介面語言的範本並寫入，之後換介面語言或發音人都不覆蓋
-    static const wchar_t* const textKeys[2] = { L"ChimeText", L"ChimeHalfText" };
-    std::wstring* const texts[2] = { &h.text, &h.halfText };
-    for (int k = 0; k < 2; ++k) {
-        *texts[k] = IniStrS(s, textKeys[k], 256);
-        if (texts[k]->empty()) {
-            *texts[k] = T(S_CHM_DEF_TEXT);
-            SaveStringS(s, textKeys[k], *texts[k]);
-        }
-    }
+    h.text = IniStrS(s, L"ChimeText", 256);
+    h.halfText = IniStrS(s, L"ChimeHalfText", 256);
     h.voice = IniStrS(s, L"ChimeVoice", 512);
+    h.rate = IniIntS(s, L"ChimeRate", 0, -2, 5);
     h.rules.clear();
     for (int k = 0; k < kChimeRules; ++k) {
         wchar_t key[24];
@@ -529,6 +523,7 @@ static void TmrSaveChime(const std::wstring& s, const TmrChime& h) {
     SaveStringS(s, L"ChimeText", h.text);
     SaveStringS(s, L"ChimeHalfText", h.halfText);
     SaveStringS(s, L"ChimeVoice", h.voice);
+    SaveIntS(s, L"ChimeRate", h.rate);
     for (int k = 0; k < kChimeRules; ++k) {
         wchar_t key[24];
         wsprintfW(key, L"ChimeRule%d", k + 1);
@@ -589,6 +584,7 @@ static void TmrSetDefaults(int i) {
     c.chime.text = T(S_CHM_DEF_TEXT);
     c.chime.halfText = T(S_CHM_DEF_TEXT);
     c.chime.voice.clear();
+    c.chime.rate = 0;
     c.chime.rules.clear();
     c.bgTransp = 20;
     c.x = 20;
@@ -2722,6 +2718,77 @@ static bool TmrCfgSame(const TmrCfg& a, const TmrCfg& b) {
            a.clkNumC == b.clkNumC && a.clkHandC == b.clkHandC && a.clkHubC == b.clkHubC && a.clkFrameW == b.clkFrameW && a.clkBgType == b.clkBgType &&
            a.clkImage == b.clkImage && a.clkShowSec == b.clkShowSec && a.clkDatePos == b.clkDatePos && a.alarmBase == b.alarmBase &&
            a.alarmErPre == b.alarmErPre && a.chime == b.chime;
+}
+
+// ---------------------------------------------------------------------------
+//  預設文字跟著介面語言
+//  * 欄位空白，或等於任一語系的官方預設 → 換成目前介面語言的預設；其他內容一律不動
+//  * 朗讀欄位等於「目前發音人語系」的預設時保留 (「預設」按鈕填入的範本)
+//  * 新增有預設文字的欄位：在 TmrRefreshCfg 的表加一列
+// ---------------------------------------------------------------------------
+static bool IsOfficialDefault(const std::wstring& v, int id) {
+    for (int k = 0; k < 5; ++k) {
+        if (v == kStr[id][k]) return true;
+    }
+    return false;
+}
+
+// voice = 朗讀欄位的發音人 (NULL = 不是朗讀欄位)；keepEmpty = 空白有意義，不補預設。回傳 true = 有改變
+static bool DefaultRefresh(std::wstring& v, int id, const std::wstring* voice, bool keepEmpty) {
+    if (v.empty()) {
+        if (keepEmpty) return false;
+    } else {
+        if (v == T(id) || !IsOfficialDefault(v, id)) return false;
+        const int lang = voice ? TtsVoiceLang(*voice) : 0;   // 0 = 查不到，照介面語言處理
+        if (lang && v == kStr[id][TtsLangColumn(lang)]) return false;
+    }
+    v = T(id);
+    return true;
+}
+
+// 發音人語系改變時，仍是官方預設的朗讀文字換成新語系的版本。回傳 true = 有改變
+static bool VoiceLangRefresh(std::wstring& v, int id, int oldLang, int newLang) {
+    if (!newLang) return false;   // 新發音人的語系查不到：保留原文
+    const int col = TtsLangColumn(newLang);
+    if (oldLang && TtsLangColumn(oldLang) == col) return false;
+    if (v == kStr[id][col] || !IsOfficialDefault(v, id)) return false;
+    v = kStr[id][col];
+    return true;
+}
+
+// 清空朗讀欄位、按「預設」時：發音人語系的預設文字 (語系查不到 = 介面語言)
+static std::wstring TtsDefaultText(int id, const std::wstring& voice) {
+    const int lang = TtsVoiceLang(voice);
+    return lang ? kStr[id][TtsLangColumn(lang)] : T(id);
+}
+
+// sec 非空白時，把改變的欄位寫入設定檔
+static void TmrRefreshCfg(TmrCfg& c, const std::wstring& sec) {
+    struct Field {
+        std::wstring* text;
+        int id;
+        const std::wstring* voice;
+        bool keepEmpty;   // 通知訊息空白 = 不顯示訊息視窗
+        const wchar_t* key;
+    };
+    const Field fields[] = {
+        { &c.msg, S_TMR_DEFAULT_MSG, NULL, true, L"Message" },
+        { &c.snd[0].ttsText, S_TMR_DEFAULT_MSG, &c.snd[0].voice, false, L"TtsText" },
+        { &c.snd[1].ttsText, S_TMR_PRE_DEFAULT_MSG, &c.snd[1].voice, false, L"PreTtsText" },
+        { &c.chime.text, S_CHM_DEF_TEXT, &c.chime.voice, false, L"ChimeText" },
+        { &c.chime.halfText, S_CHM_DEF_TEXT, &c.chime.voice, false, L"ChimeHalfText" },
+    };
+    for (const Field& f : fields) {
+        if (DefaultRefresh(*f.text, f.id, f.voice, f.keepEmpty) && !sec.empty()) SaveStringS(sec, f.key, *f.text);
+    }
+}
+
+// 啟動讀完設定、或介面語言改變時呼叫。暫存中：設定檔對應的是基準值，目前的值等「套用 / 確定」才寫入
+static void TmrRefreshDefaults() {
+    if (g_tmrStage.on) {
+        for (int k = 0; k < g_tmrStage.count; ++k) TmrRefreshCfg(g_tmrStage.base[k], TmrSec(k));
+    }
+    for (int i = 0; i < g_tmrCount; ++i) TmrRefreshCfg(g_tmr[i], g_tmrStage.on ? std::wstring() : TmrSec(i));
 }
 
 static void TmrStageBegin() { g_tmrStage.Begin(g_tmr, g_tmrCount, g_tmrMaster); }

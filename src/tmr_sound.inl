@@ -206,6 +206,7 @@ struct ChimeReq {
     bool tts;                  // true = 朗讀 text；false = 播放 path (空白 = 系統提示音)
     std::wstring path, text, voice;
     int vol, count, gap;       // 音量、敲幾下、間隔 (毫秒)
+    int rate;                  // 朗讀語速
 };
 struct ChimeSlot {             // 只在聲音執行緒上使用
     ChimeReq req;
@@ -286,6 +287,7 @@ static void SndDoChime(int i, const ChimeReq& req) {
     s.req = req;
     if (req.tts) {
         if (!SndMakeVoice(s.voice, s.voiceId, req.voice)) return;
+        s.voice->SetRate((long)req.rate);
         s.voice->SetVolume((USHORT)req.vol);
         s.voice->Speak(req.text.c_str(), SPF_ASYNC | SPF_PURGEBEFORESPEAK | SPF_IS_NOT_XML, NULL);
         return;
