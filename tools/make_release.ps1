@@ -1,7 +1,9 @@
 # Creates the files to attach to a GitHub Release, signed for the built-in updater.
 #   First run : creates the signing key and writes src\update_key.h  (then rebuild with build.bat)
 #   Later runs: writes release\vX.Y.Z\ with the zip (exe, README.txt, default ini) and update.txt
+#   With a zip : signs the zip built by GitHub Actions (drag it onto make_release.bat) instead of packing a local build
 param(
+    [Parameter(Position = 0)][string]$FromZip = "",
     [string]$Key = "",
     [SecureString]$Password,
     [switch]$SkipVersionCheck
@@ -38,7 +40,10 @@ function Write-Header([string]$hex) {
     [IO.File]::WriteAllText($header, $text, $ascii)
 }
 
+if ($FromZip -and -not (Test-Path -LiteralPath $FromZip)) { throw "Zip not found: $FromZip" }
 if (-not (Test-Path $Key)) {
+    # A zip from CI already contains a public key, so a new private key could never match it.
+    if ($FromZip) { throw "Signing key not found: $Key" }
     Write-Host "No signing key found. Creating a new one:"
     Write-Host "  $Key"
     if (-not $Password) {
@@ -97,10 +102,24 @@ if (-not ([IO.File]::ReadAllText($header).Contains($pubHex))) {
     Write-Host "src\update_key.h did not match the key and has been rewritten. Run build.bat, then run this again."
     exit 1
 }
-$exe = Join-Path $root 'ClientManager.exe'
-if (-not (Test-Path $exe)) { throw 'ClientManager.exe not found. Run build.bat first.' }
+$names = @('ClientManager.exe', 'README.txt', 'ClientManager.default.ini')
+if ($FromZip) {
+    $zipBytes = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $FromZip).ProviderPath)
+    Add-Type -AssemblyName System.IO.Compression
+    $archive = New-Object IO.Compression.ZipArchive (New-Object IO.MemoryStream (, $zipBytes))
+    $got = ($archive.Entries | ForEach-Object { $_.FullName } | Sort-Object) -join ', '
+    $want = ($names | Sort-Object) -join ', '
+    if ($got -cne $want) { throw "Unexpected files in the zip: $got" }
+    $exe = Join-Path ([IO.Path]::GetTempPath()) ("ClientManager_" + [Guid]::NewGuid().ToString('N') + '.exe')
+    $from = $archive.GetEntry('ClientManager.exe').Open()
+    $to = [IO.File]::Create($exe)
+    try { $from.CopyTo($to) } finally { $to.Dispose(); $from.Dispose() }
+} else {
+    $exe = Join-Path $root 'ClientManager.exe'
+    if (-not (Test-Path $exe)) { throw 'ClientManager.exe not found. Run build.bat first.' }
+}
 if (-not $ascii.GetString([IO.File]::ReadAllBytes($exe)).Contains($pubHex)) {
-    throw 'ClientManager.exe was built without this public key. Run build.bat again.'
+    throw 'ClientManager.exe was built without this public key.'
 }
 $vh = [IO.File]::ReadAllText((Join-Path (Join-Path $root 'src') 'version.h'))
 $ver = (@('MAJOR', 'MINOR', 'PATCH') | ForEach-Object {
@@ -109,17 +128,19 @@ $ver = (@('MAJOR', 'MINOR', 'PATCH') | ForEach-Object {
 }) -join '.'
 if (-not $SkipVersionCheck) {
     $fv = (Get-Item $exe).VersionInfo.FileVersion
-    if (-not ($fv -and $fv.StartsWith($ver))) { throw "ClientManager.exe is version '$fv' but version.h says $ver. Run build.bat again." }
+    if (-not ($fv -and $fv.StartsWith($ver))) { throw "ClientManager.exe is version '$fv' but version.h says $ver." }
 }
+if ($FromZip) { Remove-Item -LiteralPath $exe }
 
 # ---- output ----
 $out = Join-Path (Join-Path $root 'release') "v$ver"
 if (Test-Path $out) { Remove-Item -Recurse -Force $out }
 New-Item -ItemType Directory -Force -Path $out | Out-Null
-$names = @('ClientManager.exe', 'README.txt', 'ClientManager.default.ini')
 $zipName = "ClientManager_v$ver.zip"
 $zip = Join-Path $out $zipName
-Compress-Archive -Path ($names | ForEach-Object { Join-Path $root $_ }) -DestinationPath $zip
+# The CI zip is copied byte for byte: the manifest must match the file already attached to the release.
+if ($FromZip) { [IO.File]::WriteAllBytes($zip, $zipBytes) }
+else { Compress-Archive -Path ($names | ForEach-Object { Join-Path $root $_ }) -DestinationPath $zip }
 $bytes = [IO.File]::ReadAllBytes($zip)
 $sha = [Security.Cryptography.SHA256]::Create()
 $manifest = "ClientManager-Update 2`nversion=$ver`nzip=$zipName|$($bytes.Length)|$(Get-Hex ($sha.ComputeHash($bytes)))`n"
@@ -127,5 +148,12 @@ $sig = $ec.SignData($ascii.GetBytes($manifest), $sha256)
 [IO.File]::WriteAllText((Join-Path $out 'update.txt'), $manifest + "sig=$(Get-Hex $sig)`n", $ascii)
 
 Write-Host ""
-Write-Host "Attach the two files in this folder to the GitHub Release (tag v$ver):"
-Write-Host "  $out"
+if ($FromZip) {
+    Write-Host "Upload update.txt to the draft release (the zip is already there), then publish it:"
+    Write-Host "  $(Join-Path $out 'update.txt')"
+    Write-Host "SHA-256 of the signed zip (must match the one shown on the release page):"
+    Write-Host "  $(Get-Hex ($sha.ComputeHash($bytes)))"
+} else {
+    Write-Host "Attach the two files in this folder to the GitHub Release (tag v$ver):"
+    Write-Host "  $out"
+}

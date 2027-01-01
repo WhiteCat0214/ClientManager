@@ -1,9 +1,13 @@
-# Builds and tests every push and pull request. It does not create a release.
+# Builds and tests every push and pull request.
+# Pushing a tag vX.Y.Z (matching version.h) also creates a DRAFT release with the zip.
+# vX.Y.Z-anything (for example v1.3.0-test1) creates a draft marked as pre-release.
+# The signing key stays offline: sign the zip with tools\make_release.bat, upload update.txt, then publish.
 name: build
 
 on:
   push:
     branches: ['**']
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -24,6 +28,19 @@ jobs:
       - name: Check source encoding
         shell: powershell
         run: .\tools\check_sources.ps1
+
+      - name: Check release tag
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: powershell
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ($env:TAG -notmatch '^v(\d+\.\d+\.\d+)(-[0-9A-Za-z.]+)?$') { throw "Tag '$env:TAG' is not vX.Y.Z or vX.Y.Z-suffix" }
+          $want = $Matches[1]
+          $vh = Get-Content -Raw src\version.h
+          if ($vh -notmatch '#define\s+APP_VERSION_STR\s+"([^"]+)"') { throw 'APP_VERSION_STR not found' }
+          if ($Matches[1] -ne $want) { throw "Tag '$env:TAG' does not match version.h '$($Matches[1])'" }
+          if ((Get-Content -Raw src\update_key.h) -notmatch '#define\s+UPDATE_PUBLIC_KEY\s+"[0-9a-fA-F]{128}"') { throw 'src\update_key.h has no public key' }
 
       - name: Build
         shell: cmd
@@ -53,3 +70,36 @@ jobs:
             ClientManager.default.ini
           if-no-files-found: error
           retention-days: 14
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-2022
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download build
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ClientManager-${{ github.sha }}
+          path: pkg
+
+      - name: Create draft release
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ($env:TAG -notmatch '^v(\d+\.\d+\.\d+)(-[0-9A-Za-z.]+)?$') { throw "Bad tag '$env:TAG'" }
+          $zip = "ClientManager_v$($Matches[1]).zip"
+          $pre = [bool]$Matches[2]
+          $existing = gh release list --limit 200 --json tagName | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Could not list releases' }
+          if ($existing.tagName -contains $env:TAG) { throw "A release for $env:TAG already exists. Delete it first." }
+          Compress-Archive -Path pkg\ClientManager.exe, pkg\README.txt, pkg\ClientManager.default.ini -DestinationPath $zip
+          $opts = @('--draft', '--verify-tag', '--title', $env:TAG, '--generate-notes')
+          if ($pre) { $opts += '--prerelease' }
+          gh release create $env:TAG $zip @opts
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create the release' }

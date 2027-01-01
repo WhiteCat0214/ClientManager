@@ -44,8 +44,8 @@ GitHub：<https://github.com/WhiteCat0214/ClientManager>
 - **執行測試：** 雙擊 `tests\test.bat`，會編譯並執行自動化測試 (不需要管理員權限)。
 - **發布新版 (維護者)：**
   1. 第一次先執行 `tools\make_release.bat` 產生簽章金鑰 (存在 `%USERPROFILE%\ClientManager-signing`，請備份；不要放進倉庫)，它會寫入 `src\update_key.h`。
-  2. 執行 `build.bat`，再執行一次 `tools\make_release.bat`。
-  3. 在 GitHub 建立 tag 為 `vX.Y.Z` 的 Release，把 `release\vX.Y.Z\` 裡的 zip 和 `update.txt` 兩個檔案附上。
+  2. 推送 tag `vX.Y.Z` (需和 `src\version.h` 一致)，GitHub Actions 會編譯、測試並建立草稿 Release (附上 zip)。
+  3. 下載該 zip，拖到 `tools\make_release.bat` 上簽章，把產生的 `release\vX.Y.Z\update.txt` 附到草稿後發布。
 
 > **測試環境：** 本程式僅在 Windows 10 (22H2) 平台上進行建置及功能測試，且僅在台服遊戲端測試，不保證適用於其他 Windows 版本及其他國家版本的遊戲端。
 
