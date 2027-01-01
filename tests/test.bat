@@ -1,6 +1,9 @@
 @echo off
 setlocal
 cd /d "%~dp0"
+rem "test.bat ci" (used by GitHub Actions): no pause.
+set "CI_MODE="
+if /i "%~1"=="ci" set "CI_MODE=1"
 rem Builds and runs the automated tests (no administrator rights needed; a running ClientManager is not touched).
 set "PATH=%SystemRoot%\system32;%SystemRoot%;%SystemRoot%\System32\Wbem;%SystemRoot%\System32\WindowsPowerShell\v1.0\"
 
@@ -19,15 +22,15 @@ if errorlevel 1 goto :failed
 tests.exe
 set "TESTRC=%ERRORLEVEL%"
 del tests.obj tests.exe >nul 2>&1
-pause
+if not defined CI_MODE pause
 exit /b %TESTRC%
 
 :novs
 echo [Error] Visual Studio 2022 C++ build tools (Desktop development with C++) not found!
-pause
+if not defined CI_MODE pause
 exit /b 1
 
 :failed
 echo [Error] Test build failed! Please send the error lines above.
-pause
+if not defined CI_MODE pause
 exit /b 1

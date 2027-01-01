@@ -1,0 +1,55 @@
+# Builds and tests every push and pull request. It does not create a release.
+name: build
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # windows-2022 has Visual Studio 2022, the same toolset build.bat is used with locally
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check source encoding
+        shell: powershell
+        run: .\tools\check_sources.ps1
+
+      - name: Build
+        shell: cmd
+        run: call build.bat ci
+
+      - name: Check exe version
+        shell: powershell
+        run: |
+          $vh = Get-Content -Raw src\version.h
+          if ($vh -notmatch '#define\s+APP_VERSION_STR\s+"([^"]+)"') { throw 'APP_VERSION_STR not found' }
+          $want = $Matches[1]
+          $got = (Get-Item .\ClientManager.exe).VersionInfo.FileVersion
+          if ($got -ne $want) { throw "exe version '$got' does not match version.h '$want'" }
+          Write-Host "Version $got"
+
+      - name: Test
+        shell: cmd
+        run: call tests\test.bat ci
+
+      - name: Upload build
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ClientManager-${{ github.sha }}
+          path: |
+            ClientManager.exe
+            README.txt
+            ClientManager.default.ini
+          if-no-files-found: error
+          retention-days: 14
