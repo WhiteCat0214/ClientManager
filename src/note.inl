@@ -1453,14 +1453,7 @@ static void ImgSetShown(int i, bool show) {
 static bool ImgWantShow(int i) {
     const ImgGroup& g = g_img[i];
     if (!g_imgMaster || !g.enabled) return false;
-    if (!g.fgOnly) return true;
-    DWORD gp = g_gamePid;
-    if (!gp) return false;
-    HWND fg = GetForegroundWindow();
-    DWORD fgPid = 0;
-    if (fg) GetWindowThreadProcessId(fg, &fgPid);
-    if (fg && (fgPid == GetCurrentProcessId() || IsTaskbarClass(fg))) return g.shown;
-    return fgPid == gp;
+    return !g.fgOnly || FgOnlyAllows(g.shown);
 }
 
 static void ImgUpdateVisibility() {

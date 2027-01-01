@@ -9,7 +9,6 @@
 static const wchar_t* const kUpdBase = L"https://github.com/WhiteCat0214/ClientManager/releases/";
 static const UINT kUpdFirstMs = 1000;        // 啟動後立即檢查 (留 1 秒讓通知區域圖示就位)
 static const UINT kUpdRetryMs[3] = { 30 * 1000, 2 * 60 * 1000, 5 * 60 * 1000 };   // 自動檢查連不上網路時 (例如剛開機) 的重試間隔
-static const UINT kUpdEveryMs = 6 * 60 * 60 * 1000;
 static const DWORD kUpdReadyMs = 30 * 1000;   // 等新版回報啟動完成的時間
 static const int kUpdCountSec = 10;           // 下載完成後，自動重新啟動前的倒數秒數
 
@@ -512,7 +511,7 @@ static void UpdOnMainTimer(UINT_PTR id) {
         PostQuitMessage(0);
         return;
     }
-    SetTimer(g_hWnd, TIMER_UPDATE, kUpdEveryMs, NULL);
+    SetTimer(g_hWnd, TIMER_UPDATE, UpdEveryMs(), NULL);
     if (g_autoUpdate) UpdCheckNow(false);
 }
 

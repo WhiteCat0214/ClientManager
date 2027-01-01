@@ -166,8 +166,7 @@ static void ImgPageApplySource(HWND dlg, SetCtx* c) {
         { SD_I_LZ, Lay::ChkH, Lay::InX, 52, Lay::ImgRow(10), Lay::InX, 52, Lay::ImgRow(13) },
         { SD_I_Z, 120, 80, aW, Lay::ImgRow(10), 80, noteW, Lay::ImgRow(13) },
         { SD_I_LZH, Lay::ChkH, Lay::ImgColB, Lay::InR - Lay::ImgColB, Lay::ImgRow(10), Lay::ImgNoteB, Lay::InR - Lay::ImgNoteB, Lay::ImgRow(13) },
-        { SD_I_FGONLY, Lay::ChkH, Lay::InX, Lay::InW, Lay::ImgRow(11), Lay::InX, Lay::InW, Lay::ImgRow(14) },
-        { SD_I_RESETSIZE, Lay::BtnH, Lay::InX, 130, Lay::ImgRow(12), Lay::InX, 130, Lay::ImgRow(15) },
+        { SD_I_RESETSIZE, Lay::BtnH, Lay::InX, 130, Lay::ImgRow(11), Lay::InX, 130, Lay::ImgRow(14) },
     };
     bool moved = false;
     for (size_t k = 0; k < sizeof(mv) / sizeof(mv[0]); ++k) {
@@ -188,14 +187,14 @@ static void ImgPageApplySource(HWND dlg, SetCtx* c) {
         moved = true;
     }
     // Tab 順序跟著畫面上的位置：便利貼的不透明度 / 層級 / 前景 / 重設排在邊框之後
-    const int chain[] = { SD_I_OPACITY, SD_I_Z, SD_I_FGONLY, SD_I_RESETSIZE };
-    const int after[] = { note ? SD_I_NL8 : SD_I_H, note ? SD_I_OPACITY : SD_I_GIFSPEED, SD_I_Z, SD_I_FGONLY };
-    for (int k = 0; k < 4; ++k)
+    const int chain[] = { SD_I_OPACITY, SD_I_Z, SD_I_RESETSIZE };
+    const int after[] = { note ? SD_I_NL8 : SD_I_H, note ? SD_I_OPACITY : SD_I_GIFSPEED, SD_I_Z };
+    for (int k = 0; k < 3; ++k)
         SetWindowPos(GetDlgItem(dlg, chain[k]), GetDlgItem(dlg, after[k]), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOREDRAW);
     // 群組框高度：剛好包住最下面的重設按鈕 (便利貼的欄位較多，框較高)
     HWND grp = GetDlgItem(dlg, SD_IMG_GROUP);
     if (grp) {
-        RECT want = { 0, Lay::ImgG, 0, (note ? Lay::ImgRow(15) : Lay::ImgRow(12)) + Lay::BtnH + Lay::BotPad };
+        RECT want = { 0, Lay::ImgG, 0, (note ? Lay::ImgRow(14) : Lay::ImgRow(11)) + Lay::BtnH + Lay::BotPad };
         MapDialogRect(dlg, &want);
         RECT cur;
         GetWindowRect(grp, &cur);

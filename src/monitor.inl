@@ -1197,12 +1197,13 @@ static bool OverlayCovered() {
 //   * 顯示期間每 40 毫秒檢查一次有沒有被工作列等視窗蓋住，被蓋住才立刻重新置頂
 static void UpdateOverlayVisibility() {
     ImgUpdateVisibility();   // 圖片置頂也依前景視窗 / 遊戲狀態更新 (同樣的時機)
+    TmrUpdateVisibility();   // 計時工具浮層
     MirUpdateVisibility();   // 畫面鏡像：遊戲在前景時才鏡像
     if (!g_ovHwnd) return;
     bool want = false;
     DWORD gp = g_gamePid;
     if (g_monPreview) {
-        want = HasAnyOverlayItem();
+        want = g_ovEnabled && HasAnyOverlayItem();   // 設定頁預覽：有勾「啟用監控」才顯示 (不看前景)
     } else if (g_ovEnabled && gp && HasAnyOverlayItem()) {
         want = true;
         if (g_gameHwnd && IsIconic(g_gameHwnd)) want = false;

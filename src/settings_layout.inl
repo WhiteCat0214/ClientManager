@@ -43,7 +43,7 @@ namespace Lay {
     // ---- 圖片置頂頁：每一列的 y (圖片與文字便利貼共用，依來源顯示不同的欄位) ----
     const int ImgG = PageTop + Row;         // 群組框頂端 (在最上面的「啟用」核取方塊下面)
     const int ImgR0 = ImgG + Top;           // 第 1 列
-    inline int ImgRow(int k) { return ImgR0 + k * Row; }
+    inline int ImgRow(int k) { return ImgR0 + (k < 2 ? k : k + 1) * Row; }   // 第 1、2 列之間插入「僅在前景時顯示」
     const int ImgColR = 130;            // 第一欄輸入框的右緣 (和 Y 輸入框對齊)
     const int ImgColB = 142;            // 第二欄的左緣 (和「寬」對齊)
     const int ImgNoteB = 154;           // 便利貼右側項目的左緣 (和「自動換行」對齊)

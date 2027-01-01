@@ -49,6 +49,7 @@ static void MagPageLoad(HWND dlg, SetCtx* c) {
     DlgSetChecked(dlg, SD_M_INFO, g_mag.info);
     DlgSetChecked(dlg, SD_M_AVOID, g_mag.avoid);
     DlgSetChecked(dlg, SD_M_PICK, g_mag.pick);
+    DlgSetChecked(dlg, SD_M_FGONLY, g_mag.fgOnly);
     EnableWindow(GetDlgItem(dlg, SD_M_PICK), g_mag.info);   // 取色模式要有座標與色碼視窗
     EnableWindow(GetDlgItem(dlg, SD_M_CROSSCOLOR), g_mag.cross);
     EnableWindow(GetDlgItem(dlg, SD_M_CROSSW), g_mag.cross);
@@ -153,6 +154,12 @@ static bool MagPageCommand(HWND dlg, SetCtx* c, int id, int code) {
         if (click) {
             g_mag.info = DlgChecked(dlg, id);
             EnableWindow(GetDlgItem(dlg, SD_M_PICK), g_mag.info);
+            MagSync();
+        }
+        break;
+    case SD_M_FGONLY:
+        if (click) {
+            g_mag.fgOnly = DlgChecked(dlg, id);
             MagSync();
         }
         break;

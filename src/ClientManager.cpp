@@ -164,6 +164,15 @@ static UINT g_wmTaskbarCreated = 0;
 static HANDLE g_mutex = NULL;
 static bool g_autoStart = false;   // 開機 (登入) 後自動啟動 (ini 的 AutoStart)
 static bool g_autoUpdate = true;   // 自動檢查更新 (ini 的 AutoUpdate)
+static int g_updHours = 6;         // 自動檢查的間隔，小時 (ini 的 UpdateHours)
+static const int kUpdHours[6] = { 1, 3, 6, 12, 24, 168 };
+static bool UpdHoursValid(int h) {
+    for (int v : kUpdHours) {
+        if (v == h) return true;
+    }
+    return false;
+}
+static UINT UpdEveryMs() { return (UINT)g_updHours * 60u * 60u * 1000u; }
 static HWINEVENTHOOK g_hook1 = NULL;
 static HWINEVENTHOOK g_hook2 = NULL;
 static HWINEVENTHOOK g_hook3 = NULL;
@@ -203,7 +212,7 @@ static std::atomic<bool> g_ovVram(true), g_ovVramPct(true), g_ovVramMb(false);
 static std::atomic<bool> g_ovFps(true);
 static std::atomic<int> g_ovLayout(0);              // 0 = 直列 (每行一項)，1 = 橫列
 static std::atomic<int> g_ovLimitStyle(0);          // CPU 限制中的標示：0 = 以文字顯示 (限制中)，1 = 實心圖示，2 = 空心圖示
-static std::atomic<bool> g_ovFgOnly(false);         // 只在遊戲前景時顯示 (開啟監控設定視窗期間不受影響)
+static std::atomic<bool> g_ovFgOnly(false);         // 僅在遊戲視窗於前景時顯示 (開啟監控設定視窗期間不受影響)
 static std::atomic<bool> g_ovLocked(false);         // 鎖定位置 (滑鼠穿透)
 static std::atomic<bool> g_ovLockNoBg(true);        // 鎖定時無背景
 static std::atomic<int> g_ovIntervalMs(1000);
@@ -226,6 +235,7 @@ static HWND g_monDlgHwnd = NULL;
 static HWND g_setDlg = NULL;   // 設定視窗
 static void UpdateOverlayVisibility();
 static void ImgUpdateVisibility();
+static void TmrUpdateVisibility();
 static void ImgLoadSettings();
 static void ImgSaveMissing();
 static bool g_imgMaster = false;       // 圖片置頂總開關 (不改變各組的啟用設定)

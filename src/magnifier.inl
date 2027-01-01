@@ -30,8 +30,9 @@ struct MagCfg {
     bool layered;          // 擷取時包含分層視窗 (設定檔)
     bool avoid;            // 距離小於擷取範圍的一半時自動拉開，避免擷取到放大鏡視窗 (設定檔)
     bool pick;             // 顯示座標與色碼時，按滑鼠中鍵進入取色模式
+    bool fgOnly;           // 僅在遊戲視窗於前景時顯示
 };
-static MagCfg g_mag = { false, 50, 40, 0, 24, 15, false, 0xFF0000u, 1, false, 600, false, true, true };
+static MagCfg g_mag = { false, 50, 40, 0, 24, 15, false, 0xFF0000u, 1, false, 600, false, true, true, false };
 
 // 視窗大小 = 擷取範圍 x 倍率，不可超過上限：超過時縮小擷取範圍 (倍率不變)
 static int MagEffRange() {
@@ -99,6 +100,7 @@ static void MagLoadSettings() {
     g_mag.layered = IniBool(L"MagCaptureLayered", 0);
     g_mag.avoid = IniBool(L"MagAvoidOverlap", 1);
     g_mag.pick = IniBool(L"MagPickMode", 1);
+    g_mag.fgOnly = IniBool(L"MagFgOnly", 0);
 }
 
 static void MagSaveAll() {
@@ -114,6 +116,7 @@ static void MagSaveAll() {
     SaveInt(L"MagInfo", g_mag.info ? 1 : 0);
     SaveInt(L"MagAvoidOverlap", g_mag.avoid ? 1 : 0);
     SaveInt(L"MagPickMode", g_mag.pick ? 1 : 0);
+    SaveInt(L"MagFgOnly", g_mag.fgOnly ? 1 : 0);
 }
 
 // 設定檔裡還沒有的項目補上完整的預設值 (已經有的不動，保留使用者加的註解)
@@ -132,6 +135,7 @@ static void MagSaveMissing() {
     if (!IniHasS(L"Settings", L"MagCaptureLayered")) SaveInt(L"MagCaptureLayered", g_mag.layered ? 1 : 0);
     if (!IniHasS(L"Settings", L"MagAvoidOverlap")) SaveInt(L"MagAvoidOverlap", g_mag.avoid ? 1 : 0);
     if (!IniHasS(L"Settings", L"MagPickMode")) SaveInt(L"MagPickMode", g_mag.pick ? 1 : 0);
+    if (!IniHasS(L"Settings", L"MagFgOnly")) SaveInt(L"MagFgOnly", g_mag.fgOnly ? 1 : 0);
 }
 
 // ---- 執行階段 ----
@@ -752,8 +756,21 @@ static void MagRender(POINT pt, int range, int w) {
 }
 
 // 定時更新 (只在啟用時有計時器)：擷取 -> 和上一次比較 -> 有變化才重繪；只有滑鼠移動時只搬移視窗
+static void MagPickExit(bool resume);
+
 static void MagTick() {
     if (!g_magHwnd || !g_mag.master) return;
+    if (g_mag.fgOnly && !FgOnlyAllows(g_magShown)) {   // 遊戲不在前景：隱藏，不擷取 (中鍵也照常送出)
+        if (g_magShown) {
+            MagPickExit(false);
+            MagInfoDestroy();
+            ShowWindow(g_magHwnd, SW_HIDE);
+            g_magShown = false;
+            g_magHaveLast = false;
+            g_magDirty = true;
+        }
+        return;
+    }
     if (g_magShown && (++g_magTick % 60) == 0) {   // 偶爾重新置頂
         SetWindowPos(g_magHwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         if (g_magInfoShown) SetWindowPos(g_magInfoHwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);

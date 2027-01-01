@@ -626,6 +626,20 @@ static bool IsGameForeground(HWND fg) {
     return pid != 0 && pid == g_gamePid;
 }
 
+static bool IsTaskbarClass(HWND h);
+
+// 「僅在遊戲視窗於前景時顯示」的浮層目前該不該顯示。
+// 前景是本工具的選單 / 視窗或工作列時維持目前狀態，避免閃爍。
+static bool FgOnlyAllows(bool shownNow) {
+    const DWORD gp = g_gamePid;
+    if (!gp) return false;
+    const HWND fg = GetForegroundWindow();
+    DWORD fgPid = 0;
+    if (fg) GetWindowThreadProcessId(fg, &fgPid);
+    if (fg && (fgPid == GetCurrentProcessId() || IsTaskbarClass(fg))) return shownNow;
+    return fgPid == gp;
+}
+
 // 給輸入執行緒用：介面執行緒每次同步後複製一份遊戲視窗清單
 static std::mutex g_fgMx;
 static std::vector<HWND> g_fgWins;

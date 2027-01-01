@@ -10,7 +10,7 @@ enum SetDlgIds {
     SD_W_BORDERLESS, SD_W_LOCK, SD_W_LOCKSTYLE, SD_W_HIDETB, SD_W_RESET, SD_W_CLIP, SD_W_MARGIN, SD_W_CLIPBL,
     SD_P_CPU, SD_P_GPU, SD_P_IO, SD_P_ALL, SD_P_P, SD_P_PNOHT, SD_P_E, SD_P_AFF, SD_P_TIP,
     SD_C_ENABLE, SD_C_ECO, SD_C_COND, SD_C_RATIO,
-    SD_O_DBL, SD_O_LANG, SD_O_AUTOSTART, SD_O_AUTOUPD, SD_O_UPDCHK,
+    SD_O_DBL, SD_O_LANG, SD_O_AUTOSTART, SD_O_AUTOUPD, SD_O_UPDCHK, SD_O_UPDFREQ,
     SD_AUTO_BASE = 6500     // 靜態文字 / 群組框的自動編號
 };
 enum { AB_LOG = 3001, AB_COPY, AB_PAUSE, AB_LINK, AB_TEXT };
@@ -23,7 +23,7 @@ enum ImgDlgIds {
 };
 enum TmrDlgIds {
     SD_T_MASTER = 6200, SD_T_SEL, SD_T_ADD, SD_T_DEL, SD_T_TAB,
-    SD_T_ENABLE, SD_T_LOCK, SD_T_NAME, SD_T_MODE, SD_T_H, SD_T_M, SD_T_S,
+    SD_T_ENABLE, SD_T_LOCK, SD_T_FGONLY, SD_T_NAME, SD_T_MODE, SD_T_H, SD_T_M, SD_T_S,
     SD_T_PRE0, SD_T_PRE1, SD_T_PRE2, SD_T_PRE3, SD_T_PRE4,
     SD_T_RUNMODE, SD_T_REPEAT, SD_T_NOTIFYEACH, SD_T_FONT, SD_T_BGOP, SD_T_MINI,
     SD_T_PRESEC, SD_T_PRELBL, SD_T_PREFLASH, SD_T_PMSG, SD_T_PMTEST,
@@ -61,7 +61,7 @@ enum TmrDlgIds {
 #define TSND(set, idx) (SD_T_SND0 + (set) * 16 + (idx))   // 音效控制項：組別 (0 = 結束音效、1 = 預先提醒音效)、項目 (0 檔案、1 路徑、2 瀏覽、3 朗讀、4 朗讀內容、5 發音人、6 語速、7 音量、8 循環、9 測試、10 停止)
 
 enum MagDlgIds {
-    SD_M_MASTER = 6300, SD_M_RANGE, SD_M_ZOOM, SD_M_SIZE, SD_M_ALGO, SD_M_GAP, SD_M_FPS, SD_M_CROSS, SD_M_CROSSCOLOR, SD_M_CROSSSW, SD_M_CROSSW, SD_M_INFO, SD_M_AVOID, SD_M_PICK
+    SD_M_MASTER = 6300, SD_M_RANGE, SD_M_ZOOM, SD_M_SIZE, SD_M_ALGO, SD_M_GAP, SD_M_FPS, SD_M_CROSS, SD_M_CROSSCOLOR, SD_M_CROSSSW, SD_M_CROSSW, SD_M_INFO, SD_M_AVOID, SD_M_PICK, SD_M_FGONLY
 };
 
 enum MkDlgIds {
@@ -141,7 +141,7 @@ static void DyeShowAfterSettings();
 // 非監控頁的設定值 (視窗上的內容 / 開啟或上次套用時的基準值)
 struct SetVals {
     bool borderless, lock, hideTb, clip, clipBl, tip, cpuEnabled, eco, autoStart, autoUpd;
-    int lockStyle, margin, cpuPrio, gpuPrio, ioPrio, mode, ratio, dbl, lang;
+    int lockStyle, margin, cpuPrio, gpuPrio, ioPrio, mode, ratio, dbl, lang, updHours;
     unsigned long long aff;
     int dyeKey[4];
     int dyeBlock, dyeMove, dyeGeo[6];
@@ -199,6 +199,7 @@ static SetVals CaptureSetVals() {
     v.borderless = g_borderless;
     v.autoStart = g_autoStart;
     v.autoUpd = g_autoUpdate;
+    v.updHours = g_updHours;
     v.lock = g_locked;
     v.hideTb = g_hideTaskbar;
     v.clip = g_mouseClip;
@@ -284,6 +285,7 @@ static void LoadSetVals(HWND dlg, const SetVals& v) {
     ComboSelectValue(dlg, SD_O_DBL, v.dbl, L"?");
     DlgSetChecked(dlg, SD_O_AUTOSTART, v.autoStart);
     DlgSetChecked(dlg, SD_O_AUTOUPD, v.autoUpd);
+    ComboSelectValue(dlg, SD_O_UPDFREQ, v.updHours, L"?");
     ComboSelectValue(dlg, SD_O_LANG, v.lang, L"?");
     for (int i = 0; i < 4; ++i) ComboSelectValue(dlg, SD_D_KEY0 + i, v.dyeKey[i], DyeKeyName(v.dyeKey[i]));
     DlgSetChecked(dlg, SD_D_BLOCK, v.dyeBlock != 0);
@@ -315,6 +317,7 @@ static void ReadSetVals(HWND dlg, const SetVals& base, SetVals& w) {
     w.dbl = ComboValue(dlg, SD_O_DBL, base.dbl);
     w.autoStart = DlgChecked(dlg, SD_O_AUTOSTART);
     w.autoUpd = DlgChecked(dlg, SD_O_AUTOUPD);
+    w.updHours = ComboValue(dlg, SD_O_UPDFREQ, base.updHours);
     w.lang = ComboValue(dlg, SD_O_LANG, base.lang);
     for (int i = 0; i < 4; ++i) w.dyeKey[i] = ComboValue(dlg, SD_D_KEY0 + i, base.dyeKey[i]);
     w.dyeBlock = DlgChecked(dlg, SD_D_BLOCK) ? 1 : 0;
@@ -404,6 +407,11 @@ static bool CommitSetVals(const SetVals& w, const SetVals& b) {
         g_autoUpdate = w.autoUpd;
         SaveInt(L"AutoUpdate", g_autoUpdate ? 1 : 0);
     }
+    if (w.updHours != b.updHours && w.updHours != g_updHours && UpdHoursValid(w.updHours)) {
+        g_updHours = w.updHours;
+        SaveInt(L"UpdateHours", g_updHours);
+        SetTimer(g_hWnd, TIMER_UPDATE, UpdEveryMs(), NULL);   // 新的間隔從現在起算
+    }
     if (w.autoStart != b.autoStart && w.autoStart != g_autoStart) {
         if (AutoStartApply(w.autoStart)) {
             g_autoStart = w.autoStart;
@@ -447,7 +455,7 @@ static const StagedCtl kStaged[] = {
     { SD_W_CLIP, SK_CHECK }, { SD_W_MARGIN, SK_TEXT }, { SD_W_CLIPBL, SK_CHECK },
     { SD_P_CPU, SK_COMBO }, { SD_P_GPU, SK_COMBO }, { SD_P_IO, SK_COMBO }, { SD_P_AFF, SK_AFF }, { SD_P_TIP, SK_CHECK },
     { SD_C_ENABLE, SK_CHECK }, { SD_C_ECO, SK_CHECK }, { SD_C_COND, SK_COMBO }, { SD_C_RATIO, SK_COMBO },
-    { SD_O_DBL, SK_COMBO }, { SD_O_AUTOSTART, SK_CHECK }, { SD_O_AUTOUPD, SK_CHECK },
+    { SD_O_DBL, SK_COMBO }, { SD_O_AUTOSTART, SK_CHECK }, { SD_O_AUTOUPD, SK_CHECK }, { SD_O_UPDFREQ, SK_COMBO },
     { SD_D_KEY0, SK_COMBO }, { SD_D_KEY1, SK_COMBO }, { SD_D_KEY2, SK_COMBO }, { SD_D_KEY3, SK_COMBO },
     { SD_D_BLOCK, SK_CHECK }, { SD_D_MOVE, SK_COMBO },
     { SD_D_GEO0, SK_TEXT }, { SD_D_GEO1, SK_TEXT }, { SD_D_GEO2, SK_TEXT }, { SD_D_GEO3, SK_TEXT }, { SD_D_GEO4, SK_TEXT }, { SD_D_GEO5, SK_TEXT },

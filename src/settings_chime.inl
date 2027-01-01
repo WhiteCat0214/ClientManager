@@ -41,6 +41,43 @@ static void ClkSwatchFree() {
     }
 }
 
+// 輸入中的色碼是否已經完整 (便利貼外框色空白 = 自動，也算)
+static bool ColorEditReady(HWND dlg, int edit) {
+    for (size_t k = 0; k < sizeof(kSwatches) / sizeof(kSwatches[0]); ++k) {
+        if (kSwatches[k].edit != edit) continue;
+        wchar_t b[32];
+        b[0] = 0;
+        GetDlgItemTextW(dlg, edit, b, 32);
+        bool ok = false;
+        ParseHexColor(b, 0, &ok);
+        return ok || (!b[0] && edit == SD_I_NBCOLOR);
+    }
+    return false;
+}
+
+// 色碼打完整就立即套用到預覽 (和離開欄位走同一條路)，游標位置不動
+static void ColorEditPreview(HWND dlg, int id, HWND edit) {
+    static bool busy = false;
+    if (busy || GetFocus() != edit || !ColorEditReady(dlg, id)) return;
+    busy = true;
+    DWORD from = 0, to = 0;
+    SendMessageW(edit, EM_GETSEL, (WPARAM)&from, (LPARAM)&to);
+    SendMessageW(dlg, WM_COMMAND, MAKEWPARAM(id, EN_KILLFOCUS), (LPARAM)edit);
+    SendMessageW(edit, EM_SETSEL, from, to);
+    busy = false;
+}
+
+// 目前焦點在輸入框時取消焦點 (觸發離開欄位的套用)。回傳 false = 焦點不在輸入框
+static bool DlgDropEditFocus(HWND dlg) {
+    HWND f = GetFocus();
+    wchar_t cls[16];
+    cls[0] = 0;
+    if (!f || GetParent(f) != dlg || !GetClassNameW(f, cls, 16) || lstrcmpiW(cls, L"Edit") != 0) return false;
+    SetFocus(dlg);
+    if (GetFocus() == f) SetFocus(NULL);   // 對話框把焦點還給原本的欄位時
+    return true;
+}
+
 // 點色塊：開系統調色盤，選好後寫回色碼框，並照「輸入完成」套用 (更新預覽)
 static bool PickSwatchColor(HWND dlg, int sw) {
     for (size_t k = 0; k < sizeof(kSwatches) / sizeof(kSwatches[0]); ++k) {

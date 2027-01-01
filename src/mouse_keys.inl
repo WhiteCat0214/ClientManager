@@ -510,8 +510,8 @@ static void UpdateSwatch(HWND dlg, MonDlgCtx* c, int idx) {
     InvalidateRect(GetDlgItem(dlg, swIds[idx]), NULL, TRUE);
 }
 
-// 讀取視窗上的所有設定；色碼格式不對時提示並回傳 false
-static bool ReadMonDlg(HWND dlg, OvSettings& s) {
+// 讀取視窗上的所有設定；色碼格式不對時提示並回傳 false (strict = false：預覽用，不提示、沿用目前的顏色)
+static bool ReadMonDlg(HWND dlg, OvSettings& s, bool strict = true) {
     s = CaptureOv();   // 位置等不在視窗上的項目沿用目前的值
     s.cpu = DlgChecked(dlg, MD_CPU);
     s.cpuPct = DlgChecked(dlg, MD_CPU_PCT);
@@ -555,6 +555,10 @@ static bool ReadMonDlg(HWND dlg, OvSettings& s) {
         b[0] = 0;
         GetDlgItemTextW(dlg, ids[i], b, 32);
         if (!ParseHex6(b, &cols[i])) {
+            if (!strict) {
+                cols[i] = (i == 0) ? s.textColor : (i == 1) ? s.outlineColor : s.bgColor;
+                continue;
+            }
             SendMessageW(dlg, WM_SD_SELPAGE, (WPARAM)SP_MON, 0);   // 色碼在「效能監控」頁：先切換到該頁
             MessageBoxW(dlg, T(S_DLG_COLOR_BAD), L"Mabinogi Client Manager", MB_OK | MB_ICONWARNING);
             SetFocus(GetDlgItem(dlg, ids[i]));

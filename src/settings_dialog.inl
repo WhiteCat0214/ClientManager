@@ -33,6 +33,112 @@ static void SelectPage(HWND dlg, SetCtx* c, int page) {
     NoteFitLayout(dlg);   // 分頁框與說明框依目前顯示的內容排版
 }
 
+// 效能監控頁的即時預覽：控制項內容套用到畫面 (不寫入 ini)。沒打完的色碼沿用目前的顏色
+static void MonLivePreview(HWND dlg) {
+    OvSettings s;
+    ReadMonDlg(dlg, s, false);
+    if (OvEqual(s, CaptureOv())) return;
+    ApplyOvSettings(s);
+    OverlayRefresh();
+}
+
+// 效能監控頁：「啟用監控」與「鎖定位置」並排，間距和右側留白相同
+static void MonSpreadChecks(HWND dlg) {
+    static const int ids[2] = { MD_ENABLE, MD_LOCK };
+    HWND h[2], edge = GetDlgItem(dlg, MD_RESETPOS);
+    RECT r[2], er;
+    int w[2];
+    if (!edge) return;
+    for (int k = 0; k < 2; ++k) {
+        h[k] = GetDlgItem(dlg, ids[k]);
+        if (!h[k]) return;
+        GetWindowRect(h[k], &r[k]);
+        MapWindowPoints(NULL, dlg, (POINT*)&r[k], 2);
+        wchar_t text[128];
+        text[0] = 0;
+        GetWindowTextW(h[k], text, 128);
+        RECT tr = { 0, 0, 0, 0 };
+        HDC dc = GetDC(h[k]);
+        HGDIOBJ old = SelectObject(dc, (HGDIOBJ)SendMessageW(h[k], WM_GETFONT, 0, 0));
+        DrawTextW(dc, text, -1, &tr, DT_CALCRECT | DT_SINGLELINE);
+        SelectObject(dc, old);
+        ReleaseDC(h[k], dc);
+        w[k] = tr.right + MulDiv(18, WindowDpi(dlg), 96);   // 方框 + 方框與文字的間距
+    }
+    GetWindowRect(edge, &er);   // 「重置位置」的右緣 = 分頁內容的右緣
+    MapWindowPoints(NULL, dlg, (POINT*)&er, 2);
+    const int gap = std::max(0, ((int)er.right - (int)r[0].left - w[0] - w[1]) / 2);
+    SetWindowPos(h[0], NULL, r[0].left, r[0].top, w[0], r[0].bottom - r[0].top, SWP_NOZORDER | SWP_NOACTIVATE);
+    SetWindowPos(h[1], NULL, r[0].left + w[0] + gap, r[0].top, w[1], r[0].bottom - r[0].top, SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+// 文字含方框的寬 (像素)
+static int CheckWidth(HWND dlg, HWND h) {
+    wchar_t text[128];
+    text[0] = 0;
+    GetWindowTextW(h, text, 128);
+    RECT tr = { 0, 0, 0, 0 };
+    HDC dc = GetDC(h);
+    HGDIOBJ old = SelectObject(dc, (HGDIOBJ)SendMessageW(h, WM_GETFONT, 0, 0));
+    DrawTextW(dc, text, -1, &tr, DT_CALCRECT | DT_SINGLELINE);
+    SelectObject(dc, old);
+    ReleaseDC(h, dc);
+    return tr.right + MulDiv(18, WindowDpi(dlg), 96);
+}
+
+static RECT CtlRect(HWND dlg, HWND h) {
+    RECT r = { 0, 0, 0, 0 };
+    GetWindowRect(h, &r);
+    MapWindowPoints(NULL, dlg, (POINT*)&r, 2);
+    return r;
+}
+
+// 效能監控「顯示項目」：三欄依各欄最寬的文字分配，欄與欄的間距相同，第三欄到群組框內的右緣
+static void MonSpreadItems(HWND dlg) {
+    static const int ids[3][6] = { { MD_CPU, MD_RAM, MD_GPU, MD_VRAM, MD_FPS, MD_LAT },
+                                   { MD_CPU_PCT, MD_RAM_PCT, MD_VRAM_PCT, 0, 0, 0 },
+                                   { MD_CPU_ACT, MD_RAM_ACT, MD_VRAM_ACT, 0, 0, 0 } };
+    HWND first = GetDlgItem(dlg, MD_CPU), last = GetDlgItem(dlg, MD_CPU_ACT);
+    if (!first || !last) return;
+    int w[3] = { 0, 0, 0 };
+    for (int c = 0; c < 3; ++c) {
+        for (int id : ids[c]) {
+            if (id) w[c] = std::max(w[c], CheckWidth(dlg, GetDlgItem(dlg, id)));
+        }
+    }
+    const int left = CtlRect(dlg, first).left, right = CtlRect(dlg, last).right;
+    const int gap = std::max(0, (right - left - w[0] - w[1] - w[2]) / 2);
+    const int x[3] = { left, left + w[0] + gap, right - w[2] };
+    for (int c = 0; c < 3; ++c) {
+        for (int id : ids[c]) {
+            if (!id) continue;
+            HWND h = GetDlgItem(dlg, id);
+            const RECT r = CtlRect(dlg, h);
+            SetWindowPos(h, NULL, x[c], r.top, w[c], r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
+}
+
+// 計時工具頂部 2x2 開關：右欄左緣相同，兩欄的間距和右側留白相同 (和效能監控一樣)
+static void TmrSpreadChecks(HWND dlg) {
+    static const int ids[4] = { SD_T_ENABLE, SD_T_FGONLY, SD_T_LOCK, SD_T_GEAR };
+    HWND h[4], name = GetDlgItem(dlg, SD_T_NAME);
+    int w[4];
+    if (!name) return;
+    for (int k = 0; k < 4; ++k) {
+        h[k] = GetDlgItem(dlg, ids[k]);
+        if (!h[k]) return;
+        w[k] = CheckWidth(dlg, h[k]);
+    }
+    const int left = CtlRect(dlg, h[0]).left, right = CtlRect(dlg, name).right;
+    const int wl = std::max(w[0], w[1]), wr = std::max(w[2], w[3]);
+    const int x = left + wl + std::max(0, (right - left - wl - wr) / 2);
+    for (int k = 0; k < 4; ++k) {
+        const RECT r = CtlRect(dlg, h[k]);
+        SetWindowPos(h[k], NULL, k < 2 ? left : x, r.top, w[k], r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+}
+
 // 效能監控頁：以目前的監控設定初始化控制項
 static void MonPageInit(HWND dlg, SetCtx* c) {
     const OvSettings& s = c->monBase;
@@ -192,6 +298,8 @@ static void SetupSettingsDlg(HWND dlg, SetCtx* c) {
     ComboAdd(dlg, SD_O_DBL, T(S_DBL_MK), 8);
     ComboAdd(dlg, SD_O_DBL, T(S_DBL_MIR), 9);
     ComboAdd(dlg, SD_O_DBL, T(S_DBL_DYE), 10);
+    static const int updText[6] = { S_UPD_H1, S_UPD_H3, S_UPD_H6, S_UPD_H12, S_UPD_H24, S_UPD_H168 };
+    for (int k = 0; k < 6; ++k) ComboAdd(dlg, SD_O_UPDFREQ, T(updText[k]), kUpdHours[k]);
     ComboAdd(dlg, SD_O_LANG, T(S_L_AUTO), UL_AUTO);
     for (int l = UL_ZHTW; l <= UL_KO; ++l) ComboAdd(dlg, SD_O_LANG, LangLabel(l), l);
     LoadSetVals(dlg, c->base);
@@ -220,6 +328,89 @@ static void SetupSettingsDlg(HWND dlg, SetCtx* c) {
     SetTimer(dlg, TIMER_SD_LOG, 1000, NULL);   // 診斷記錄每秒更新一次 (只在「關於」頁)
     SelectPage(dlg, c, c->page);
     SetFocus(GetDlgItem(dlg, SD_NAV));
+}
+
+// ---------------------------------------------------------------------------
+//  左側分頁清單的提示：滑鼠停在任一項目上顯示完整名稱 (較長的語言在清單裡會被截成「...」)
+// ---------------------------------------------------------------------------
+static HWND g_navTip = NULL;
+static WNDPROC g_navPrev = NULL;
+static int g_navTipItem = -1;
+
+static void NavTipInfo(HWND list, TOOLINFOW& ti) {
+    ZeroMemory(&ti, sizeof(ti));
+    ti.cbSize = TTTOOLINFOW_V1_SIZE;
+    ti.uFlags = TTF_IDISHWND | TTF_TRACK | TTF_ABSOLUTE | TTF_TRANSPARENT;
+    ti.hwnd = GetParent(list);
+    ti.uId = (UINT_PTR)list;
+}
+
+// 滑鼠停留的項目改變：重畫原本和新的兩列 (非目前頁面的項目有淺色底色)
+static void NavHover(HWND list, int idx) {
+    const int old = g_navTipItem;
+    g_navTipItem = idx;
+    for (int i : { old, idx }) {
+        RECT r;
+        if (i >= 0 && SendMessageW(list, LB_GETITEMRECT, (WPARAM)i, (LPARAM)&r) != LB_ERR) InvalidateRect(list, &r, FALSE);
+    }
+}
+
+static void NavTipHide(HWND list) {
+    if (g_navTipItem < 0) return;
+    NavHover(list, -1);
+    TOOLINFOW ti;
+    NavTipInfo(list, ti);
+    SendMessageW(g_navTip, TTM_TRACKACTIVATE, FALSE, (LPARAM)&ti);
+}
+
+static void NavTipMove(HWND list, POINT pt) {
+    const LRESULT hit = SendMessageW(list, LB_ITEMFROMPOINT, 0, MAKELPARAM(pt.x, pt.y));
+    const int idx = (int)LOWORD(hit);
+    RECT r;
+    if (HIWORD(hit) || SendMessageW(list, LB_GETITEMRECT, (WPARAM)idx, (LPARAM)&r) == LB_ERR || !PtInRect(&r, pt)) {
+        NavTipHide(list);
+        return;
+    }
+    if (idx == g_navTipItem) return;
+    wchar_t text[128];
+    text[0] = 0;
+    if (SendMessageW(list, LB_GETTEXTLEN, (WPARAM)idx, 0) >= 128) return;
+    SendMessageW(list, LB_GETTEXT, (WPARAM)idx, (LPARAM)text);
+    TOOLINFOW ti;
+    NavTipInfo(list, ti);
+    ti.lpszText = text;
+    SendMessageW(g_navTip, TTM_UPDATETIPTEXTW, 0, (LPARAM)&ti);
+    POINT at = { pt.x, r.bottom };   // 顯示在該項目下方
+    ClientToScreen(list, &at);
+    SendMessageW(g_navTip, TTM_TRACKPOSITION, 0, MAKELPARAM(at.x + 8, at.y + 2));
+    SendMessageW(g_navTip, TTM_TRACKACTIVATE, TRUE, (LPARAM)&ti);
+    NavHover(list, idx);
+}
+
+static LRESULT CALLBACK NavListProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg == WM_MOUSEMOVE) {
+        TRACKMOUSEEVENT te = { sizeof(te), TME_LEAVE, h, 0 };
+        TrackMouseEvent(&te);
+        POINT pt = { (short)LOWORD(lp), (short)HIWORD(lp) };
+        NavTipMove(h, pt);
+    } else if (msg == WM_MOUSELEAVE || msg == WM_LBUTTONDOWN) {
+        NavTipHide(h);
+    }
+    return CallWindowProcW(g_navPrev, h, msg, wp, lp);
+}
+
+static void NavTipInit(HWND dlg) {
+    HWND list = GetDlgItem(dlg, SD_NAV);
+    if (!list) return;
+    g_navTipItem = -1;
+    g_navTip = CreateWindowExW(WS_EX_TOPMOST, TOOLTIPS_CLASSW, NULL, WS_POPUP | TTS_NOPREFIX | TTS_ALWAYSTIP,
+                               0, 0, 0, 0, dlg, NULL, g_hInst, NULL);
+    if (!g_navTip) return;
+    TOOLINFOW ti;
+    NavTipInfo(list, ti);
+    ti.lpszText = (LPWSTR)L"";
+    SendMessageW(g_navTip, TTM_ADDTOOLW, 0, (LPARAM)&ti);
+    g_navPrev = (WNDPROC)SetWindowLongPtrW(list, GWLP_WNDPROC, (LONG_PTR)NavListProc);
 }
 
 // 設定視窗的工作列按鈕右下角的小圖示：白色齒輪 + 1 px 深色描邊 (16 px，依 DPI 放大)
@@ -360,6 +551,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
             ShowInsertLine(lb, c, -1);
             if (it >= 0 && c->dragIdx >= 0) ListMove(lb, c->dragIdx, it);
             c->dragIdx = -1;
+            PostMessageW(dlg, WM_SD_MKPUB, 0, 0);   // 順序改變：更新監控預覽
             break;
         }
         case DL_CANCELDRAG:
@@ -379,6 +571,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         // 先移到原本的位置 (換到不同縮放的螢幕時系統會先自動放大)，之後的排版才用正確的大小
         if (c->hasPos) SetWindowPos(dlg, NULL, c->pos.x, c->pos.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
         SendDlgItemMessageW(dlg, SD_NAV, LB_SETITEMHEIGHT, 0, MulDiv(24, WindowDpi(dlg), 96));
+        NavTipInit(dlg);
         g_monDlgHwnd = dlg;
         {   // 工作列 / Alt+Tab / 標題列使用程式圖示 (和通知區域圖示同一個圖示檔，依大小各載入一次，共用的圖示不需要釋放)
             HICON big = g_iconNormal;   // 大圖示 (工作列 / Alt+Tab) 和通知區域用同一張 32x32 的圖，顏色才會一致 (圖示檔裡 48 / 64 的版本顏色比較深)
@@ -392,6 +585,8 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         SetupSettingsDlg(dlg, c);
         StagedRestore(dlg, c);
         TmrFixSepGap(dlg, c);
+        MonSpreadChecks(dlg);
+        MonSpreadItems(dlg);
         TmrSpreadChecks(dlg);
         TmrFixTestRow(dlg);
         NoteLayoutInit(dlg, c);
@@ -470,6 +665,13 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         if ((int)di->itemID < 0) return TRUE;
         bool sel = (di->itemState & ODS_SELECTED) != 0;
         FillRect(di->hDC, &di->rcItem, GetSysColorBrush(sel ? COLOR_HIGHLIGHT : COLOR_WINDOW));
+        if (!sel && (int)di->itemID == g_navTipItem) {   // 滑鼠停留：反白色混入視窗底色的淺色
+            const COLORREF a = GetSysColor(COLOR_HIGHLIGHT), b = GetSysColor(COLOR_WINDOW);
+            HBRUSH hb = CreateSolidBrush(RGB((GetRValue(a) + GetRValue(b) * 7) / 8, (GetGValue(a) + GetGValue(b) * 7) / 8,
+                                             (GetBValue(a) + GetBValue(b) * 7) / 8));
+            FillRect(di->hDC, &di->rcItem, hb);
+            DeleteObject(hb);
+        }
         wchar_t txt[128] = L"";
         SendMessageW(di->hwndItem, LB_GETTEXT, (WPARAM)di->itemID, (LPARAM)txt);
         HFONT f = (HFONT)SendMessageW(di->hwndItem, WM_GETFONT, 0, 0);
@@ -533,13 +735,18 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
         break;
     case WM_SD_MKPUB:
         MkPublish();
+        if (c && g_sdReady) MonLivePreview(dlg);
         return TRUE;
+    case WM_LBUTTONDOWN:   // 點空白處 (含說明文字、群組框)：取消輸入框的焦點
+        DlgDropEditFocus(dlg);
+        break;
     case WM_COMMAND: {
         PostMessageW(dlg, WM_SD_MKPUB, 0, 0);   // 這次操作處理完後，更新輸入執行緒用的滑鼠鍵設定
         int id = LOWORD(wp);
         int code = HIWORD(wp);
         if (lp && (code == CBN_CLOSEUP || code == CBN_SELCHANGE)) InvalidateRect((HWND)lp, NULL, FALSE);   // 清單收合後重畫箭頭
         if (lp && code == STN_CLICKED && PickSwatchColor(dlg, id)) return TRUE;   // 點任何一個顏色色塊 (要在各頁的處理之前)
+        if (c && g_sdReady && lp && code == EN_CHANGE) ColorEditPreview(dlg, id, (HWND)lp);   // 色碼打完整就更新畫面上的預覽
         if (c && code == EN_CHANGE) ClkSwatchOnEdit(dlg, id);   // 時鐘外觀的色碼框：色塊跟著輸入變色 (同樣要在前面)
         if (c && ImgPageCommand(dlg, c, id, code)) return TRUE;   // 圖片置頂頁
         if (c && TmrPageCommand(dlg, c, id, code)) return TRUE;   // 倒數/計時器頁
@@ -649,6 +856,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
             return TRUE;
         }
         if (id == IDOK && c) {
+            if (DlgDropEditFocus(dlg)) return TRUE;   // 在輸入框按 Enter：只取消焦點，不關閉視窗
             ImgPageApplyEdits(dlg, c);
             TmrPageApplyEdits(dlg, c);
             MagPageApplyEdits(dlg, c);
@@ -660,6 +868,7 @@ static INT_PTR CALLBACK SettingsDlgProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp
             return TRUE;
         }
         if (id == IDCANCEL) {
+            g_sdReady = false;                   // 之後才送達的訊息不可以再套用預覽
             if (c) ApplyOvSettings(c->before);   // 監控設定回復到開啟視窗之前的狀態
             EndDialog(dlg, IDCANCEL);
             return TRUE;
@@ -906,9 +1115,9 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         const int cA = InX, cB = InX + 40, cC = InX + 86;   // 顯示項目的三欄：名稱 / 百分比 / 實際值
         const int cCw = PageX + mL - Pad - cC;  // 第三欄的寬 (到群組框內的右緣)
         const int dCtlX = 88;                   // 「顯示設定」的控制項欄 (標籤欄寬 68)
-        const int sCtlX = 110;                  // 「外觀」的控制項欄 (標籤欄寬 90)
+        const int sCtlX = dCtlX;                // 「外觀」的控制項欄：和「顯示設定」切齊
         const int me = PageTop;                 // 啟用監控
-        const int mg1 = me + Row;               // 群組框「顯示項目」「顯示順序」
+        const int mg1 = me + 2 * Row;           // 群組框「顯示項目」「顯示順序」(上面兩列是開關)
         const int m1 = mg1 + Top;               // 顯示項目的第 1 列 (共 6 列)
         const int me1 = m1 + 5 * Row + ChkH + BotPad;
         const int mg2 = me1 + Gap;              // 群組框「顯示設定」
@@ -917,10 +1126,11 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         const int mg3 = me2 + Gap;              // 群組框「外觀」
         const int s1 = mg3 + Top;               // 第 1 列 (共 6 列)
         const int me3 = s1 + 5 * Row + ChkH + BotPad;
-        const int mo1 = me3 + Gap;              // 只在遊戲視窗為前景時顯示 (群組框外，左緣對齊群組框)
-        const int mo2 = mo1 + Row;              // 鎖定位置 + 重設位置 (按鈕)
-        // 啟用監控 (最上方)
-        mon(CHK, PageX, me, PageW, ChkH, MD_ENABLE, BTN, T(S_MON_ENABLE));
+        const int mo2 = me3 + Gap;              // 重設位置 (按鈕)
+        // 開關 (最上方兩列)：啟用監控 + 鎖定位置 (水平位置由 MonSpreadChecks 依文字寬度調整)、僅在遊戲視窗於前景時顯示
+        mon(CHK, PageX, me, PageW / 2, ChkH, MD_ENABLE, BTN, T(S_MON_ENABLE));
+        mon(CHK, PageX + PageW / 2, me, PageW / 2, ChkH, MD_LOCK, BTN, T(S_MON_LOCK));
+        mon(CHK, PageX, me + Row, PageW, ChkH, MD_FGONLY, BTN, T(S_MON_FGONLY_DLG));
 
         // 顯示項目 (左) 與顯示順序 (右，用滑鼠拖曳調整)
         mon(BS_GROUPBOX, PageX, mg1, mL, me1 - mg1, NOID, BTN, T(S_MON_ITEMS));
@@ -972,8 +1182,6 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         mon(CHK, InX, s1 + 5 * Row, InW, ChkH, MD_LOCKNOBG, BTN, T(S_MON_LOCKNOBG));
 
         // 其他
-        mon(CHK, PageX, mo1, PageW, ChkH, MD_FGONLY, BTN, T(S_MON_FGONLY_DLG));
-        mon(CHK, PageX, mo2, 220, ChkH, MD_LOCK, BTN, T(S_MON_LOCK));
         mon(BS_PUSHBUTTON | WS_TABSTOP, PageX + PageW - 86, mo2, 86, BtnH, MD_RESETPOS, BTN, T(S_MON_RESETPOS));
     }
 
@@ -986,7 +1194,7 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         const int aW = ImgColR - iCtlX;         // 圖片模式下不透明度 / 縮放 / 層級的寬：右緣和 Y 輸入框對齊
         const int noteW = 130 + 14 - iCtlX;     // 便利貼的文字大小 / 不透明度 / 層級：右緣和顏色色塊對齊
         const DWORD LBL = SS_LEFT | SS_CENTERIMAGE;   // 標籤與同一列的輸入欄位同高，文字垂直置中
-        const int imgBottom = ImgRow(12) + BtnH + BotPad;   // 圖片模式的群組框下緣 (便利貼模式在 ImgPageApplySource 調整)
+        const int imgBottom = ImgRow(11) + BtnH + BotPad;   // 圖片模式的群組框下緣 (便利貼模式在 ImgPageApplySource 調整)
         const int swX = InR - 14;               // 顏色色塊靠右對齊
         const int edX = swX - 4 - 46;           // 顏色輸入框
         const int hashX = edX - 2 - 8;          // 「#」
@@ -1000,8 +1208,9 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         img(COMBO, iCtlX, ImgRow(0), 150, 120, SD_I_SEL, CMB, L"");
         img(BS_PUSHBUTTON | WS_TABSTOP, InR - 38 * 2 - Gap, ImgRow(0), 38, BtnH, SD_I_ADD, BTN, T(S_GRP_ADD));
         img(BS_PUSHBUTTON | WS_TABSTOP, InR - 38, ImgRow(0), 38, BtnH, SD_I_DEL, BTN, T(S_GRP_DEL));
-        img(CHK, InX, ImgRow(1), 90, ChkH, SD_I_ENABLE, BTN, T(S_IMG_ENABLE));
-        img(CHK, 110, ImgRow(1), 130, ChkH, SD_I_LOCK, BTN, T(S_IMG_LOCK));
+        img(CHK, InX, ImgRow(1), ImgColB - InX - Gap, ChkH, SD_I_ENABLE, BTN, T(S_IMG_ENABLE));
+        img(CHK, ImgColB, ImgRow(1), InR - ImgColB, ChkH, SD_I_LOCK, BTN, T(S_IMG_LOCK));
+        img(CHK, InX, ImgRow(1) + Row, InW, ChkH, SD_I_FGONLY, BTN, T(S_MON_FGONLY_DLG));
         img(LBL, InX, ImgRow(2), 60, ChkH, NOID, STC, T(S_IMG_NAME));
         img(HEXEDIT_PLAIN, iCtlX, ImgRow(2), InR - iCtlX, ChkH, SD_I_NAME, EDT, L"");
         img(LBL, InX, ImgRow(3), 60, ChkH, NOID, STC, T(S_IMG_SRC));
@@ -1047,12 +1256,11 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         img(HEXEDIT_PLAIN, iCtlX, ImgRow(9), 46, ChkH, SD_I_NBG, EDT, L"");
         img(WS_BORDER | SS_LEFT | SS_NOTIFY, 130, ImgRow(9), 14, ChkH, SD_I_NBGSW, STC, L"");
         img(BS_PUSHBUTTON | WS_TABSTOP, ImgNoteB, ImgRow(9), 60, BtnH, SD_I_NRAND, BTN, T(S_NOTE_RANDOM));
-        img(CHK, InX, ImgRow(11), InW, ChkH, SD_I_FGONLY, BTN, T(S_IMG_FGONLY));
         img(LBL, InX, ImgRow(10), 52, ChkH, SD_I_NL5, STC, T(S_NOTE_BORDER));
         img(COMBO, iCtlX, ImgRow(10), noteW, 120, SD_I_NBORDER, CMB, L"");
         img(LBL, ImgNoteB, ImgRow(10), 26, ChkH, SD_I_NL6, STC, T(S_NOTE_BWIDTH));
         img(COMBO, ImgNoteB + 28, ImgRow(10), 44, 120, SD_I_NBWIDTH, CMB, L"");
-        img(BS_PUSHBUTTON | WS_TABSTOP, InX, ImgRow(12), 130, BtnH, SD_I_RESETSIZE, BTN, T(S_IMG_RESETSIZE));
+        img(BS_PUSHBUTTON | WS_TABSTOP, InX, ImgRow(11), 130, BtnH, SD_I_RESETSIZE, BTN, T(S_IMG_RESETSIZE));
         img(LBL, InX, ImgRow(11), 52, ChkH, SD_I_NL7, STC, T(S_NOTE_BCOLOR));
         img(HEXEDIT_PLAIN, iCtlX, ImgRow(11), 46, ChkH, SD_I_NBCOLOR, EDT, L"");
         img(WS_BORDER | SS_LEFT | SS_NOTIFY, 130, ImgRow(11), 14, ChkH, SD_I_NBCSW, STC, L"");
@@ -1070,7 +1278,7 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         const int tSel = PageTop + Row;         // 組別選單那一列
         auto TR = [&](int k) { return TmrBody + k * Row; };   // 分頁內容的第 k 列
         // 基本分頁的下半段 (依模式顯示倒數或鬧鐘)：分隔線 -> 第 1 列
-        const int tSep = TR(7) + NoteDY + Note2 + Gap;
+        const int tSep = TR(8) + NoteDY + Note2 + Gap;
         const int tD0 = tSep + 2 + Gap * 2;
         const int tFrameB = tD0 + 4 * Row + ChkH + TmrPad;    // 分頁框下緣 (最高的分頁：倒數模式)
         const int tFrameH = tFrameB - TmrFrameY;
@@ -1112,25 +1320,26 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
             return y + BtnH + Gap;
         };
         // 基本 (tb(100, ...) = 只在倒數模式顯示，tb(200, ...) = 只在鬧鐘模式顯示)。每一列的間距都是 Row
-        tb(0, CHK, InX, TR(0), 70, ChkH, SD_T_ENABLE, BTN, T(S_TMR_ENABLE));
-        tb(0, CHK, InX + 74, TR(0), 122, ChkH, SD_T_LOCK, BTN, T(S_TMR_LOCK));
-        tb(0, CHK, InX + 200, TR(0), InR - (InX + 200), ChkH, SD_T_GEAR, BTN, T(S_TMR_GEAR));
-        tb(0, SS_LEFT, InX, TR(1) + LblDY, 60, LblH, NOID, STC, T(S_TMR_NAME));
-        tb(0, HEXEDIT_PLAIN, tCtlX, TR(1), InR - tCtlX, ChkH, SD_T_NAME, EDT, L"");
-        tb(0, SS_LEFT, InX, TR(2) + LblDY, 60, LblH, NOID, STC, T(S_TMR_MODE));
-        tb(0, COMBO, tCtlX, TR(2), InR - tCtlX, 60, SD_T_MODE, CMB, L"");
-        tb(0, SS_LEFT, InX, TR(3) + LblDY, 60, LblH, NOID, STC, T(S_TMR_M_FACE));
-        tb(0, COMBO, tCtlX, TR(3), InR - tCtlX, 150, SD_T_MFACE, CMB, L"");
-        tb(0, SS_LEFT, InX, TR(4) + LblDY, 60, LblH, NOID, STC, T(S_TMR_FONT));
-        tb(0, COMBO, tCtlX, TR(4), 100, 100, SD_T_FONT, CMB, L"");
-        tb(0, SS_LEFT, InX, TR(5) + LblDY, 62, LblH, NOID, STC, T(S_TMR_BGOP));
-        tb(0, COMBO, tCtlX, TR(5), 100, 120, SD_T_BGOP, CMB, L"");
-        pg(1700, CHK, InX, TR(6), InW, ChkH, SD_T_MINI, BTN, T(S_TMR_MINI));
-        pg(1700, SS_LEFT, InX + 10, TR(7) + NoteDY, InW - 10, Note2, NOID, STC, T(S_TMR_MININOTE));
+        tb(0, CHK, InX, TR(0), tCtlX - InX - Gap, ChkH, SD_T_ENABLE, BTN, T(S_TMR_ENABLE));
+        tb(0, CHK, tCtlX, TR(0), InR - tCtlX, ChkH, SD_T_LOCK, BTN, T(S_TMR_LOCK));
+        tb(0, CHK, InX, TR(1), tCtlX - InX - Gap, ChkH, SD_T_FGONLY, BTN, T(S_MON_FGONLY_DLG));
+        tb(0, CHK, tCtlX, TR(1), InR - tCtlX, ChkH, SD_T_GEAR, BTN, T(S_TMR_GEAR));
+        tb(0, SS_LEFT, InX, TR(2) + LblDY, 60, LblH, NOID, STC, T(S_TMR_NAME));
+        tb(0, HEXEDIT_PLAIN, tCtlX, TR(2), InR - tCtlX, ChkH, SD_T_NAME, EDT, L"");
+        tb(0, SS_LEFT, InX, TR(3) + LblDY, 60, LblH, NOID, STC, T(S_TMR_MODE));
+        tb(0, COMBO, tCtlX, TR(3), InR - tCtlX, 60, SD_T_MODE, CMB, L"");
+        tb(0, SS_LEFT, InX, TR(4) + LblDY, 60, LblH, NOID, STC, T(S_TMR_M_FACE));
+        tb(0, COMBO, tCtlX, TR(4), InR - tCtlX, 150, SD_T_MFACE, CMB, L"");
+        tb(0, SS_LEFT, InX, TR(5) + LblDY, 60, LblH, NOID, STC, T(S_TMR_FONT));
+        tb(0, COMBO, tCtlX, TR(5), 100, 100, SD_T_FONT, CMB, L"");
+        tb(0, SS_LEFT, InX, TR(6) + LblDY, 62, LblH, NOID, STC, T(S_TMR_BGOP));
+        tb(0, COMBO, tCtlX, TR(6), 100, 120, SD_T_BGOP, CMB, L"");
+        pg(1700, CHK, InX, TR(7), InW, ChkH, SD_T_MINI, BTN, T(S_TMR_MINI));
+        pg(1700, SS_LEFT, InX + 10, TR(8) + NoteDY, InW - 10, Note2, NOID, STC, T(S_TMR_MININOTE));
         {   // 時鐘 (1400 + 標籤頁 = 時鐘、1500 + = 只在數字時鐘、1600 + = 只在指針時鐘)
             const int cR = InX + (InW + Gap) / 2;   // 同一列第二欄
-            pg(1400, SS_ETCHEDHORZ, InX, TR(6) + 1, InW, 2, NOID, STC, L"");
-            const int c0 = TR(6) + 2 + Gap * 2;
+            pg(1400, SS_ETCHEDHORZ, InX, TR(7) + 1, InW, 2, NOID, STC, L"");
+            const int c0 = TR(7) + 2 + Gap * 2;
             pg(1400, SS_LEFT, InX, c0 + LblDY, 60, LblH, NOID, STC, T(S_CLK_TIME));
             pg(1400, COMBO, tCtlX, c0, InR - tCtlX, 60, SD_T_CLKTIME, CMB, L"");
             pg(1400, SS_LEFT, InX, c0 + Row + LblDY, 60, LblH, NOID, STC, T(S_CLK_STYLE));
@@ -1343,8 +1552,8 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         const int swR = 64;                     // 下拉選單的寬：右緣和顏色色塊對齊
         const int hintX = Ctl2X + numW + 6;     // 輸入框右邊的範圍提示
         const int ag1 = PageTop;                // 群組框「放大鏡」
-        const int a1 = ag1 + Top;               // 啟用 (共 7 列)
-        const int ae1 = a1 + 6 * Row + ChkH + BotPad;
+        const int a1 = ag1 + Top;               // 啟用 (共 8 列)
+        const int ae1 = a1 + 7 * Row + ChkH + BotPad;
         const int ag2 = ae1 + Gap;              // 群組框「實際數值」(高度依文字行數自動調整)
         const int resT = ag2 + Top;             // 實際數值的文字
         const int resH = 28;                    // 文字高度的初始值 (實際高度在 NoteFitLayout 依內容計算)
@@ -1354,19 +1563,20 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         const int ae3 = b1 + 4 * Row + ChkH + BotPad;
         mag(BS_GROUPBOX, PageX, ag1, PageW, ae1 - ag1, NOID, BTN, T(S_MAG_G_MAIN));
         mag(CHK, InX, a1, InW, ChkH, SD_M_MASTER, BTN, T(S_MAG_MASTER));
-        mag(SS_LEFT, InX, a1 + Row + LblDY, labW, LblH, NOID, STC, T(S_MAG_RANGE));
-        mag(HEXEDIT_PLAIN | ES_NUMBER, Ctl2X, a1 + Row, numW, ChkH, SD_M_RANGE, EDT, L"");
-        mag(SS_LEFT, hintX, a1 + Row + LblDY, 60, LblH, NOID, STC, L"(10 ~ 200)");
-        mag(SS_LEFT, InX, a1 + 2 * Row + LblDY, labW, LblH, NOID, STC, T(S_MAG_ZOOM));
-        mag(COMBO, Ctl2X, a1 + 2 * Row, swR, 120, SD_M_ZOOM, CMB, L"");
-        mag(SS_LEFT, InX, a1 + 3 * Row + LblDY, labW, LblH, NOID, STC, T(S_MAG_GAP));
-        mag(HEXEDIT_PLAIN | ES_NUMBER, Ctl2X, a1 + 3 * Row, numW, ChkH, SD_M_GAP, EDT, L"");
-        mag(SS_LEFT, hintX, a1 + 3 * Row + LblDY, 60, LblH, NOID, STC, L"(0 ~ 200)");
-        mag(CHK, InX, a1 + 4 * Row, InW, ChkH, SD_M_AVOID, BTN, T(S_MAG_AVOID));
-        mag(SS_LEFT, InX, a1 + 5 * Row + LblDY, labW, LblH, NOID, STC, T(S_MAG_ALGO));
-        mag(COMBO, Ctl2X, a1 + 5 * Row, InR - Ctl2X, 60, SD_M_ALGO, CMB, L"");
-        mag(SS_LEFT, InX, a1 + 6 * Row + LblDY, labW, LblH, NOID, STC, T(S_MAG_FPS));
-        mag(COMBO, Ctl2X, a1 + 6 * Row, swR, 60, SD_M_FPS, CMB, L"");
+        mag(CHK, InX, a1 + Row, InW, ChkH, SD_M_FGONLY, BTN, T(S_MON_FGONLY_DLG));
+        mag(SS_LEFT, InX, a1 + 2 * Row + LblDY, labW, LblH, NOID, STC, T(S_MAG_RANGE));
+        mag(HEXEDIT_PLAIN | ES_NUMBER, Ctl2X, a1 + 2 * Row, numW, ChkH, SD_M_RANGE, EDT, L"");
+        mag(SS_LEFT, hintX, a1 + 2 * Row + LblDY, 60, LblH, NOID, STC, L"(10 ~ 200)");
+        mag(SS_LEFT, InX, a1 + 3 * Row + LblDY, labW, LblH, NOID, STC, T(S_MAG_ZOOM));
+        mag(COMBO, Ctl2X, a1 + 3 * Row, swR, 120, SD_M_ZOOM, CMB, L"");
+        mag(SS_LEFT, InX, a1 + 4 * Row + LblDY, labW, LblH, NOID, STC, T(S_MAG_GAP));
+        mag(HEXEDIT_PLAIN | ES_NUMBER, Ctl2X, a1 + 4 * Row, numW, ChkH, SD_M_GAP, EDT, L"");
+        mag(SS_LEFT, hintX, a1 + 4 * Row + LblDY, 60, LblH, NOID, STC, L"(0 ~ 200)");
+        mag(CHK, InX, a1 + 5 * Row, InW, ChkH, SD_M_AVOID, BTN, T(S_MAG_AVOID));
+        mag(SS_LEFT, InX, a1 + 6 * Row + LblDY, labW, LblH, NOID, STC, T(S_MAG_ALGO));
+        mag(COMBO, Ctl2X, a1 + 6 * Row, InR - Ctl2X, 60, SD_M_ALGO, CMB, L"");
+        mag(SS_LEFT, InX, a1 + 7 * Row + LblDY, labW, LblH, NOID, STC, T(S_MAG_FPS));
+        mag(COMBO, Ctl2X, a1 + 7 * Row, swR, 60, SD_M_FPS, CMB, L"");
         mag(BS_GROUPBOX, PageX, ag2, PageW, ae2 - ag2, SD_RES_MAG, BTN, T(S_MAG_G_RESULT));
         mag(SS_LEFT, InX, resT, InW, resH, SD_M_SIZE, STC, L"");
         mag(BS_GROUPBOX, PageX, ag3, PageW, ae3 - ag3, NOID, BTN, T(S_MAG_G_AID));
@@ -1626,7 +1836,8 @@ static void BuildSettingsTemplate(std::vector<WORD>& t, SetCtx* c) {
         oth(SS_LEFT, InX, ob1 + LblDY, labW, LblH, NOID, STC, T(S_M_LANG));
         oth(COMBO, Ctl2X, ob1, InR - Ctl2X, 100, SD_O_LANG, CMB, L"");
         oth(BS_GROUPBOX, PageX, og3, PageW, oe3 - og3, NOID, BTN, T(S_UPD_GROUP));
-        oth(CHK, InX, oc1, InW, ChkH, SD_O_AUTOUPD, BTN, T(S_UPD_AUTO));
+        oth(CHK, InX, oc1, Ctl2X - InX - Gap, ChkH, SD_O_AUTOUPD, BTN, T(S_UPD_AUTO));
+        oth(COMBO, Ctl2X, oc1, InR - Ctl2X, 100, SD_O_UPDFREQ, CMB, L"");
         oth(BS_PUSHBUTTON | WS_TABSTOP, InX, oc2, 140, BtnH, SD_O_UPDCHK, BTN, T(S_UPD_CHECK));
     }
 
@@ -1740,6 +1951,6 @@ static void ShowSettingsDialog(int page = -1) {
     g_mirPreview = false;
     MirUpdateVisibility();
     g_ovDebug = false;
-    OverlayRefresh();   // 關閉後依「只在遊戲前景時顯示」等設定重新判斷
+    OverlayRefresh();   // 關閉後依「僅在遊戲視窗於前景時顯示」等設定重新判斷
 }
 

@@ -39,42 +39,6 @@ static bool TmrPgInFrame(SetCtx* c, int pg) {
     return (mode == 3 || mode == 1) ? pg == 1000 : true;   // 共用欄位；碼表與時鐘只算基本頁的共用欄位
 }
 
-// 「啟用此組」「鎖定位置」「顯示設定圖示」依文字寬度在版面寬度平均分配 (左右貼齊欄位，間距相等)
-static void TmrSpreadChecks(HWND dlg) {
-    static const int ids[3] = { SD_T_ENABLE, SD_T_LOCK, SD_T_GEAR };
-    HWND h[3];
-    RECT r[3], span;
-    int w[3], total = 0;
-    for (int k = 0; k < 3; ++k) {
-        h[k] = GetDlgItem(dlg, ids[k]);
-        if (!h[k]) return;
-        GetWindowRect(h[k], &r[k]);
-        MapWindowPoints(NULL, dlg, (POINT*)&r[k], 2);
-        wchar_t text[128];
-        text[0] = 0;
-        GetWindowTextW(h[k], text, 128);
-        RECT tr = { 0, 0, 0, 0 };
-        HDC dc = GetDC(h[k]);
-        HGDIOBJ old = SelectObject(dc, (HGDIOBJ)SendMessageW(h[k], WM_GETFONT, 0, 0));
-        DrawTextW(dc, text, -1, &tr, DT_CALCRECT | DT_SINGLELINE);
-        SelectObject(dc, old);
-        ReleaseDC(h[k], dc);
-        w[k] = tr.right + MulDiv(18, WindowDpi(dlg), 96);   // 方框 + 方框與文字的間距
-        total += w[k];
-    }
-    HWND name = GetDlgItem(dlg, SD_T_NAME);
-    if (!name) return;
-    GetWindowRect(name, &span);
-    MapWindowPoints(NULL, dlg, (POINT*)&span, 2);
-    const int left = r[0].left, gap = std::max(0, ((int)span.right - left - total) / 2);
-    int x = left;
-    for (int k = 0; k < 3; ++k) {
-        const int px = (k == 2) ? (int)span.right - w[k] : x;
-        SetWindowPos(h[k], NULL, px, r[k].top, w[k], r[k].bottom - r[k].top, SWP_NOZORDER | SWP_NOACTIVATE);
-        x += w[k] + gap;
-    }
-}
-
 // 結束通知的「測試」按鈕：說明文字只有一行時，和上一列的間距與其他列相同
 static void TmrFixTestRow(HWND dlg) {
     HWND btn = GetDlgItem(dlg, SD_T_MTEST), edit = GetDlgItem(dlg, SD_T_MDUR);
@@ -238,6 +202,7 @@ static void TmrPageLoad(HWND dlg, SetCtx* c) {
     // 基本
     DlgSetChecked(dlg, SD_T_ENABLE, g.enabled);
     DlgSetChecked(dlg, SD_T_LOCK, g.locked);
+    DlgSetChecked(dlg, SD_T_FGONLY, g.fgOnly);
     ImgSetEditText(dlg, SD_T_NAME, g.name);
     ComboSelectValue(dlg, SD_T_MODE, g.mode, L"?");
     ImgSetEditInt(dlg, SD_T_H, g.durSec / 3600, false);
@@ -581,6 +546,10 @@ static void TmrPageApplyEdits(HWND dlg, SetCtx* c) {
     TmrSaveAll(i);
     if (durCh) TmrReset(i);   // 倒數時間改變：回到初始狀態
     TmrSync(i);
+    if (g_tmrRun[i].msgHwnd) {   // 畫面上的通知訊息 (測試中) 跟著改
+        TmrRenderMsg(i);
+        TmrPlaceMsg(i);
+    }
     if (alarmCh) TmrAlarmRearm(i, true);   // 鬧鐘的時間 / 預先提醒改變：重新計算下一次響鈴
     if (nameCh) TmrPageFillSel(dlg, c);
     TmrPageLoad(dlg, c);
@@ -895,6 +864,13 @@ static bool TmrPageCommand(HWND dlg, SetCtx* c, int id, int code) {
             g.locked = DlgChecked(dlg, id);
             TmrSaveAll(i);
             TmrRescheduleTick();   // 鎖定位置：非圖示的地方點擊穿透，需要定時檢查滑鼠的位置
+        }
+        break;
+    case SD_T_FGONLY:
+        if (click) {
+            g.fgOnly = DlgChecked(dlg, id);
+            TmrSaveAll(i);
+            TmrApplyVisibility(i);
         }
         break;
     case SD_T_MODE:

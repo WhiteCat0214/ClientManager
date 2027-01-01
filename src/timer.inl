@@ -59,6 +59,7 @@ struct TmrCfg {
     int clkTime;       // 0 = 現實時間、1 = 愛爾琳時間
     int clkAdjust;     // 愛爾琳時間的校正 (現實時間，單位 0.1 秒)
     bool showGear;     // 浮層顯示設定 (齒輪) 按鈕
+    bool fgOnly;       // 僅在遊戲視窗於前景時顯示浮層
     int clkTimeFmt, clkDateFmt, clkWeekFmt;   // 數字時鐘的時間 / 日期 / 星期格式 (見 tmr_clock.inl)
     int clkDec;        // 數字時鐘：秒數小數位數 0 ~ 2
     bool clkSmooth;    // 指針時鐘：秒針平滑移動
@@ -538,6 +539,7 @@ static void TmrSetDefaults(int i) {
     c.uid = ++g_cfgUid;
     c.enabled = true;
     c.locked = false;
+    c.fgOnly = false;
     c.mini = false;
     c.notifyEach = true;
     c.mode = 0;
@@ -651,6 +653,7 @@ static void TmrLoadSettings() {
         std::wstring s = TmrSec(i);
         c.enabled = IniIntS(s, L"Enabled", c.enabled ? 1 : 0, 0, 1) != 0;
         c.locked = IniIntS(s, L"Locked", 0, 0, 1) != 0;
+        c.fgOnly = IniIntS(s, L"FgOnly", 0, 0, 1) != 0;
         c.name = IniStrS(s, L"Name", 40);
         c.mode = IniIntS(s, L"Mode", 0, 0, 3);
         c.durSec = IniIntS(s, L"Duration", 300, 1, kTmrMaxSec);
@@ -758,6 +761,7 @@ static void TmrSaveAll(int i) {
     std::wstring s = TmrSec(i);
     SaveIntS(s, L"Enabled", c.enabled ? 1 : 0);
     SaveIntS(s, L"Locked", c.locked ? 1 : 0);
+    SaveIntS(s, L"FgOnly", c.fgOnly ? 1 : 0);
     SaveStringS(s, L"Name", c.name);
     SaveIntS(s, L"Mode", c.mode);
     SaveIntS(s, L"Duration", c.durSec);
@@ -2618,6 +2622,30 @@ static void TmrDestroy(int i) {
     TmrCoverTimer();
 }
 
+// 依「僅在遊戲視窗於前景時顯示」決定浮層顯示或隱藏 (只影響浮層；計時、通知訊息與音效照常)
+static void TmrApplyVisibility(int i) {
+    TmrRun& r = g_tmrRun[i];
+    if (!r.hwnd) return;
+    const bool shown = IsWindowVisible(r.hwnd) != FALSE;
+    if (g_tmr[i].fgOnly && !FgOnlyAllows(shown)) {
+        if (shown) {
+            TmrSizeTipDestroy(i);
+            ShowWindow(r.hwnd, SW_HIDE);
+        }
+        return;
+    }
+    if (shown) return;
+    r.lastSig.clear();
+    TmrRender(i, true);
+    ShowWindow(r.hwnd, SW_SHOWNA);
+    SetWindowPos(r.hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+}
+
+// 前景視窗改變時
+static void TmrUpdateVisibility() {
+    for (int i = 0; i < g_tmrCount; ++i) TmrApplyVisibility(i);
+}
+
 // 把這一組的狀態 (啟用 / 全域開關 / 設定) 套用到視窗。不需要顯示的組別不保留視窗 (省記憶體)
 static void TmrSync(int i) {
     TmrRun& r = g_tmrRun[i];
@@ -2630,8 +2658,7 @@ static void TmrSync(int i) {
     TmrApplyStyle(i);
     r.lastSig.clear();
     TmrRender(i, true);
-    if (!IsWindowVisible(r.hwnd)) ShowWindow(r.hwnd, SW_SHOWNA);
-    SetWindowPos(r.hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    TmrApplyVisibility(i);
     TmrRescheduleTick();
     TmrCoverTimer();
     TmrWarm(i);   // 視窗顯示後，預先準備提醒用的語音與音效檔 (放在最後，不影響視窗出現)
@@ -2703,7 +2730,7 @@ static bool TmrSndSame(const TmrSnd& a, const TmrSnd& b) {
 }
 
 static bool TmrCfgSame(const TmrCfg& a, const TmrCfg& b) {
-    return a.enabled == b.enabled && a.locked == b.locked && a.mini == b.mini && a.notifyEach == b.notifyEach && a.mode == b.mode &&
+    return a.enabled == b.enabled && a.locked == b.locked && a.fgOnly == b.fgOnly && a.mini == b.mini && a.notifyEach == b.notifyEach && a.mode == b.mode &&
            a.durSec == b.durSec && a.runMode == b.runMode && a.repeatMax == b.repeatMax && a.preSec == b.preSec && a.preFlash == b.preFlash &&
            a.fontPt == b.fontPt && a.bgTransp == b.bgTransp && a.x == b.x && a.y == b.y && a.name == b.name && a.monitor == b.monitor &&
            a.preMsg == b.preMsg && a.msg == b.msg && a.msgFont == b.msgFont && a.msgMonitor == b.msgMonitor && a.msgPos == b.msgPos &&
@@ -3009,6 +3036,7 @@ static LRESULT CALLBACK TmrTabsProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case TMT_GETSEL:
         return d->sel;
     case WM_LBUTTONDOWN: {
+        SendMessageW(GetParent(hwnd), WM_LBUTTONDOWN, wp, 0);   // 點標籤列也算離開輸入框
         int x = (short)LOWORD(lp), y = (short)HIWORD(lp);
         std::vector<RECT> tabs;
         TmrTabsLayout(hwnd, d, tabs);
